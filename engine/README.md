@@ -10,6 +10,7 @@
 | `query/` | 项目资料和工程对象的范围查询、来源与预算 |
 | `candidate.py` | 有界语义操作、revision/pin更新与隔离候选 |
 | `tools/` | 运动学、OCCT、FCL、Sismic白名单适配器与执行证据 |
+| `evaluator/` | 按固定策略输出几何、运动、电气与逻辑的详细诊断及归一化评分，见[评估说明](evaluator/README.md) |
 | `interface/` | 本地项目/元件工作台 |
 | `compiler/、schema/、simulator/、projection/` | 可执行组件模型及其编译、仿真和视图 |
 | `layout.py、layout_project.py` | 工作台布局投影及仍在使用的 v2 兼容读取 |

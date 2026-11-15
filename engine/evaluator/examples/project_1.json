@@ -1,0 +1,30 @@
+{
+  "schema_version": "evaluation_policy/1",
+  "metrics": [
+    {"metric": "collision"},
+    {"metric": "clearance", "options": {"minimum_m": 0.0003}},
+    {
+      "metric": "trajectory_collision",
+      "scope": ["button_snooze"],
+      "options": {
+        "samples": [
+          {"time_s": 0.0, "positions": {"button_snooze/joints/press": 0.0}},
+          {"time_s": 0.1, "positions": {"button_snooze/joints/press": 0.0004}}
+        ],
+        "max_step_s": 0.01
+      }
+    },
+    {"metric": "joint_limits"},
+    {"metric": "geometry_validity", "scope": ["case_front", "case_rear"]},
+    {
+      "metric": "material_volume",
+      "scope": ["case_front", "case_rear"],
+      "normalization": {"best": 0.00003, "worst": 0.00015}
+    },
+    {
+      "metric": "occupied_space",
+      "normalization": {"best": 0.0003, "worst": 0.0008}
+    },
+    {"metric": "electrical_rules"}
+  ]
+}

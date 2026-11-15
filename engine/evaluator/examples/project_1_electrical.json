@@ -1,0 +1,171 @@
+{
+  "metrics": [
+    {
+      "metric": "electrical_rules"
+    },
+    {
+      "metric": "supply_voltage",
+      "ground_pins": {
+        "usb_input": "usb_input/pins/ground",
+        "controller": "controller/pins/gnd",
+        "battery": "battery/pins/ground",
+        "rtc": "rtc/pins/gnd",
+        "display": "display/pins/gnd"
+      }
+    },
+    {
+      "metric": "gpio_mapping",
+      "software_project": "controller",
+      "config_file": "config.py",
+      "inventory": {
+        "alarm.py": "1eb87aeabe2196d3d69de62bf3e63d5a8eeb24a2afa1f777c4b6ce835bba698c",
+        "config.py": "6a4f7c0a3077852ab6a6d48dfc2666790d662baf5eb8862681ace2ae9f0704a3",
+        "drivers.py": "b32895c4cc956e6d741c24487a1703798a1ba61d99d654f9b0bd1b1155e04174",
+        "main.py": "3eab55926b817055d52fee6bd5db68b0be9d3d8e28c7d59917a1f743d9a8117b",
+        "README.md": "9e2ec4485f2a7e0a5edac5e92c893c135bb3d57065d6f2133dfe55c1e199b422",
+        "settings.py": "2555daacc3819a56d6b3ce36b4e36492e5c6d9c9c28bb5aab27b4fefedaae549",
+        "tests/test_alarm.py": "bfd8021669d163a44232b2a949f889283f9aab78ea6027e3b159bf3ac9aac6a6"
+      },
+      "bindings": [
+        {
+          "path": [
+            "BUTTONS",
+            "snooze"
+          ],
+          "pin": "controller/pins/gp06",
+          "peer_pin": "button_snooze/pins/pin1"
+        },
+        {
+          "path": [
+            "BUTTONS",
+            "stop"
+          ],
+          "pin": "controller/pins/gp07",
+          "peer_pin": "button_stop/pins/pin1"
+        },
+        {
+          "path": [
+            "BUTTONS",
+            "set"
+          ],
+          "pin": "controller/pins/gp12",
+          "peer_pin": "button_set/pins/pin1"
+        },
+        {
+          "path": [
+            "BUTTONS",
+            "minus"
+          ],
+          "pin": "controller/pins/gp24",
+          "peer_pin": "button_minus/pins/pin1"
+        },
+        {
+          "path": [
+            "BUTTONS",
+            "plus"
+          ],
+          "pin": "controller/pins/gp25",
+          "peer_pin": "button_plus/pins/pin1"
+        },
+        {
+          "path": [
+            "OLED",
+            "sck"
+          ],
+          "pin": "controller/pins/gp18",
+          "peer_pin": "display/pins/clk"
+        },
+        {
+          "path": [
+            "OLED",
+            "mosi"
+          ],
+          "pin": "controller/pins/gp19",
+          "peer_pin": "display/pins/din"
+        },
+        {
+          "path": [
+            "OLED",
+            "cs"
+          ],
+          "pin": "controller/pins/gp09",
+          "peer_pin": "display/pins/cs"
+        },
+        {
+          "path": [
+            "OLED",
+            "dc"
+          ],
+          "pin": "controller/pins/gp10",
+          "peer_pin": "display/pins/dc"
+        },
+        {
+          "path": [
+            "OLED",
+            "rst"
+          ],
+          "pin": "controller/pins/gp11",
+          "peer_pin": "display/pins/rst"
+        },
+        {
+          "path": [
+            "RTC",
+            "sda"
+          ],
+          "pin": "controller/pins/gp02",
+          "peer_pin": "rtc/pins/sda"
+        },
+        {
+          "path": [
+            "RTC",
+            "scl"
+          ],
+          "pin": "controller/pins/gp03",
+          "peer_pin": "rtc/pins/scl"
+        },
+        {
+          "path": [
+            "BUZZER_PIN"
+          ],
+          "pin": "controller/pins/gp08",
+          "peer_pin": "buzzer_r1/pins/a"
+        }
+      ],
+      "values": [
+        {
+          "path": [
+            "OLED",
+            "spi"
+          ],
+          "expected": 0
+        },
+        {
+          "path": [
+            "RTC",
+            "i2c"
+          ],
+          "expected": 1
+        },
+        {
+          "path": [
+            "RTC",
+            "address"
+          ],
+          "instance": "rtc",
+          "parameter": "i2c_address"
+        }
+      ]
+    },
+    {
+      "metric": "charge_current",
+      "checks": [
+        {
+          "charger_pin": "controller/pins/bat",
+          "battery_pin": "battery/pins/positive",
+          "charger_parameter": "charge_current",
+          "battery_parameter": "maximum_charge_current"
+        }
+      ]
+    }
+  ]
+}
