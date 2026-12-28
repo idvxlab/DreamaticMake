@@ -1,0 +1,7 @@
+{
+  "name": "dsh-profile-zhizao",
+  "private": true,
+  "type": "module",
+  "dependencies": {},
+  "dsh": { "profile": { "bundles": [] } }
+}

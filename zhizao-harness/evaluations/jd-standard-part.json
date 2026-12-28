@@ -1,0 +1,68 @@
+{
+  "part_id": "lock_nut",
+  "project": "linear_axis",
+  "required_qty": 2,
+  "search": {
+    "delivery": "materials-axis-user/r005-linear_axis-1a1524",
+    "part": "lock_nut",
+    "part_name": "M4 尼龙锁紧螺母",
+    "quantity": 2,
+    "platform": "JD",
+    "query": "M4 尼龙锁紧螺母",
+    "candidates": [],
+    "evidence": {
+      "observedAt": "2026-12-02T16:27:32.911Z",
+      "http": 200,
+      "finalHost": "search.jd.com",
+      "publicMarkers": [],
+      "listingNodes": 0,
+      "linksToCanonicalProduct": 0
+    },
+    "status": "no_extractable_listing"
+  },
+  "detail": {
+    "delivery": "materials-axis-user/r005-linear_axis-1a1524",
+    "part": "lock_nut",
+    "required": 2,
+    "discoveredBy": {
+      "channel": "公开搜索索引（限京东商品页）",
+      "query": "M4 尼龙防松自锁螺母 京东 商品详情",
+      "crawlAge": "索引显示约两个月前抓取",
+      "publicTitle": "东明 304不锈钢 尼龙锁紧螺母 DIN985 M4（50支/袋）",
+      "brand": "东明",
+      "grade": "304 不锈钢",
+      "standard": "DIN985",
+      "thread": "M4",
+      "listedPackageQuantity": 50,
+      "url": "https://item.jd.com/product/8r8l-A5C3u36Tgq83WjyTA.html"
+    },
+    "platform": "JD",
+    "query": "东明 DIN985 M4 尼龙锁紧螺母",
+    "requestedUrl": "https://item.jd.com/product/8r8l-A5C3u36Tgq83WjyTA.html",
+    "variant": "M4",
+    "selectedSkuVerified": false,
+    "evidence": {
+      "observedAt": "2026-12-02T16:28:52.205Z",
+      "http": 200,
+      "finalHost": "item.jd.com",
+      "finalProduct": "https://item.jd.com/product/8r8l-A5C3u36Tgq83WjyTA.html",
+      "publicMarkers": [
+        "商品详情"
+      ],
+      "matchedTerms": [
+        "东明",
+        "DIN985",
+        "M4",
+        "尼龙锁紧螺母"
+      ],
+      "visibleSelectionCount": 0,
+      "requestedOptionLabelObserved": false
+    },
+    "modelMention": true,
+    "title": "【TONGDIN985】东明 304不锈钢 尼龙锁紧螺母 DIN985 M4 （50支/袋)【行情 报价 价格 评测】-京东",
+    "status": "model_observed_variant_unconfirmed"
+  },
+  "price": null,
+  "stock": null,
+  "interpretation": "京东详情标题给出东明 DIN 985 M4 尼龙锁紧螺母，304不锈钢，每袋50支。可作为需2只的物料候选。详情核对没有读到当前已选 M4 控件或数字 SKU。"
+}

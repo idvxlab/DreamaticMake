@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.zhizao/
+.runs/
+.venv/
+.pytest_cache/
+
+# Local design runs, marketplace observations and acceptance artifacts.
+/evaluations/*/*
+!/evaluations/*/*.md
+/evaluations/*.log
+/evaluations/*.jsonl
+/evaluations/*.zip
+/evaluations/*.png
+/evaluations/*.jpg
+/evaluations/*.webp
+/evaluations/*.html
+/evaluations/*.har
+/evaluations/*.mp4
+/workspace/
+/node_modules/

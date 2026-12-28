@@ -1,0 +1,183 @@
+{
+  "stages": [
+    {
+      "version": "v1",
+      "change": "厂家证据、网络关键词发现、只读平台搜索与缓存",
+      "runs": [
+        {
+          "report": "procurement-acceptance",
+          "report_sha256": "bbd2bce6e4cb13a3e9f23eec5e98a23a58a25a8223766d8148e15bfe81dcc34b",
+          "bom_rows": 4,
+          "purchase_rows": 3,
+          "new_official_fetches": 3,
+          "new_search_fetches": 2,
+          "new_market_queries": 2,
+          "cache_hits": 0,
+          "model_calls": 0,
+          "elapsed_s": 15.25
+        }
+      ],
+      "observation": "淘宝对两个关键词各返回三个链接，推杆搜索夹杂其他商品。京东没有可抽取的商品行，匿名亚马逊出现网络失败或超时。链接可点击不能作为型号或 SKU 的证明。",
+      "manufacturer_observations": [
+        {
+          "url": "https://www.noctua.at/en/products/nf-a4x10-5v/specifications",
+          "observed_at": "2026-12-02T15:27:07+00:00",
+          "status": "network_unavailable"
+        },
+        {
+          "url": "https://www.actuonix.com/l12-50-50-6-r",
+          "observed_at": "2026-12-02T15:27:02+00:00",
+          "status": "http_403"
+        },
+        {
+          "url": "https://www.pololu.com/product/1350/specs",
+          "observed_at": "2026-12-02T15:27:06+00:00",
+          "status": "fields_observed"
+        }
+      ]
+    },
+    {
+      "version": "v2",
+      "change": "过滤无关型号并标记多规格商品；缓存读回和已有数量扣减",
+      "runs": [
+        {
+          "report": "procurement-v2/cold",
+          "report_sha256": "aeb76d32701cc9a6c384ab2cf36a27bd0ac77eed9a2b99bb2029d790d1d8256d",
+          "bom_rows": 4,
+          "purchase_rows": 3,
+          "new_official_fetches": 0,
+          "new_search_fetches": 1,
+          "new_market_queries": 1,
+          "cache_hits": 5,
+          "model_calls": 0,
+          "elapsed_s": 14.313
+        },
+        {
+          "report": "procurement-v2/replay",
+          "report_sha256": "334e49ac25126c05768d1f00d8269ad9b7e7b0e27eabfe6a434c92830870efcb",
+          "bom_rows": 4,
+          "purchase_rows": 3,
+          "new_official_fetches": 0,
+          "new_search_fetches": 0,
+          "new_market_queries": 0,
+          "cache_hits": 7,
+          "model_calls": 0,
+          "elapsed_s": 0.0
+        },
+        {
+          "report": "procurement-v2/revision",
+          "report_sha256": "33c9943c6dd8fcd95ba1cfac8ff9280edd1514ebc77ef25f9d567add7de3d62e",
+          "bom_rows": 4,
+          "purchase_rows": 2,
+          "new_official_fetches": 0,
+          "new_search_fetches": 1,
+          "new_market_queries": 1,
+          "cache_hits": 5,
+          "model_calls": 0,
+          "elapsed_s": 9.078
+        }
+      ],
+      "observation": "首轮部分复用了已有缓存。重复运行共七次命中缓存，耗时按三位小数取整。把用户已有的一个风扇加入后，无需采购风扇，空出的检索名额触发了控制板网络查询。",
+      "marketplace_observations": [
+        {
+          "query": "Noctua NF-A4x10 5V",
+          "platforms": {
+            "Taobao": "results_observed",
+            "JD": "no_extractable_listing",
+            "Amazon": "site_http_error"
+          },
+          "taobao": [
+            {
+              "url": "https://detail.tmall.com/item.htm?id=913215309664",
+              "status": "variant_selection_needed"
+            },
+            {
+              "url": "https://detail.tmall.com/item.htm?id=632626096357",
+              "status": "variant_selection_needed"
+            },
+            {
+              "url": "https://detail.tmall.com/item.htm?id=540920554465",
+              "status": "search_result"
+            }
+          ],
+          "observed_at": "2026-12-02T15:28:14+00:00"
+        },
+        {
+          "query": "Actuonix L12-50-50-6-R",
+          "platforms": {
+            "Taobao": "no_model_match",
+            "JD": "no_extractable_listing",
+            "Amazon": "timeout"
+          },
+          "taobao": [],
+          "observed_at": "2026-12-02T15:29:52+00:00"
+        }
+      ]
+    },
+    {
+      "version": "v3",
+      "change": "按指定商品与选项逐项复核；改版沿用观察日期，主动刷新可重访页面",
+      "runs": [
+        {
+          "report": "procurement-v3/detail",
+          "report_sha256": "a52aa27c1ddf82b6078026814cc6bb480f1248127b117e32c9a9f974f82874c4",
+          "bom_rows": 1,
+          "purchase_rows": 1,
+          "new_official_fetches": 0,
+          "new_search_fetches": 0,
+          "new_market_queries": 0,
+          "cache_hits": 1,
+          "model_calls": 0,
+          "new_direct_checks": 1,
+          "carried_rows": 0
+        },
+        {
+          "report": "procurement-v3/warm",
+          "report_sha256": "376d67d391c9eb6b583050d31e2296b70a7f72cc23674d9a3ef5474bd0453774",
+          "bom_rows": 1,
+          "purchase_rows": 1,
+          "new_official_fetches": 0,
+          "new_search_fetches": 0,
+          "new_market_queries": 0,
+          "cache_hits": 1,
+          "model_calls": 0,
+          "new_direct_checks": 0,
+          "carried_rows": 0
+        },
+        {
+          "report": "procurement-v3/revision",
+          "report_sha256": "c3b39ff3eff23959efd8e429ca883050feea964df5b36bab19715075ddd9f2f8",
+          "bom_rows": 1,
+          "purchase_rows": 1,
+          "new_official_fetches": 0,
+          "new_search_fetches": 0,
+          "new_market_queries": 0,
+          "cache_hits": 0,
+          "model_calls": 0,
+          "new_direct_checks": 0,
+          "carried_rows": 1,
+          "elapsed_s": 0.0023
+        }
+      ],
+      "observation": "对同一个天猫商品页实际指定 5V 三针。页面标题含型号和 PWM；本次未获得已选变体和 SKU 的匹配证据。复用时价格和库存仍为空。清空共享缓存并以旧版报告将风扇数量从 1 改为 2，原商品观察时间被保留。",
+      "direct_observation": {
+        "url": "https://detail.tmall.com/item.htm?id=632626096357",
+        "variant": "5V 三针",
+        "modelMention": true,
+        "selectedSkuVerified": false,
+        "observed_at": "2026-12-02T15:32:52+00:00",
+        "status": "model_observed_variant_unconfirmed"
+      },
+      "fixture_only": [
+        "独立浏览器使用本地模拟页面验证型号、选项及 SKU 均匹配的肯定分支。",
+        "选择其他 SKU、与 5V 冲突的 12V 选项和缺少需求型号均不能触发已确认标记。"
+      ]
+    }
+  ],
+  "units": {
+    "new_market_queries": "查询的不同关键词数。每个关键词可在三个平台分别尝试。",
+    "cache_hits": "厂家、公共搜索与平台检索的缓存命中次数。直接商品复核单列。",
+    "report": "实测的本地 preflight 报告标识。库中只保存公开字段和报告摘要。",
+    "elapsed_s": "进程内实测计时，仅在原测量有记录时提供。"
+  }
+}

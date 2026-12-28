@@ -1,0 +1,2483 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智造 · 设计工作台</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#1c3439;--muted:#63787d;--line:#d9e3e4;--soft:#f3f7f7;--teal:#087567;--green:#ddf3ec;--red:#9b3b24;--amber:#9a570c;--shadow:0 2px 6px #20394006}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}body{height:100dvh;font:14px/1.6 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;color:var(--ink);background:#eff4f4}
+button,select,textarea,input{font:inherit;color:inherit}button,select,.button{border:1px solid var(--line);font-size:13px;font-weight:500;border-radius:8px;background:white;padding:6px 12px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover:not(:disabled),.button:hover,select:hover{background:var(--soft);border-color:#a7bdbd}button:disabled{cursor:default;opacity:.48}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}button.primary:hover:not(:disabled){background:#075d53}
+:focus-visible{outline:3px solid #4cb8aa77;outline-offset:2px}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}svg{flex-shrink:0}button svg,a svg{width:16px;height:16px}
+[hidden]{display:none!important}small,.muted{color:var(--muted);font-size:12px}.tiny{font-size:11px;letter-spacing:.6px}.mono{font:12px/1.6 Consolas,monospace}
+header,.head,.row,.inline,.split{display:flex;align-items:center;gap:10px}.split,header,.head{justify-content:space-between}.inline{gap:6px;min-width:0}.row{min-width:0}
+header{height:64px;background:white;border-bottom:1px solid var(--line);padding:0 22px}header h1{font-size:17px;letter-spacing:.3px;white-space:nowrap}
+header #projects{max-width:200px}.brand{display:flex;align-items:center;gap:9px}.mark{width:33px;height:33px;color:var(--teal)}.tag{background:#ebf2f1;color:#486663;border-radius:5px;padding:2px 7px;font:600 11px/1.5 Consolas,monospace;letter-spacing:.5px}
+main{display:grid;grid-template-columns:clamp(320px,32vw,530px) 1fr;gap:14px;padding:14px 18px 18px;height:calc(100dvh - 64px);max-width:2100px;margin:auto}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+.head{border-bottom:1px solid var(--line);padding:12px 16px;min-height:54px;flex:none}.head h2{font-size:15px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#status,.badge{border-radius:5px;background:var(--soft);padding:3px 8px;font-size:12px;line-height:1.6;white-space:nowrap}
+[data-state=ok]{color:var(--teal);background:var(--green)!important}[data-state=fail]{color:var(--red);background:#fff0e9!important}[data-state=wait]{color:var(--amber);background:#fff5dd!important}
+#chat{overflow:auto;flex:1;min-height:0;scrollbar-width:thin;padding:18px 17px;overflow-wrap:anywhere}.turn+.turn{margin-top:18px}.turn small{display:block;margin-bottom:5px;font-weight:600}
+.turn div{white-space:pre-wrap;line-height:1.75}.turn.user{margin-left:18px;text-align:right}.turn.user div{text-align:left;background:#e4f3ef;display:inline-block;max-width:100%;padding:10px 14px;border-radius:11px 3px 11px 11px}
+.turn.assistant small{color:var(--teal)}.guide{display:flex;flex-direction:column;justify-content:center;min-height:95%;padding:2px 8px}.guide h2{font-size:20px;margin-bottom:9px}
+.guide p{line-height:1.8;color:var(--muted);margin-bottom:18px}.guide section{padding:11px 13px;border-left:2px solid #5aa89e;background:var(--soft);color:#48615f;border-radius:0 6px 6px 0;font-size:13px;line-height:1.7}
+#feedback{padding:9px 14px;margin:0 12px 8px;max-height:120px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;font-size:13px}
+#draftReview{padding:8px 12px;margin:0 12px 8px;border-radius:8px;background:#fff4dd;color:var(--amber);overflow-wrap:anywhere;font-size:13px}
+#launch{width:min(460px,92vw);margin:12vh auto;padding:28px;gap:16px}
+#launch h1{font-size:21px}#launch a{align-self:flex-start;background:var(--teal);color:white;padding:8px 18px}
+#job{padding:8px 14px;color:var(--teal);font-size:13px;background:#edf8f6;overflow-wrap:anywhere;flex:none}
+#job #clock{flex:none}
+#progress{margin:4px 12px 6px;border-top:1px solid var(--line);font-size:13px;overflow:auto;max-height:26vh;flex:none}
+#progress summary{cursor:pointer;padding:7px 2px;color:var(--teal);font-weight:600}
+#progress summary small{display:block;font-weight:400}
+#tasks>div{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:5px 0;overflow-wrap:anywhere}
+#tasks small{display:block;line-height:1.55}
+#composer{margin:4px 12px 0;border:1px solid #b5cbcb;border-radius:12px;overflow:hidden;background:white}#composer:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #1e948610}
+textarea{display:block;border:0;background:transparent;width:100%;outline:none!important;line-height:1.65;padding:11px 12px;min-height:75px;resize:vertical;max-height:26vh}textarea::placeholder{color:#7e9093}
+#controls{padding:2px 9px 9px;flex-wrap:wrap;justify-content:flex-end}#controls small{margin-right:auto}#send{padding:6px 15px}#cancel{color:var(--red)}#hint{padding:8px 13px 12px;color:var(--muted);font-size:11.5px}
+.right{display:grid;grid-template-rows:minmax(0,1fr) clamp(180px,29vh,380px);gap:14px;min-height:0;min-width:0}
+#scene{position:relative;flex:1;min-height:0;background:radial-gradient(#cad8db 0.7px,transparent .85px) 0 0/17px 17px,#f8fbfb;display:grid;place-items:center}
+#empty{text-align:center;color:var(--muted);padding:25px}#empty b{display:block;font-weight:500;font-size:16px;color:#476764;margin-bottom:4px}#empty svg{width:92px;color:#6fa49e;margin-bottom:9px}
+iframe{width:100%;height:100%;position:absolute;inset:0;border:none;background:white}#versions{max-width:185px}#modelHead .inline{flex-shrink:0}
+.tabs{display:flex;flex:none;align-items:center;padding:0 16px;gap:20px;border-bottom:1px solid var(--line);overflow:auto}
+.tabs button{color:var(--muted);border:0;border-radius:0;border-bottom:2px solid transparent;padding:11px 0 9px;background:transparent!important;font-weight:600;min-height:43px}
+.tabs button[aria-pressed=true]{border-bottom-color:var(--teal);color:var(--teal)}#verify{margin-left:auto;font-size:12px;font-weight:500}
+#results{flex:1;min-height:0;overflow:auto;padding:6px 16px 12px;overflow-wrap:anywhere;scrollbar-width:thin}
+.item{padding:10px 0;display:flex;align-items:center;gap:12px;font-size:13px}.item+.item{border-top:1px solid #eaf0f0}.item>*:last-child{margin-left:auto;flex-shrink:0}
+.item[data-state=fail]{padding:9px;border-radius:6px}.item[data-state=fail] small{color:var(--red)}
+#results p{margin:12px 0;color:var(--muted);font-size:13px}.item small{display:block}.item a{font-weight:600}
+#results .reserve-title{margin:12px 0 0;font-size:14px}#results .reserve-title+p{margin:4px 0 0}
+.reserve-note{margin:0 0 8px;padding:7px 10px;border-left:3px solid var(--teal);border-radius:0 6px 6px 0;background:var(--soft);font-size:13px}
+.reserve-note strong{color:var(--teal);margin-right:8px}.reserve-note[data-state=wait]{border-color:var(--amber);background:#fffaee}.reserve-note[data-state=wait] strong{color:var(--amber)}
+#results details{padding:8px 0}summary{cursor:pointer;color:var(--teal)}pre{margin:6px 0;font:12.5px/1.6 Consolas,monospace;background:var(--soft);padding:10px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#results .lookup{padding:9px 0;border-bottom:1px solid #eaf0f0;font-size:13px}
+.lookup .split{align-items:flex-start;flex-wrap:wrap;gap:4px 8px}.lookup summary{font-size:13px}
+.lookup ol{margin:6px 0 0;padding:0 12px 0 32px;background:var(--soft);border-radius:8px}
+.lookup li{padding:8px 0}.lookup li+li{border-top:1px solid var(--line)}
+.lookup .address{display:block;user-select:all;direction:ltr}.lookup button{font-size:12px;min-height:28px;padding:3px 8px}
+dialog{border:1px solid var(--line);border-radius:14px;width:min(420px,calc(100vw - 40px));padding:23px;color:var(--ink);box-shadow:0 15px 75px #19394225}dialog::backdrop{background:#122a3244}dialog h2{font-size:18px;margin-bottom:15px}dialog input{padding:9px 12px;border:1px solid #b4c9ca;border-radius:8px;display:block;width:100%;margin:5px 0}dialog .row{justify-content:flex-end;margin-top:20px}#nameError{color:var(--red);margin-top:4px}
+@media(max-width:980px){header{padding:0 12px}main{padding:10px;gap:10px}.tabs{gap:12px}.right{gap:10px}.head{padding:10px}.optional{display:none}}
+@media(max-width:760px){body{height:auto}header{height:auto;flex-wrap:wrap;padding:10px 12px}header h1{font-size:15px}header .tag{display:none}header #projects{max-width:31vw}header .row{gap:6px}main{display:flex;flex-direction:column;height:auto}.panel:first-child{min-height:0}#conversation{height:min(64dvh,560px);min-height:390px}.right{grid-template-rows:440px 300px}.guide{padding:0}.guide p{margin-bottom:10px}.guide h2{font-size:17px}.item{gap:6px}.item .mono{font-size:11.5px;max-width:50%;white-space:normal}#results,.tabs{padding-left:12px;padding-right:12px}}
+#libraryBox{width:min(580px,calc(100vw - 32px));max-height:90vh;overflow:auto}#libraryBox select{width:100%;margin:5px 0 10px}
+#libraryBox input[type=checkbox]{display:inline;width:auto;margin-right:7px}#libraryBox p{margin:8px 0;overflow-wrap:anywhere}
+#selection{background:var(--soft);padding:8px 12px;border-radius:8px}#bindingNote{margin:4px 12px 6px;color:var(--teal);font-size:12px;overflow-wrap:anywhere}
+#libraryError{color:var(--red)}#libraryBox .row{flex-wrap:wrap;gap:7px}#libraryBox label{font-size:13px}
+#libraryBox .muted{display:block}#results .item>*:last-child{max-width:42%;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:900px),(max-height:740px){#progress{max-height:16vh}#conversation:has(#progress[open]:not([hidden])){min-height:490px}}
+@media(max-width:540px){header .row{flex-wrap:wrap}header{gap:6px}.brand{width:100%}.tabs{gap:15px}#verify{padding-left:6px}}
+.order-card{background:#f2f8f7;border:1px solid #cde3e0;border-radius:10px;padding:12px;margin-top:10px}
+.order-card ul{margin:8px 0;padding:0;list-style:none}
+.order-card li{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;border-top:1px solid #deebe9}
+.order-card li span:last-child{white-space:nowrap}.order-card a.button{background:var(--teal);color:white;border-color:var(--teal);width:100%;margin-top:8px}
+.order-card li small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:3px}
+.order-card a.button:hover{background:#075d53;text-decoration:none}.order-card p{font-size:12px;color:var(--muted)}
+.order-card summary{color:var(--teal);cursor:pointer;font-size:13px}.order-card details{margin-top:8px}
+.turn .order-card div{white-space:normal}.order-card details div{font-size:13px;margin:7px 0}
+#purchaseLink{font-size:13px;font-weight:600}.source-link{font-size:13px;display:inline-block;padding:4px 0}
+#purchaseTask,#draftTask,#fitTask{flex:none;flex-wrap:wrap;margin:4px 12px;padding:8px 10px;gap:6px;color:var(--teal);background:#eef7f5;border-radius:8px;font-size:13px}
+#purchaseTask small,#draftTask small,#fitTask small{display:block;line-height:1.5}
+#purchaseTask>div:first-child,#draftTask>div:first-child,#fitTask>div:first-child{flex:1 1 185px;overflow-wrap:anywhere}
+#purchaseTask .procureActions{display:flex;gap:5px;flex-wrap:wrap}
+#purchaseTask #visualOrderLink{color:white;background:var(--teal);border-color:var(--teal);padding:5px 9px}
+#purchaseTask button,#draftTask button{padding:5px 9px}
+#studyProgress{display:block;font-size:12px;color:var(--muted)}
+#lookBox{width:min(990px,calc(100vw - 24px));padding:0;max-height:94dvh;overflow:auto}
+#lookBox .split{padding:14px 20px;border-bottom:1px solid var(--line);background:white}
+#lookBox h2,#lookBox p,#lookBox h3{margin:0}#lookBox h3{font-size:14px}
+#lookBox .look-body{display:grid;grid-template-columns:1.04fr 1fr}
+#lookBox .look-column{min-width:0;padding:18px;display:flex;flex-direction:column;gap:10px}
+#lookPanel{background:var(--soft)}
+#lookBox .row{margin:0;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#lookBox label{font-size:13px}#lookBox input{margin:0;padding:6px 8px;min-width:0}
+#lookBox input[type=number]{display:inline;width:82px}#lookBox input[type=checkbox]{display:inline;width:auto;vertical-align:middle}
+#lookBox input[type=file]{padding:7px}#lookBox .look-divider{border-top:1px solid var(--line);padding-top:12px}
+#lookImage{position:relative;max-width:100%;width:min(100%,44vh);aspect-ratio:1;align-self:center;border-radius:8px;overflow:hidden;background:white;touch-action:none;user-select:none;cursor:crosshair}
+#lookImage img{display:block;width:100%;height:100%;pointer-events:none}#lookRect{position:absolute;border:2px solid #7442aa;background:#8246ad24;pointer-events:none}
+#lookGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}#lookGallery a{display:block;font-size:12px;overflow-wrap:anywhere}
+#lookGallery img{display:block;max-width:100%;width:100%;border-radius:6px}
+#lookItems .inline{justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+#lookItems button{font-size:12px;padding:2px 8px;min-height:26px}#lookItems img{width:40px;height:40px;object-fit:contain}
+#lookBox .look-footer{position:sticky;bottom:0;border-top:1px solid var(--line);z-index:1}#lookError{color:var(--red);font-size:13px}
+#lookBox[data-history="true"] .look-body{grid-template-columns:1fr}#lookBox[data-history="true"] #lookChanges{display:none}
+#lookBox[data-history="true"] #lookImage{cursor:default}#lookBox[data-history="true"] #lookGallery{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+#look[data-edited="true"]{background:var(--green);border-color:#95c9bb;color:var(--teal)}
+@media(max-width:760px){#lookBox .look-body{display:block}#lookBox .look-column{padding:14px}#lookBox .split{padding:12px}}
+.trial-manifest{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.part-swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #173f4630}
+.trial-manifest ul{margin:6px 0 8px;padding-left:20px;font:12px/1.7 Consolas,monospace}
+#results .trial-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+#results .trial-check>div{flex:1 1 300px;min-width:0}
+#results .trial-check p{margin:3px 0 0}
+.trial-check button{color:var(--teal);font-weight:600;min-height:42px;white-space:normal}
+@media(max-width:760px){.trial-check button{width:100%;min-height:44px}}
+.trial-ledger{border:1px solid #cddedb;border-radius:9px;background:#f6faf9;padding:10px 12px;margin:12px 0}
+.trial-ledger summary{cursor:pointer;color:#17675f;font-weight:650;line-height:1.5}
+.trial-ledger form,.trial-ledger label{display:grid;gap:6px;min-width:0}
+.trial-ledger form{gap:10px;margin:10px 0 3px}
+.trial-ledger select,.trial-ledger textarea,.trial-ledger input:not([type=checkbox]){min-width:0;width:100%;background:white;border:1px solid #bacfca;border-radius:6px;padding:8px;font:inherit;color:inherit}
+.trial-ledger textarea:focus-visible{border-color:#16796e;box-shadow:0 0 0 2px #cce6e1}
+.trial-ledger label.retest{grid-template-columns:auto 1fr;align-items:start}
+.trial-ledger p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.trial-ledger .error{color:#993414}
+.servo-map{display:grid;gap:8px;border-left:3px solid #59a89b;padding:5px 10px;background:#f2faf7}
+.servo-map:empty{display:none}
+.servo-advice{background:#fff6df;border-left:3px solid #c48826;color:#71440c;padding:8px 12px;line-height:1.6;overflow-wrap:anywhere}
+.servo-map .pulse-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.servo-map button{justify-self:start}
+#results .trial-ledger:not(.measured-part){padding:10px 12px}
+#results .trial-ledger p{margin:4px 0}
+.trial-ledger .weighing,.trial-ledger .weighing>div{display:grid;gap:6px;min-width:0}
+.trial-ledger .weighing{padding:10px 12px;border:1px solid #c6dfda;border-radius:8px;background:white}
+.trial-ledger .weighing:empty,.trial-ledger .weighing>div:empty{display:none}
+.trial-ledger .weighing small{color:#395d58}
+#results .drive-review{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.drive-review .split{flex-wrap:wrap;gap:5px 12px}
+.drive-review h3{font-size:14px;margin:0}
+.drive-review button{color:var(--teal)}
+.drive-review section{display:grid;gap:4px;margin-top:9px;padding:9px 11px;border-radius:6px;background:var(--soft)}
+.drive-review .torque{font-variant-numeric:tabular-nums;color:#145d55}
+.drive-review .missing{color:#8e510b}
+.drive-review>small{display:block;margin-top:8px}
+.drive-review .mass-line{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;justify-content:space-between}
+.measure-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.measured-part .fit-reference small{display:block}
+.measure-locations,.measure-locations fieldset{display:grid;gap:8px;min-width:0}
+.measure-locations fieldset{margin:0;padding:8px 10px 10px;border:1px solid #cddedb;border-radius:7px}
+.measure-locations legend{padding:0 4px;color:var(--teal);font-weight:600}
+.measure-locations label{overflow-wrap:anywhere}
+#results .measured-part{padding:10px 12px}
+#results .measured-part p{margin:0;line-height:1.55}
+#results .measured-part p:empty,.measure-fields [hidden],.measure-locations[hidden]{display:none}
+.measured-part .fit-reference{padding:8px 10px;border-radius:7px;background:white;border-left:3px solid #59a89b}
+.measured-part .fit-reference strong{color:var(--teal)}
+.measure-locations fieldset{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+.measure-locations label{align-content:space-between}
+.right:has(.drive-review[data-measured=true]){grid-template-rows:minmax(0,1fr) min(42vh,calc(100% - 155px))}
+.right:has(.trial-ledger[open]){grid-template-rows:minmax(0,1fr) min(68vh,calc(100% - 155px))}
+@media(max-width:760px){
+  .right:has(.drive-review[data-measured=true]){grid-template-rows:400px clamp(380px,58dvh,620px)}
+  .right:has(.trial-ledger[open]){grid-template-rows:400px clamp(400px,82dvh,840px)}
+  #results .measured-part{padding:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 2 33 10.5V26L18 34 3 26V10.5Z" fill="currentColor"/><path d="M9 13 18 8 27 13 18 18ZM9 18 18 23 27 18M9 23 18 28 27 23" stroke="white" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <h1>智造工作台</h1><span class="tag">M2 · 05–06 试用</span>
+  </div>
+  <div class="row"><label for="projects" class="muted optional">本机项目</label>
+    <select id="projects" aria-label="选择项目"></select>
+    <button id="library">外部件</button>
+    <button id="add"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.7"/></svg>新建项目</button>
+    <button id="refresh" title="刷新项目" aria-label="刷新项目"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M16.4 8a6.7 6.7 0 1 0-.6 5.5M16.6 3v5h-5"/></svg></button>
+  </div>
+</header>
+<main>
+  <section class="panel" id="conversation">
+    <div class="head"><h2>设计对话</h2><div class="inline"><a id="purchaseLink" target="_blank" rel="noopener" hidden>采购清单</a><span id="status" role="status">读取中</span></div></div>
+    <div id="chat" role="log"></div>
+    <div id="purchaseTask" class="split" hidden>
+      <div><strong id="purchaseProgress"></strong><small id="purchaseHint"></small></div>
+      <div class="procureActions">
+        <a id="visualOrderLink" class="button" target="_blank" rel="noopener" hidden>京东逐项选型 ↗</a>
+        <button id="resumePurchase" type="button">继续采购</button>
+        <button id="studyPurchase" type="button" hidden>整单选型</button>
+        <button id="studyTaobao" type="button" hidden>淘宝整单选型</button>
+        <button id="studyJD" type="button" hidden>京东整单选型</button>
+      </div>
+    </div>
+    <div id="draftTask" class="split" hidden>
+      <div><strong id="draftProgress" role="status"></strong><small>沿用当前清单，只做装配和检查。选型变化后需复核，本轮不发布。</small></div>
+      <button id="startDraft" type="button" hidden>独立试排</button>
+      <button id="pauseDraft" type="button" hidden>暂停试排</button>
+    </div>
+    <div id="fitTask" class="split" hidden>
+      <div><strong id="fitPair"></strong><small id="fitScope"></small></div>
+      <button id="fitPreview" type="button" class="primary">预览改图</button>
+    </div>
+    <details id="progress" hidden>
+      <summary><span id="planTitle"></span><small id="counts"></small></summary>
+      <div id="tasks"></div>
+    </details>
+    <p id="feedback" role="alert" hidden></p>
+    <p id="draftReview" role="status" hidden></p>
+    <div id="job" class="split" hidden><div><span id="step" role="status">正在处理</span><small id="studyProgress" hidden></small></div><span id="clock" class="mono"></span></div>
+    <p id="bindingNote" hidden></p>
+    <form id="composer">
+      <textarea id="request" rows="3" maxlength="6000" aria-label="输入设计需求" placeholder="描述要设计的零件、尺寸或修改需求…"></textarea>
+      <div class="row" id="controls">
+        <button type="button" id="look" title="上传参考图、查看投影、圈选修改和锁定外观">外观与参考图</button>
+        <small class="optional" id="key">Enter 发送 · Shift + Enter 换行</small>
+        <button type="button" id="reconnect" hidden>重新连接</button>
+        <button type="button" id="pause" hidden>暂停</button>
+        <button type="button" id="cancel" hidden>取消任务</button>
+        <button type="button" id="resume" hidden>继续任务</button>
+        <button type="submit" class="primary" id="send" disabled>发送<svg viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6"/></svg></button>
+      </div>
+    </form>
+    <div id="hint">文件保存在本机。推理使用已配置的模型服务。选型按需查询公开资料。<span id="quotaHint"></span></div>
+  </section>
+  <div class="right">
+    <section class="panel">
+      <div class="head" id="modelHead">
+        <h2 id="title">工程预览</h2>
+        <div class="inline">
+          <span class="badge" id="draftLabel" data-state="wait" hidden>草稿 · 未发布</span>
+          <select id="versions" aria-label="切换预览版本" hidden></select>
+          <a hidden class="button" id="expand" target="_blank" rel="noopener" title="独立查看模型"><span class="optional">打开模型</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 3h6v6m0-6-8 8m-1-7H3v13h13v-5"/></svg></a>
+        </div>
+      </div>
+      <div id="scene">
+        <div id="empty">
+          <svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <path d="m50 5 36 20v40L50 85 14 65V25Z" fill="#f2faf9"/><path d="m14 25 36 20 36-20M50 45v40M14 65l36-20 36 20M50 45V5" stroke-dasharray="4 3"/>
+            <path d="M29 34 50 22l21 12v23L50 69 29 57Z" fill="#d5eee9"/><path d="M29 34 50 46 71 34M50 46v23"/>
+          </svg>
+          <b>等待首个设计版本</b><small>生成并通过检查后，在这里查看实际三维模型</small>
+        </div>
+        <iframe id="preview" hidden title="交付模型" sandbox="allow-scripts"></iframe>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="tabs" id="tabs">
+        <button data-tab="checks" aria-pressed="true">检查</button>
+        <button data-tab="basis" aria-pressed="false">依据</button>
+        <button data-tab="parts" aria-pressed="false">零件</button>
+        <button data-tab="making" aria-pressed="false">制作</button>
+        <button data-tab="resources" aria-pressed="false">资料</button>
+        <button data-tab="reviews" aria-pressed="false">协作</button>
+        <button data-tab="files" aria-pressed="false">文件</button>
+        <button data-tab="impact" aria-pressed="false">变更</button>
+        <button id="verify" disabled title="复核当前交付文件摘要">校验文件</button>
+      </div>
+      <div id="results"></div>
+    </section>
+  </div>
+</main>
+<dialog id="lookBox" aria-labelledby="lookTitle">
+  <div class="split"><h2 id="lookTitle">外观与参考图</h2><button id="lookClose">关闭</button></div>
+  <div class="look-body">
+    <div class="look-column" id="lookPanel">
+      <div class="row">
+        <label for="lookView">视角</label>
+        <select id="lookView"><option value="front">正面</option><option value="side">右侧</option><option value="top">顶部</option><option value="back">背面</option></select>
+        <small id="lookAxes"></small>
+      </div>
+      <p id="lookSummary"></p>
+      <div id="lookImage" hidden><img id="lookMask" alt="当前视角的实际总装轮廓" draggable="false"><div id="lookRect" hidden></div></div>
+      <small id="lookHint"></small>
+      <div id="lookGallery"></div>
+      <small id="lookLegend"></small>
+      <small id="lookScope"></small>
+    </div>
+    <div class="look-column" id="lookChanges">
+      <h3>添加参考图</h3>
+      <p class="muted">先选视角，再上传一张 PNG 或 JPEG，单张不超过 6 MiB。发送时会交给配置的模型服务。单色背景、正投影更适合比轮廓，单张图看不出的深度仍需确认。</p>
+      <label>比较对象（可选，默认整机）<input id="lookPart" maxlength="48" placeholder="输入零件 ID，如 shell" spellcheck="false"></label>
+      <label>参考轮廓最低重叠率 <input id="lookMin" type="number" min="0" max="100" step="0.1" placeholder="选填"> %</label>
+      <small>留空只参考风格。填写后，实测轮廓重叠率低于要求或无法识别时暂停发布。</small>
+      <input id="lookFile" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="上传当前视角参考图">
+      <h3 class="look-divider">保留或修改局部</h3>
+      <small>在总装轮廓拖出矩形，未圈选时作用于整个视图。锁定以选定版本为准，整件配色可单独随轮廓保留。</small>
+      <div class="row"><label>锁定最低重叠率 <input id="lookLockMin" type="number" min="0" max="100" step="0.1" value="99.5"> %</label>
+        <label><input id="lookColor" type="checkbox"> 保留配色</label>
+        <label><input id="lookFeatures" type="checkbox"> 保留圆孔和自由外形开口</label>
+      </div>
+      <small>配色和接口锁定针对整个比较对象。可测接口包括完整圆柱内壁和自由曲面切口参数，无法识别时暂停发布。</small>
+      <div class="row"><button id="lookLock">锁定轮廓</button><button id="lookClear">清除选区</button></div>
+      <div class="row"><input id="lookText" style="flex:1 1 160px" maxlength="400" aria-label="当前视角修改意见" placeholder="例如，把这里的直角改圆一些"><button id="lookNote">添加意见</button></div>
+      <div id="lookItems"></div>
+    </div>
+  </div>
+  <div class="split look-footer"><div><p id="lookError" role="alert"></p><small id="lookNotice">回到对话发送后，修改才会生效。</small></div><button id="lookApply" class="primary">带到对话</button></div>
+</dialog>
+<dialog id="libraryBox">
+  <h2>外部件与工作接口</h2>
+  <label for="stepFile">导入本地 STEP / STP，最多 32 MiB</label>
+  <input type="file" id="stepFile" accept=".step,.stp">
+  <label><input type="checkbox" id="shareAsset">允许其他本机项目复用这次导入的模型</label>
+  <p class="muted" id="libraryInfo"></p>
+  <label for="asset">选择已测量的模型</label>
+  <select id="asset"></select>
+  <p id="selection" class="muted"></p>
+  <label for="partId">装配中的零件 ID</label><input id="partId" maxlength="48" spellcheck="false" value="component">
+  <small id="pinned"></small>
+  <p class="muted">同一 ID 可在任务运行时换件。绑定只更新工作接口，生成并通过检查后才会改变发布版。解除绑定后仍可保留已装入的零件。</p>
+  <div id="libraryError" role="alert"></div>
+  <div class="row"><button id="detach">解除绑定</button><button id="libraryClose">关闭</button><button class="primary" id="attach">绑定到项目</button></div>
+</dialog>
+<dialog id="create">
+  <form id="createForm">
+    <h2>新建本机项目</h2>
+    <label for="slug">项目代号</label><input id="slug" required maxlength="48" autocomplete="off" spellcheck="false">
+    <small>小写英文字母或数字开头，可含短横线和下划线。</small>
+    <div id="nameError" role="alert"></div>
+    <div class="row"><button type="button" id="close">返回</button><button type="submit" class="primary">创建项目</button></div>
+  </form>
+</dialog>
+<script nonce="__M1_TOKEN__">
+'use strict';
+const $ = id => document.getElementById(id);
+const labels = {idle:'等待输入',published:'已发布',paused:'已暂停',waiting:'待确认',blocked:'遇到阻碍',cancelled:'已取消',answer:'已答复',recorded:'已记录',verified:'已校验',running:'执行中',error:'操作失败'};
+const keys = {pass:'通过',pending:'待验证',fail:'未通过'};
+const rev = n => 'r' + String(n).padStart(3,'0');
+const slugOK = name => /^[a-z0-9][a-z0-9_-]{0,47}$/.test(name) && !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(name);
+const query = new URLSearchParams(location.search).get('project');
+let project = slugOK(query || '') ? query : '__M1_PROJECT__';
+let state = {}, tab = 'checks', selected = 0, olderFiles = [], olderError = '';
+let busy = false, loading = false, control = false, pending = false, started = 0;
+let resumingPurchase=false,purchaseRunId;
+let draftRequest=false,pausingDraft=false;
+const runId=value=>typeof value==='string' && /^[0-9a-f]{32}$/.test(value);
+const purchaseUpdates=location.protocol!=='file:' && typeof BroadcastChannel==='function' ? new BroadcastChannel('m1-purchase') : null;
+let disconnected = false;
+let token = '__M1_TOKEN__';
+const known = new Set([project]);
+const node = (tag, text, css) => {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (css) el.className = css;
+  return el;
+};
+async function api(action, args={}) {
+  const read = ['status','progress','projects'].includes(action);
+  const res = await fetch('/api', {method:'POST', headers:{'content-type':'application/json','x-m1-token':token},
+    body:JSON.stringify({project,action,...args}), signal:read ? AbortSignal.timeout(15000) : undefined});
+  const data = await res.json();
+  if (res.status===403) throw new DOMException('工作台会话已失效，请重新连接。','SecurityError');
+  if (!res.ok || (data.status === 'error' && data.revision === undefined))
+    throw new Error(data.message || data.error || '请刷新检查当前状态。');
+  return data;
+}
+function fileURL(name, download=false) {
+  const params = new URLSearchParams({p:project,r:String(selected),name});
+  if (download) params.set('download','1');
+  return '/artifact?' + params;
+}
+function notice(text='', tone='wait') {
+  $('feedback').hidden = !text;
+  $('feedback').dataset.state = tone;
+  $('feedback').textContent = text;
+}
+function connectionFailed(err) {
+  disconnected=true;
+  const message=err instanceof TypeError || err.name==='TimeoutError'
+    ? '无法连接本机服务。请确认「启动智造工作台.cmd」正在运行，再点「重新连接」。'
+    : err.message;
+  notice(message,'fail');
+}
+function studyCounts(task) {
+  const s=task?.study;
+  if (!s) return '';
+  const count=n=>Number.isInteger(n)?n:'—';
+  return ['已搜索 '+count(task.completed)+'/'+count(task.total),'初筛 '+count(s.screened),'已查详情 '+count(s.read),
+    '工程接口已核实 '+count(s.verified),s.unresolved>0 && '尚未核实 '+s.unresolved].filter(Boolean).join(' · ');
+}
+function fitOffer(){
+  const fit=state.fit_preview;
+  if(!fit || state.work || state.busy || state.procurement?.status==='running' ||
+      state.project!==project || !state.revision || selected!==state.revision ||
+      !runId(fit.binding) || state.bindings?.[fit.part]?.binding!==fit.binding ||
+      !fit.peer || ![fit.previous_mm,fit.measured_mm,fit.printed_target_mm].every(n=>Number.isFinite(n)&&n>0) ||
+      !/^[a-f0-9]{64}$/.test(fit.release) ||
+      !state.history?.some(h=>h.revision===state.revision && h.sha256===fit.release))return null;
+  return fit;
+}
+function fitLabels(disabled,active){
+  const offer=fitOffer(),name=id=>state.parts?.find(p=>p.id===id)?.name||id;
+  const mm=value=>Number(value.toFixed(6));
+  $('fitTask').hidden=!offer || !!active;
+  $('fitPreview').disabled=disabled || !offer || !!active;
+  if(offer){
+    const bore=offer.key==='bore';
+    $('fitPair').textContent=name(offer.part)+(bore?'孔径':'外径')+' '+mm(offer.previous_mm)+' → '+mm(offer.measured_mm)+' mm（实测）';
+    $('fitScope').textContent=name(offer.peer)+(bore?'外径':'孔径')+'按原直径差调整到 '+mm(offer.printed_target_mm)+
+      ' mm。只生成草稿，不发布。';
+  }
+  if(state.work?.fit_preview!==true)return;
+  $('resume').hidden=$('resume').disabled=true;
+  $('resume').title='';
+  if(active)return;
+  const draft=state.work.candidate;
+  const changes=(state.work.fit_changes||[]).filter(c=>['x','y','z'].includes(c.axis) &&
+    typeof c.internal==='boolean' && [c.old_mm,c.new_mm].every(Number.isFinite)).map(c=>name(c.part)+' '+c.axis.toUpperCase()+' 轴'+
+    (c.internal?'孔径':'外径')+' '+mm(c.old_mm)+' → '+mm(c.new_mm)+' mm');
+  $('draftReview').hidden=false;
+  $('draftReview').textContent=(draft && !draft.previous && state.work.status==='waiting'?
+    '改图预览 · 未发布。'+(changes.length?changes.join('，')+'。':'')+'可发送新的设计需求继续修改，或取消预览。':
+    '本次试排未发布，仍有问题待核对。请发送新的设计需求，或取消试排。');
+  $('cancel').textContent='取消预览';
+}
+async function previewFit(event){
+  const offer=fitOffer();
+  if(!event.isTrusted || !offer || busy || draftRequest || loading || control || disconnected)return;
+  const {release,part,binding}=offer,revision=state.revision,slug=project;
+  busy=true;pending=false;started=Date.now();
+  $('step').textContent='按实测尺寸试排并复核装配…';$('clock').textContent='0 s';notice();controls();
+  try{
+    const data=await api('fit_preview',{revision,id:crypto.randomUUID(),release,part,binding});
+    if(project!==slug)return;
+    if(data.project!==slug || data.revision!==revision){
+      notice(data.message || '工程状态已变化，请刷新后核对本版实测记录。','fail');return;
+    }
+    tab='making';display(data);
+    if(data.work?.fit_preview && data.work.candidate)await showRevision(0);
+    else notice(data.message || '未生成候选。可发送普通设计需求，说明要调整的配合位置。','wait');
+  }catch(err){
+    state.fit_preview=null;
+    if(err instanceof TypeError || ['SecurityError','TimeoutError'].includes(err.name))connectionFailed(err);
+    else notice(err.message+' 请先刷新核对，也可发送普通设计需求。','fail');
+  }finally{busy=false;controls();}
+}
+async function refreshMeasured(slug,revision,id,binding){
+  let data;
+  try{data=await api('status');}
+  catch{notice('实测值已保存。请刷新工作台核对试排条件，或发送普通设计需求。','wait');return;}
+  if(project!==slug)return;
+  if(data.project!==slug || data.revision!==revision || !binding || data.bindings?.[id]?.binding!==binding){
+    notice('实测值已保存，当前版本或接口已有变化。请刷新后核对。','wait');return;
+  }
+  display(data,true);
+  if(fitOffer()?.part===id){
+    notice('实测值已保存。点击「预览改图」可单独复核这组配合。','ok');
+    return;
+  }
+  const question=$('request');
+  if(!question.value.trim())question.value='按 '+id+' 的新实测尺寸，复核安装位置、配合件和装配顺序，必要时调整设计并重新检查。';
+  notice('实测值已保存。当前不支持单独试排这组配合，可核对下方内容并发送普通设计需求。','ok');
+  question.focus();
+}
+function controls() {
+  lookControls();
+  const work = state.work?.status;
+  const active = busy || draftRequest || (!disconnected && state.busy);
+  const reviewing=!!(active && !busy && state.visual_step);
+  const procurement=state.procurement;
+  const purchasing=active && (resumingPurchase || procurement?.status==='running');
+  const drafting=!!(state.work?.parallel_draft || draftRequest);
+  const available=!!(state.work?.parallel_available && procurement?.status==='running' &&
+    runId(purchaseRunId) && purchaseRunId===procurement.run_id);
+  const disabled = !!(loading || control || active || disconnected);
+  const status = disconnected ? 'error' : active ? 'running' : work || state.status || 'idle';
+  const studying=!!(purchasing && (resumingPurchase==='purchase_study' || procurement?.study?.active));
+  const desktopLabel=state.desktop?.finished_at?'正在保存选型记录':
+    state.desktop?.status==='waiting'?desktopWaitLabel(state.desktop.stage):
+    state.desktop?.status==='stopping'?'正在停止':state.desktop?.batch?'整单选型中':state.desktop?'单件选型中':'视觉选型中';
+  $('status').textContent = loading ? '读取中' : disconnected ? '连接中断' : drafting ?
+    (purchasing?'采购和试排中':'试排中') : reviewing?desktopLabel:studying?'选型中':purchasing?'采购检索中':labels[status] || status;
+  $('status').dataset.state = ['published','verified','recorded','answer'].includes(status) ? 'ok' : ['blocked','error'].includes(status) ? 'fail' : ['waiting','paused','running'].includes(status) ? 'wait' : '';
+  $('library').disabled = disabled || !Number.isInteger(state.revision);
+  $('projects').disabled = $('add').disabled = disabled;
+  $('refresh').disabled = loading || control || !!active;
+  $('reconnect').hidden = !disconnected;
+  $('reconnect').disabled = loading || busy || control;
+  $('verify').disabled = disabled || !state.revision || selected !== state.revision;
+  $('request').disabled = loading || !!active;
+  $('send').hidden = !!active || disconnected;
+  $('send').disabled = disabled || (!$('request').value.trim() && !visualDrafts.has(project)) || !Number.isInteger(state.revision);
+  $('key').hidden = !!(active || disconnected);
+  $('pause').hidden = reviewing || disconnected || (drafting && !purchasing) || (!active && work !== 'running');
+  $('cancel').hidden = reviewing || disconnected || (drafting && !purchasing) || (!active && !work);
+  $('pause').disabled = $('cancel').disabled = loading || control || pending || (purchasing && !purchaseRunId);
+  $('pause').textContent=purchasing?'暂停采购':'暂停';
+  $('cancel').textContent=studying?'取消本次选型':purchasing?'取消本次检索':'取消任务';
+  $('draftTask').hidden=disconnected || !(available || drafting);
+  $('startDraft').hidden=!available || drafting;
+  $('startDraft').disabled=!state.parallel_controls || loading || control || pending || drafting || !available;
+  $('pauseDraft').hidden=!drafting;
+  $('pauseDraft').disabled=!state.parallel_controls || loading || control || pausingDraft || !state.work?.parallel_draft || !runId(state.work.run_id);
+  $('draftProgress').textContent=!state.parallel_controls ? '请打开新版工作台操作独立试排' :
+    drafting ? '试排 · '+(state.work?.parallel_draft ? state.work.step || '检查装配' : '正在启动') :
+    '采购期间可先检查装配';
+  const search=procurement?.pending>0, study=procurement?.study?.remaining>0;
+  const channels=selected===state.revision && state.online_study_controls ? state.study_channels || [] : [];
+  const offline=channels.length>0;
+  const visualReady=selected===state.revision && state.online_visual_controls===true &&
+    channels.includes('JD') && state.visual_online_rows?.length>0;
+  const visualMode=selected===state.revision && state.prefer_visual_batch===true &&
+    state.visual_review_rows?.length>0;
+  const singleReady=selected===state.revision && !!(state.desktop_rows?.some(row=>row.length) || state.desktop_online_rows?.length);
+  const visualLink=$('visualOrderLink');
+  visualLink.hidden=(!singleReady && !visualMode && !visualReady) || !shoppingURL() || !!active || disabled;
+  if (visualLink.hidden) visualLink.removeAttribute('href');
+  else {
+    visualLink.href=shoppingURL();
+    visualLink.textContent=singleReady?'打开清单选单件 ↗':visualReady?'京东逐项选型 ↗':
+      state.visual_batch_rows?.length?'继续京东逐项选型 ↗':'查看京东选款 ↗';
+  }
+  const interruption=['blocked','paused'].includes(procurement?.status) && procurement.step &&
+    '上次检索 · '+desktopText(procurement.step);
+  $('purchaseTask').hidden=!shoppingURL() || !(singleReady || search || study || interruption || offline || visualMode) || !!active;
+  for(const platform of ['Taobao','JD']){
+    const button=$('study'+platform);
+    button.hidden=!channels.includes(platform) || (platform==='JD' && visualReady);
+    button.disabled=disabled || button.hidden;
+  }
+  $('resumePurchase').hidden=!search || visualMode;
+  $('studyPurchase').hidden=!study || visualMode;
+  if (!$('purchaseTask').hidden) {
+    $('purchaseProgress').textContent=offline?'离线清单 · '+state.purchase.items.length+' 项':study?studyCounts(procurement):
+      search?'采购 · '+procurement.pending+' 项待续查':'采购清单 · '+state.purchase.items.length+' 项';
+    const shown=!$('feedback').hidden && $('feedback').textContent===interruption;
+    $('purchaseHint').textContent=offline?'选择一个平台后，系统会联网逐项查找款式和参数。只读查询，不下单，不改动本版设计。':interruption && !shown ? interruption :
+      study?'选型会对照设计约束复核候选，结果见采购清单。':search?'自动打开专用窗口，只补查未完成项，不占用设计构建次数。':'请打开采购清单查看各项记录。';
+    $('studyPurchase').textContent=state.purchase.items.some(i=>i.study)?'继续选型':'整单选型';
+    if (visualReady) $('purchaseHint').textContent='打开京东清单可先核对检索词，再启动视觉选型。原试制包保留。';
+    if (visualMode) {
+      $('purchaseProgress').textContent='京东视觉选型 · '+state.purchase.items.length+' 项';
+      $('purchaseHint').textContent='在采购单中查看款式和待核参数，或选择其他检索方式。';
+    }
+    if(singleReady){
+      if(visualMode) $('purchaseProgress').textContent='采购清单 · '+state.purchase.items.length+' 项';
+      $('purchaseHint').textContent=[interruption && !shown?interruption:'',
+        '在采购清单里点「让 AI 选整单」或「让 AI 选这件」。可仅比选，也可让系统按结果复核设计。',
+        visualReady || visualMode?'京东逐项选型另需扩展。':''].filter(Boolean).join(' ');
+    }
+  }
+  $('resumePurchase').disabled=$('studyPurchase').disabled=disabled;
+  const review=state.work && state.completion?.recheck_reason && work!=='running' ? state.completion : null;
+  const atLimit=review?.state==='limit';
+  $('draftReview').hidden=!review;
+  $('draftReview').textContent=review ? review.reason+(atLimit ?
+    (purchasing?'采购仍可继续。结束或暂停采购后，发送新要求开始下一轮复核。':'可发送新要求开始下一轮复核。') :
+    (!active?'点击「继续'+(procurement && shoppingURL()?'设计':'任务')+'」复核。':'')) : '';
+  $('resume').hidden = !!atLimit || disconnected || !!active || !!$('request').value.trim() || visualDrafts.has(project) || !['paused','blocked','running','waiting'].includes(work);
+  $('resume').disabled = disabled;
+  $('resume').textContent=procurement && shoppingURL()?'继续设计':'继续任务';
+  $('resume').title = work==='waiting' ? '按已有条件继续尝试，待确认的选择仍由你决定' : '';
+  fitLabels(disabled,active);
+  $('job').hidden = !active;
+}
+function progress(data) {
+  if(data.busy && data.desktop && data.desktop.project===project && data.desktop.revision===state.revision &&
+      (state.desktop?.run_id!==data.desktop.run_id || state.desktop?.status!==data.desktop.status ||
+       state.desktop?.stage!==data.desktop.stage || state.desktop?.finished_at!==data.desktop.finished_at)){
+    state.desktop=data.desktop;
+    state.visual_step=data.visual_step;
+    controls();
+  }else if(data.busy && !data.desktop && state.desktop){
+    state.desktop=undefined;
+    state.visual_step=data.visual_step;
+    controls();
+  }
+  if (data.draft && state.work?.parallel_draft && state.work.run_id===data.draft.run_id) {
+    state.work.step=data.draft.step;
+    $('draftProgress').textContent='试排 · '+(data.draft.step || '检查装配');
+  }
+  if (data.procurement?.status==='running') {
+    if (/^[a-f0-9]{32}$/.test(data.procurement.run_id)) purchaseRunId=data.procurement.run_id;
+    if(data.procurement.revision===state.revision && /^[a-f0-9]{32}$/.test(data.procurement.sheet_id) && shoppingURL()){
+      const link='/purchase?'+new URLSearchParams({project,r:String(state.revision),id:data.procurement.sheet_id});
+      for(const a of document.querySelectorAll('#purchaseLink,.order-card a[href^="/purchase?"]'))a.href=link;
+    }
+    if (data.busy && data!==state && (state.procurement?.status!=='running' || !!state.procurement?.study?.active!==!!data.procurement.study?.active)) {
+      state.procurement=data.procurement;
+      controls();
+    }
+  }
+  // Keep the live instruction outside the collapsible plan, including during sign-in.
+  const step=data.desktop?.project===project?desktopText(data.desktop):
+    desktopText(data.visual_step || (data.procurement?.status==='running' ? data.procurement.step || data.step :
+      (['checking','running'].includes(data.desktop_review?.status) && data.desktop_review.message) || data.step || data.work?.step));
+  if (data.busy && step) $('step').textContent=(data.draft || data.work?.parallel_draft) &&
+    data.procurement?.status!=='running' ? '采购已停止，试排仍在进行' : step;
+  $('studyProgress').hidden=!(data.busy && data.procurement?.study);
+  if (!$('studyProgress').hidden) $('studyProgress').textContent=studyCounts(data.procurement);
+  const plan = data.plan || [];
+  const metrics = data.metrics || {};
+  const counts = [[metrics.tool_calls,'次工具调用'],[metrics.cua_calls,'次视觉判断'],[metrics.builds,'次构建'],[metrics.specialist_calls,'次专业复核']]
+    .filter(([n])=>n>0).map(([n,label])=>n+' '+label);
+  const panel = $('progress');
+  const visible = plan.length || (data.work || data.busy) && (counts.length || data.coordination?.slots);
+  if (!visible) { panel.hidden=true; return; }
+  const done = new Set(plan.filter(t=>t.status==='done').map(t=>t.id));
+  const titles = new Map(plan.map(t=>[t.id,t.task]));
+  if (panel.hidden || !panel.dataset.planned && plan.length) panel.open=!!plan.length;
+  panel.hidden=false;
+  panel.dataset.planned=plan.length ? 'yes' : '';
+  $('planTitle').textContent=plan.length ? '任务计划 · '+done.size+'/'+plan.length+' 项完成' : '执行记录';
+  $('counts').textContent=counts.join(' · ');
+  const rows = [];
+  const layout = data.coordination;
+  if (layout?.slots) {
+    const choice=({parallel:'同步试排',form_first:'先定外观',hardware_first:'先定器件'})[layout.strategy];
+    const line=node('div');
+    const info=node('div','预留 '+layout.slots+' 个器件位置'+(layout.issues?' · 还需调整 '+layout.issues+' 项':''));
+    info.append(node('small',layout.reason));
+    line.append(node('span',choice||'布局','badge'),info);
+    rows.push(line);
+  }
+  for (const item of plan) {
+    const requires = item.after.filter(id=>!done.has(id)).map(id=>titles.get(id));
+    const status = item.status==='open' && requires.length ? 'later' : item.status;
+    const badge = node('span',({done:'完成',user:'待确认',blocked:'受阻',open:'可执行',later:'等待上游'})[status],'badge');
+    badge.dataset.state=({done:'ok',blocked:'fail',user:'wait'})[status] || '';
+    const info = node('div',item.task);
+    if (item.detail) info.append(node('small',item.detail));
+    if (requires.length) info.append(node('small','需要先完成「'+requires.join('」「')+'」'));
+    const row = node('div');
+    row.append(badge,info);
+    rows.push(row);
+  }
+  if (!plan.length) {
+    const tip = node('small','可在「资料」中查看工具返回和依据。');
+    rows.push(tip);
+  }
+  $('tasks').replaceChildren(...rows);
+}
+function shoppingURL() {
+  const sheet=state.purchase;
+  if(!sheet || sheet.revision!==state.revision || !sheet.items?.length ||
+     !/^[a-f0-9]{32}$/.test(sheet.id) || state.project!==project) return '';
+  return '/purchase?'+new URLSearchParams({project,r:String(sheet.revision),id:sheet.id});
+}
+// Older workers reported a possible input change as manual typing. Render
+// only the observation and preserve the original audit entry on disk.
+function desktopWaitLabel(stage){
+  if(stage==='signin')return '等待本人登录';
+  if(stage==='verification')return '等待本人验证';
+  if(stage==='browser_prompt')return '等待处理浏览器弹窗';
+  if(stage==='recheck'||stage==='page_error')return '等待页面恢复';
+  return '等待确认页面状态';
+}
+function desktopText(row){
+  const text=typeof row==='string'?row:row?.message||'';
+  if(row?.stage==='submit' || /^已核对输入，检索「.*」并等待商品列表。$/.test(text))return '准备提交检索，尚未确认点击。';
+  if(row?.stage==='search_sent')return '已点击搜索按钮，正在核对结果页。';
+  if(row?.stage==='input_unreadable')return '暂时无法读取搜索框的值，未确认其中是否有文字。';
+  if(row?.stage==='unknown_input')return '搜索框的内容未能核对，可能与自动填充有关。已保留原内容。';
+  const match=/(?:检测到|监测到|识别到|发现)(?:了|有)?(?:用户|您|本人)?(?:手动|人工)输入/.exec(text);
+  if(row?.stage!=='user_input' && !match)return text;
+  return (match?text.slice(0,match.index):'')+'输入状态发生变化，原因未确认。浏览器自动填充或页面更新也可能引起变化。';
+}
+function purchaseCard() {
+  const sheet=state.purchase, card=node('section',null,'order-card');
+  card.append(node('strong','采购清单 · '+rev(sheet.revision)+' · '+sheet.items.length+' 项'));
+  const items=node('ul'), markets=new Set(), gates=new Set(), info=node('details');
+  info.append(node('summary','查看选型要求和设计影响'));
+  let found=0,unfiltered=0,historical=0;
+  const stops=new Set();
+  for(const [index,item] of sheet.items.entries()) {
+    const row=node('li');
+    const name=node('span',item.name);
+    row.append(name,node('span',item.quantity));
+    items.append(row);
+    const record=state.desktop_history?.[index]?.latest;
+    if(record){
+      const site=record.platform==='JD'?'京东':'淘宝';
+      const source=record.batch?'整单第 '+record.batch.position+' / '+record.batch.total+' 件':'单件';
+      const date=Date.parse(record.finished_at || record.started_at);
+      const when=Number.isFinite(date)?new Date(date).toLocaleString('zh-CN',{hour12:false})+' · ':'';
+      const trial=record.reviewed?.some(r=>r.option_reference && r.option_reference.label===r.variant);
+      name.append(node('small','历史选型 · '+when+site+' · '+source+' · '+desktopText(record)+
+        (trial?' 有已选规格原文，仅供试排，未实测。':'')));
+      const gate=state.desktop_batches?.[record.platform];
+      if(gate?.blocked)stops.add(site+(gate.needs_account_check?'账号状态待本人核实。':'暂时限制访问，等待期见采购清单。'));
+      else if(!gate && (record.observation || record.stage==='account_abnormal'))stops.add(site+'上次提示账号异常，请本人核实。');
+      else if(!gate && record.stage==='restricted')stops.add(site+'上次查询时限制访问。');
+    }
+    const checks=[item.reference && ('设计参考 '+item.reference+'，替换前须核对接口'),item.detail].filter(Boolean);
+    if(checks.length)info.append(node('div',item.name+' · '+checks.join('。')));
+    if(item.channels.some(ch=>ch.status==='candidates' && ch.candidates?.some(h=>!h.stale && !h.unfiltered)))found++;
+    else if(!item.study && item.channels.some(ch=>ch.candidates?.some(h=>!h.stale && h.unfiltered)))unfiltered++;
+    if(item.study) {
+      const s=item.study, review=s.review || {};
+      const historical=s.stage==='historical';
+      const verdict=historical?'历史选型':review.status==='mismatch'?'不符合要求':s.verified===true?'接口已核实':
+        review.status==='blocked'?'证据不足':s.stage==='no_match'?'未找到合适商品':'待核实';
+      const gap=!historical && s.verified!==true && review.gaps?.[0];
+      name.append(node('small',[verdict,!historical && review.summary,!historical && s.offer_stale && '购买前重查款式、包装、价格和库存',gap && !review.summary?.includes(gap) && gap].filter(Boolean).join(' · ')));
+      const requirements=review.requirements?.map(r=>[r.label,r.source].filter(Boolean).join(' · ')).join('，');
+      const reason=[requirements,review.envelope?.length?'整机布局参考 '+review.envelope.join('、'):'',
+        review.next || s.recommendation || s.message,s.impact?.length?'设计需复查 '+s.impact.join('、'):''].filter(Boolean);
+      if (reason.length) info.append(node('div',item.name+' · '+reason.join('。')));
+    }
+    if(item.channels.some(ch=>ch.candidates?.some(h=>h.stale)))historical++;
+    for(const ch of item.channels) {
+      const platform=ch.platform==='JD'?'京东':'淘宝';
+      markets.add(platform);
+      if(['site_challenge','sign_in_requested'].includes(ch.last_status || ch.status)) gates.add(platform);
+      if((ch.last_status || ch.status)==='account_abnormal') stops.add(platform+'上次提示账号异常，请本人核实。');
+      if((ch.last_status || ch.status)==='restricted') stops.add(platform+'上次查询时限制访问。');
+    }
+  }
+  const lead=[...stops].join('')+(gates.size?'上次查询时，'+[...gates].join('、')+'要求登录或验证。':'');
+  const desktop=state.desktop_rows?.some(row=>row.length) || state.desktop_online_rows?.length;
+  const note=(found?found+' 项有候选商品，价格和库存以当前页面为准。':'')+
+    (unfiltered?unfiltered+' 项只有未筛选的平台结果。':'')+
+    (historical?historical+' 项有历史结果，需重新核实。':'')+
+    (desktop?'打开清单后可让 AI 选整单，也可只选一件。支持查看进度、接管、停止和复核设计。':
+      found || unfiltered || historical || sheet.items.some(i=>i.study)?'':state.prefer_visual_batch?'视觉选款记录和待查物料请在京东清单查看。':state.study_channels?.length?'已整理离线选购条件，尚未联网核对商品。':state.procurement?.pending?'暂无候选商品，可继续未完成检索。':'暂无候选商品，可从清单重新检索整单。');
+  const link=node('a','打开'+[...markets].join('、')+'采购清单 ↗','button');
+  link.href=shoppingURL();link.target='_blank';link.rel='noopener';
+  card.append(items);
+  if (state.procurement?.study && !state.prefer_visual_batch) card.append(node('p',studyCounts(state.procurement)));
+  if (lead || note) card.append(node('p',lead+note));
+  card.append(link);
+  if(info.childElementCount>1)card.append(info);
+  return card;
+}
+let expiryTimer;
+function watchExpiry(sheet) {
+  clearTimeout(expiryTimer);
+  const delay=Date.parse(sheet?.next_expiry)-Date.now();
+  if (!Number.isFinite(delay)) return;
+  expiryTimer=setTimeout(async()=>{
+    const current=()=>state.purchase===sheet && !busy && !loading && !state.busy && !disconnected;
+    if (!current()) return;
+    try {
+      const fresh=await api('status');
+      if (!current() || fresh.project!==project || fresh.purchase?.id!==sheet.id ||
+          fresh.purchase.next_expiry===sheet.next_expiry) return;
+      state.purchase=fresh.purchase;
+      const old=$('chat').querySelector('.order-card');
+      if (old) {
+        const updated=purchaseCard();
+        if (old.querySelector('details[open]') && updated.querySelector('details')) updated.querySelector('details').open=true;
+        old.replaceWith(updated);
+      }
+      watchExpiry(fresh.purchase);
+    } catch {
+      if (current()) notice('商品记录已到期，请刷新采购清单核实。');
+    }
+  },Math.max(1000,delay+500));
+}
+function marketHost(host) {
+  return /(^|\.)(jd\.com|jd\.hk|jd\.cn|3\.cn|jingdong\.com|jd\.com\.cn|taobao\.com|tmall\.com|tmall\.hk|taobao\.world|tb\.cn|amzn\.to|amzn\.com|a\.co|amazon\.(?:[a-z]{2,3}\.)?[a-z]{2,6})$/i.test(host.replace(/\.$/,''));
+}
+function turn(role,text,entry={}) {
+  const box = node('div',null,'turn '+(role==='user'?'user':'assistant'));
+  const body=node('div');
+  const hasSheet=entry.purchase_id && entry.purchase_id===state.purchase?.id && shoppingURL();
+  if(role==='user')body.textContent=text;
+  else if(entry.procurement || hasSheet) {
+    const cleaned=text.replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/gi,'$1').replace(/\*\*/g,'');
+    body.textContent=hasSheet ? cleaned.replace(/^[ \t]*\|.+\|[ \t]*$/gm,'').replace(/\n{3,}/g,'\n\n').trim() : cleaned;
+  }
+  else {
+    // Only turn HTTPS links into anchors. Imported strings never become HTML.
+    const message=text.replace(/((?:相交|重叠)体积(?:为|是|约为)?\s*0(?:\.0+)?\s*)mm(?![a-zA-Z³²^0-9])/g,'$1mm³');
+    const links=/\[([^\]\n]{1,150})\]\((https:\/\/[^\s()]+)\)/g;
+    let pos=0;
+    for(const match of message.matchAll(links)){
+      let url;try{url=new URL(match[2]);}catch{continue;}
+      if(!sourceAddress(url.href) || marketHost(url.hostname))continue;
+      body.append(document.createTextNode(message.slice(pos,match.index)));
+      const a=node('a',match[1]);a.href=url.href;a.title=url.host;a.target='_blank';a.rel='noopener noreferrer';a.style.textDecoration='underline';
+      body.append(a);pos=match.index+match[0].length;
+    }
+    body.append(document.createTextNode(message.slice(pos)));
+  }
+  box.append(node('small',role==='user'?'你':'智造'),body);
+  if(hasSheet)box.append(purchaseCard());
+  $('chat').append(box);
+  $('chat').scrollTop = $('chat').scrollHeight;
+  return box;
+}
+function dialogue() {
+  const log = $('chat');
+  log.replaceChildren();
+  const href=shoppingURL();
+  $('purchaseLink').hidden=!href;
+  if(href) $('purchaseLink').href=href;
+  else $('purchaseLink').removeAttribute('href');
+  if (state.entries?.length) {
+    for (const entry of state.entries) turn(entry.role,entry.text,entry);
+  } else if (state.message && state.revision) {
+    turn('assistant',state.message);
+  } else {
+    const intro = node('div',null,'guide');
+    intro.append(node('h2','想做一个怎样的设计？'),node('p','描述用途和关键尺寸。可以让智造帮你查找合适的零件，也可以从「外部件」导入已有的 STEP 模型。'),node('section','每次改版都会重新检查几何。未通过的候选不会覆盖已发布的模型。'));
+    log.append(intro);
+  }
+}
+function row(name,detail,label,tone) {
+  const entry = node('div',null,'item');
+  if (tone==='fail') entry.dataset.state='fail';
+  const main = node('div',name);
+  if (detail) main.append(node('small',detail));
+  const tag = node('span',label,tone?'badge':'mono');
+  if (tone) tag.dataset.state = tone;
+  entry.append(main,tag); $('results').append(entry);
+}
+function currentReserves(model,draft) {
+  const study=model.integration, rows=new Map();
+  if(!Array.isArray(study.reserve_checks) || draft?.previous || state.project!==project ||
+      model.project!==project || study.project!==project || study.revision!==model.revision ||
+      model.revision!==(draft?state.revision+1:state.revision) || (!draft && selected!==state.revision))return rows;
+  for(const slot of study.slots||[]) {
+    const found=study.reserve_checks.filter(r=>r?.part===slot.part && r.project===project && r.revision===model.revision);
+    if(found.length!==1)continue;
+    const r=found[0];
+    if(typeof r.note!=='string' || !r.note.trim() || !['clear','obstructed','oversize','unknown'].includes(r.status) ||
+        !Array.isArray(r.reserved_mm) || r.reserved_mm.length!==3 ||
+        !r.reserved_mm.every((n,i)=>Number.isFinite(n) && n===slot.size[i]))continue;
+    rows.set(slot.part,r);
+  }
+  return rows;
+}
+function reserveNote(panel,check) {
+  const concern=check.shared_with?.length || check.status!=='clear';
+  const label=check.shared_with?.length?'预留重叠':({
+    clear:check.rebalanced_with?.length?'已错开余量':'余量试排',
+    obstructed:'长方体受阻',oversize:'超出预留',unknown:'空间待核'
+  })[check.status];
+  const item=node('div',null,'reserve-note');
+  if(concern)item.dataset.state='wait';
+  item.append(node('strong',label),node('span',check.note));
+  panel.append(item);
+}
+const lookupNames={web_search:'网页搜索',web_read:'阅读公开资料',market_search:'商品搜索',market_read:'查看商品',research_cache:'查询项目缓存'};
+const lookupStates={ok:'完成',blocked:'受阻',error:'失败',unavailable:'暂不可用',no_match:'未找到匹配项',
+  no_results:'未找到匹配项',incomplete:'结果不完整',site_challenge:'需完成站点验证',sign_in_requested:'需登录',
+  project_profile_in_use:'专用浏览器正被占用',project_profile_not_configured:'尚未配置专用浏览器',
+  page_interrupted:'页面异常或受限，未确认搜索结果',
+  site_page_error:'平台提示页面异常，请先检查原窗口',
+  account_abnormal:'出现账号异常，已停止，请本人核实',
+  restricted:'平台限制访问，本轮已停止，不会自动重试',
+  site_throttled:'平台限制访问频率，请等待站点恢复',
+  cua_unavailable:'CUA 视觉定位不可用',cua_stopped:'CUA 未能确认目标，已停止',
+  cua_target_changed:'页面或目标已变化，待续查',
+  project_profile_unavailable:'专用浏览器不可用',browser_unavailable:'浏览器不可用',
+  results_observed:'已获取候选',product_page_unconfirmed:'商品页待确认',unsupported_product_url:'商品网址不受支持',
+  listing_timeout:'已提交关键词，等待商品列表超时',no_extractable_listing:'未提取到可核实的候选商品',
+  site_http_error:'站点请求失败',timeout:'读取超时',network_unavailable:'网络不可用',
+  non_public_address:'非公开地址',use_marketplace_browser:'需用专用浏览器',public_dns_unavailable:'域名解析失败',
+  source_too_large:'资料超出大小限制',invalid_public_url:'无效的公开网址',sensitive_url:'网址包含敏感信息'};
+// Never navigate the workbench or load a remote resource from an untrusted result.
+function sourceAddress(raw) {
+  if (typeof raw!=='string' || raw.length>2000 || !/^https:\/\/[^\s\\]+$/i.test(raw)) return;
+  try {
+    const u=new URL(raw);
+    if (u.port || u.username || u.password || !/^[a-z0-9.-]+\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/.test(u.hostname) ||
+        /\.(?:localhost|local|internal|home|lan|test|invalid)$/i.test(u.hostname) ||
+        [...u.searchParams.keys()].some(k=>/token|password|secret|cookie|auth|session|signature|api[_-]?key/i.test(k))) return;
+    u.hash='';
+    return u.href;
+  } catch { return; }
+}
+function lookupEntry(t,current) {
+  const entry=node('section',null,'lookup');
+  const platform=({JD:'京东',Taobao:'淘宝',Amazon:'亚马逊'})[t.platform];
+  const header=node('div',null,'split');
+  const reason=lookupStates[t.reason]||t.reason;
+  const status=node('span',lookupStates[t.status]||t.status,'badge');
+  status.dataset.state=['ok','results_observed'].includes(t.status)?'ok':'wait';
+  header.append(node('strong',[platform,lookupNames[t.name],t.query].filter(Boolean).join(' · ')),status);
+  const observed=new Date(t.observed_at||t.at);
+  const time=Number.isFinite(observed.getTime())?observed.toLocaleString('zh-CN',{hour12:false}):'';
+  const driver=t.driver==='cua'?'视觉操作 CUA':t.driver==='direct'?'直达搜索页':'';
+  entry.append(header,node('small',[driver,t.cached?'来自缓存':'',time,Number.isFinite(t.elapsed_s)?t.elapsed_s+' s':'',
+    lookupStates[t.error] || t.error || (t.reason!==t.status && reason)].filter(Boolean).join(' · ')));
+  if(current && t.status==='blocked' && ['site_challenge','sign_in_requested'].includes(t.reason) &&
+      ['JD','Taobao'].includes(t.platform) && ['market_search','market_read'].includes(t.name) &&
+      t.observed_at && t.project===project && t.revision===state.revision && /^[0-9a-f]{32}$/.test(t.id)) {
+    const open=node('button','用专用浏览器打开');
+    const help=node('small','这是已结束的检索记录。此按钮仅供手动查看原页面。续查或整单重查请打开采购清单。');
+    open.type='button';
+    help.setAttribute('role','status');
+    open.onclick=async event=>{
+      if(!event.isTrusted || open.disabled)return;
+      open.disabled=true;
+      try {
+        await api('market_assist',{id:t.id,revision:t.revision});
+        open.textContent='再次打开专用浏览器';
+        help.textContent='已请求打开原页面。关闭手动窗口后可从清单重新检索，站点仍可能要求验证。';
+      } catch(err) { help.textContent=err.message; }
+      finally {open.disabled=false;}
+    };
+    entry.append(open,help);
+  }
+  const leads=new Map();
+  for(const item of (t.leads||[]).slice(0,8)) {
+    const link=sourceAddress(item?.url);
+    if(link)leads.set(link,item.title || new URL(link).hostname);
+  }
+  const source=sourceAddress(t.url);
+  const requested=source && !leads.size && !['ok','results_observed'].includes(t.status);
+  if(source && !leads.has(source))leads.set(source,new URL(source).hostname);
+  if(leads.size) {
+    const details=node('details'), list=node('ol');
+    details.append(node('summary',requested?'查看请求的网址 · 未读取到资料':leads.size+' 条来源线索 · 规格待核实'),list);
+    for(const [url,title] of leads) {
+      const item=node('li'), line=node('div',null,'split'), address=node('small',url,'address');
+      const copy=node('button','复制链接');
+      copy.type='button';
+      copy.onclick=async()=>{
+        try { await navigator.clipboard.writeText(url); copy.textContent='已复制'; }
+        catch {
+          const range=document.createRange(); range.selectNodeContents(address);
+          const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+          copy.textContent='请手动复制';
+        }
+      };
+      line.append(node('bdi',title),copy); item.append(line,address); list.append(item);
+    }
+    entry.append(details);
+  }
+  return entry;
+}
+function lookupHistory(panel,tools) {
+  const rows=tools.filter(t=>Object.hasOwn(lookupNames,t.name));
+  if(!rows.length)return;
+  panel.append(node('p','检索记录按时间倒序排列。商品标题和搜索结果仅用于筛选候选。尺寸、电压等规格需核对对应型号的技术资料或实测值。'));
+  for(const t of rows.reverse())panel.append(lookupEntry(t,panel===$('results')));
+}
+function measuredPart(panel,slots,names){
+  const slug=project,revision=state.revision,release=state.history?.find(h=>h.revision===revision)?.sha256;
+  if(!slots?.length || !release || selected!==revision)return;
+  const box=node('details',null,'trial-ledger measured-part');
+  box.addEventListener('toggle',()=>{
+    if(box.isConnected && box.open)box.scrollIntoView({block:'start',inline:'nearest'});
+  });
+  box.append(node('summary','已有实物 · 登记外购件尺寸'));
+  const form=node('form');
+  const field=(root,text,tag)=>{
+    const label=node('label',text),input=node(tag);
+    label.append(input);root.append(label);return input;
+  };
+  const part=field(form,'对应零件','select');
+  for(const s of slots)part.add(new Option((names.get(s.part)||s.part)+' · '+s.part,s.part));
+  const previous=node('p'),info=node('p','单位为毫米。外形按零件自身的长、宽、高填写，含伸出的接口。双孔中心距只用于一对安装孔。只填亲自量过的数值。');
+  const reference=node('p',null,'fit-reference');
+  reference.setAttribute('aria-live','polite');
+  const labels={pitch:'双孔中心距',hole_diameter:'安装孔径',shaft_diameter:'配合外圆直径',bore:'配合内径'};
+  const fields=node('div',null,'measure-fields'),readings={},points=node('div',null,'measure-locations');
+  const dimension=(root,label,name)=>{
+    const el=field(root,label,'input');
+    el.inputMode='decimal';el.autocomplete='off';el.maxLength=10;el.name=name;
+    el.pattern='[0-9]{1,4}(?:\\.[0-9]{1,5})?';el.title='请填写毫米数值，最多保留五位小数';
+    return el;
+  };
+  for(const [k,label] of Object.entries({length:'长度',width:'宽度',height:'高度',...labels})){
+    readings[k]=dimension(fields,label,k);
+  }
+  form.append(previous,info,reference,points,fields);
+  const operator=field(form,'操作者或代号','input'),text=field(form,'实物版本与测量位置','textarea');
+  operator.required=text.required=true;operator.maxLength=64;text.maxLength=500;
+  text.placeholder='说明量了哪些部位。若有多段轴，请注明对应的配合件。';
+  const save=node('button','保存实测值，准备复核','primary'),warning=node('p',null,'error');
+  warning.setAttribute('role','alert');save.type='submit';
+  form.append(node('small','实测值仅用于这个项目。发送复核需求并检查通过后才会更新交付版。'),save,warning);
+  box.append(form);panel.append(box);
+  const locationId=({key,peer,axis})=>JSON.stringify([key,peer,axis]);
+  let old,blocked,locations;
+  function pick(){
+    warning.textContent=text.value='';
+    points.replaceChildren();locations=[];
+    old=state.bindings?.[part.value];
+    const facts=old?.facts||{},prior=facts.mounting_locations;
+    const legacy=[],unresolved=[],saved=new Map();
+    let stale=prior!==undefined && !Array.isArray(prior);
+    if(Array.isArray(prior))for(const row of prior){
+      if(!row || !Number.isFinite(row.mm) || row.mm<=0 || saved.has(locationId(row)))stale=true;
+      else saved.set(locationId(row),row.mm);
+    }
+    const features=slots.find(s=>s.part===part.value)?.fit_references||[];
+    for(const [key,input] of Object.entries(readings)){
+      input.value='';
+      const value=facts[key+'_mm'];
+      const group=Object.hasOwn(labels,key)?features.filter(f=>f.key===key):[];
+      const multi=group.length>1;
+      const identities=new Set();
+      const located=multi && group.every(f=>{
+        if(f.locatable!==true || !['x','y','z'].includes(f.axis) || !Array.isArray(f.peers) || !f.peers.length)return false;
+        for(const peer of f.peers){
+          const id=locationId({key,peer,axis:f.axis});
+          if(typeof peer!=='string'|| !peer || peer===part.value || identities.has(id))return false;
+          identities.add(id);
+        }
+        return true;
+      });
+      if(multi && value!==undefined)legacy.push(labels[key]);
+      else if(multi && !located)unresolved.push(labels[key]);
+      const split=located && value===undefined;
+      input.parentElement.hidden=input.disabled=split;
+      input.required=value!==undefined;
+      input.placeholder=input.required?'上次 '+value+'，请复填':'未测留空';
+      if(!split)continue;
+      const section=node('fieldset');
+      section.append(node('legend',labels[key]+' · 分位置填写（毫米）'));
+      for(const f of group){
+        const target={key,peer:f.peers[0],axis:f.axis};
+        const id=locationId(target);
+        const peerNames=f.peers.map(p=>names.has(p)?names.get(p)+'（'+p+'）':p).join('、');
+        const el=dimension(section,'与 '+peerNames+' 配合 · '+f.axis.toUpperCase()+' 轴',
+          'location.'+key+'.'+target.peer+'.'+f.axis);
+        el.required=saved.has(id);
+        el.placeholder=el.required?'上次 '+saved.get(id)+'，请复填':'未测留空';
+        saved.delete(id);
+        locations.push({target,el});
+      }
+      points.append(section);
+    }
+    points.hidden=!locations.length;
+    reference.hidden=!features.length;
+    reference.textContent='';
+    if (features.length) {
+      reference.append(node('strong','本版模型参考 · 请按实物测量'));
+      for(const f of features)reference.append(node('small',
+        labels[f.key]+' '+f.mm+' mm · 配合件 '+((Array.isArray(f.peers)?f.peers:[]).map(p=>names.get(p)||p).join('、')||'待定位')+
+        (['x','y','z'].includes(f.axis)?' · '+f.axis.toUpperCase()+' 轴':'')));
+      if(legacy.length)reference.append(node('small',legacy.join('、')+'已有未区分位置的旧记录。请先核对原测量位置，按原位置复填。'));
+      if(unresolved.length)reference.append(node('small',unresolved.join('、')+'有多处，当前无法逐一定位。请在下方写明测量位置和对应的配合件。'));
+      if (features.some(f=>['bore','shaft_diameter'].includes(f.key)))
+        reference.append(node('small','有螺纹时另核规格、螺距与旋合长度，不能仅凭孔径或外径判定适配。'));
+    }
+    const external=!!old && old.source!=='操作者实测 · 工作台录入';
+    blocked=external || stale || saved.size>0;
+    save.disabled=blocked;
+    previous.className=blocked?'error':'';
+    previous.textContent=external?'已有其他接口依据。请先在「外部件」核对绑定。':blocked?
+      '上次登记的测量位置无法与本版逐一对应。已暂停保存，请先核对原配合件和轴向，旧记录会保留。':old?
+      '本次将更新工作接口，旧记录留档。请复测并填入上次登记的各项。':'';
+  }
+  part.onchange=pick;pick();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(blocked)return;
+    if(save.disabled || busy || control || loading || disconnected || state.busy ||
+        slug!==project || revision!==state.revision || selected!==revision){
+      warning.textContent='请核对当前版本，并等待运行中的任务结束。';return;
+    }
+    if(!form.reportValidity())return;
+    const values={},measured=[];
+    for(const [k,el] of Object.entries(readings))if(!el.disabled && el.value.trim())values[k]=el.value.trim();
+    for(const {target,el} of locations)if(el.value.trim())measured.push({...target,value:el.value.trim()});
+    if(!Object.keys(values).length && !measured.length){warning.textContent='请至少填写一项实际测到的尺寸。';return;}
+    const id=part.value,record={part:id,release,previous:old?.binding||'',operator:operator.value,text:text.value,readings:values};
+    if(measured.length)record.locations=measured;
+    control=true;save.disabled=part.disabled=true;warning.textContent='';controls();
+    try{
+      const out=await api('measure',{revision,record});
+      if(out.status!=='bound')throw new Error(out.message||'未保存，请核对实测值与接口。');
+      if(project!==slug)return;
+      state.bindings=out.pins;state.fit_preview=null;bindingNote();
+      if(state.work?.candidate){delete state.work.candidate;$('versions').querySelector('option[value="0"]')?.remove();}
+      pick();
+      await refreshMeasured(slug,revision,id,out.pins?.[id]?.binding);
+      box.open=false;
+    }catch(err){warning.textContent=err.message;}
+    finally{control=false;part.disabled=false;save.disabled=blocked;controls();}
+  };
+}
+function weighingParts(version){
+  if(!version || version!==selected || version!==state.revision || state.project!==project ||
+      !Array.isArray(state.weighable_parts))return [];
+  return state.weighable_parts.filter(p=>p && typeof p.part==='string' && p.part &&
+    state.weighable_parts.filter(v=>v?.part===p.part).length===1);
+}
+function massText(value,basis){
+  if(!Number.isFinite(value))return '质量待核';
+  return (/试切|估算/.test(basis)?Number(value.toPrecision(4)):value)+' 克';
+}
+function servoAdvice(data,version,channels) {
+  const snapshot=trialSnapshot(data,version);
+  if(!snapshot || snapshot.scope!=='release' || !Array.isArray(snapshot.servo_rechecks))return [];
+  const notes=[];
+  for(const hint of snapshot.servo_rechecks){
+    if(!Number.isSafeInteger(hint?.line) || hint.line<1 || !hint.part || !Number.isInteger(hint.pin) ||
+       !channels.some(c=>c.part===hint.part && c.pin===hint.pin) || typeof hint.text!=='string')continue;
+    const row=data.purchase.items?.[hint.line-1], offer=row?.visual_review;
+    const until=Math.min(Date.parse(snapshot.expires_at),Date.parse(offer?.expires_at));
+    if(row?.part!==hint.part || offer?.status!=='candidate' || offer.retained!==true ||
+       !/^[a-f0-9]{64}$/.test(hint.version) || hint.version!==offer.version ||
+       !(Date.parse(offer.observed_at)<=Date.now() && until>Date.now()) ||
+       typeof offer.variant!=='string' || !offer.variant.trim() || offer.review?.status!=='blocked')continue;
+    notes.push({until,text:hint.part+' · GPIO'+hint.pin+' · 采购第 '+hint.line+' 行。仅当实物是候选款「'+
+      offer.variant+'」时参考。'+hint.text});
+  }
+  return notes;
+}
+function trialLabel(test,book) {
+  const [kind,number]=test.id.split('/');
+  const names={isolation:'下载程序前断电隔离',sample:'局部试印',size:'尺寸检查',printed:'试印和测量',fit:'断电试装',
+    travel:'断电检查行程',power_off:'断电核线',switch:'开关触点',signals:'控制信号',unloaded:'空载测试',
+    trigger:'启动与停止',coupled:'装机联动',passage:'插拔通道试配',rotary_face:'旋转端面间隙',support:'支承面试放'};
+  let label=Object.hasOwn(names,kind)?names[kind]:'其他试验';
+  if(kind==='sample' && /^\d+$/.test(number))label+=' '+number;
+  const count={sample:1,travel:2,passage:1,rotary_face:2,support:1}[kind];
+  if(!Number.isInteger(count) || !Array.isArray(test.parts))return label;
+  const parts=test.parts.slice(0,count).map(id=>{
+    const row=Array.isArray(book.inventory) && book.inventory.find(r=>r.part===id);
+    return row?.name || id;
+  });
+  if(parts.length)label+=' · '+parts.join('、');
+  if(kind==='travel' && test.parts.length>count)label+='等 '+test.parts.length+' 件';
+  return label;
+}
+function trialLedger(panel,version) {
+  const slug=project, current=state.revision;
+  const release=state.history?.find(h=>h.revision===version)?.sha256;
+  if (!release || !version) return;
+  const box=node('details',null,'trial-ledger');
+  box.dataset.trialVersion=String(version);
+  const rows=(state.facts||[]).filter(f=>f.test_id && f.fact_id);
+  const published=rows.filter(f=>f.revision===version && f.release===release);
+  box.append(node('summary',rev(version)+' 实物试验 · '+(published.length?'已记录 '+published.length+' 次':'登记实际结果')));
+  panel.append(box);
+  const outcomes={observed:'只记录现象',fail:'未通过',pass:'本次通过'};
+  let loaded=false;
+  box.ontoggle=async()=>{
+    if(!box.open || loaded)return;
+    loaded=true;
+    const status=node('p','正在核对本版手册…');
+    box.append(status);
+    try {
+      const res=await fetch(fileURL('workshop.json'));
+      const book=await res.json();
+      if(!box.isConnected || selected!==version || project!==slug)return;
+      if(!res.ok || book.project!==slug || book.revision!==version || !book.tests?.length)
+        throw new Error('没有取得同版试验项目，请核对本版文件。');
+      const criterionHashes=new Map(await Promise.all(book.tests.map(async t=>{
+        const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t.criterion));
+        return [t.id,Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')];
+      })));
+      if(!box.isConnected || selected!==version || project!==slug)return;
+      status.textContent='按实际试验的版本登记。单项结果不代表整机验收，原始记录会保留。';
+      const form=node('form'),field=(label,el)=>{
+        const line=node('label',label);line.append(el);form.append(line);return el;
+      };
+      const test=field('试验项目',node('select'));
+      for(const [i,t] of book.tests.entries()){
+        test.add(new Option((i+1)+' · '+trialLabel(t,book),t.id));
+      }
+      if(['unloaded','fit'].includes(box.dataset.reopen) && book.tests.some(t=>t.id===box.dataset.reopen))
+        test.value=box.dataset.reopen;
+      const criterion=node('p'),logs=node('div');
+      form.append(criterion,logs);
+      const operator=field('操作者或代号',node('input'));
+      operator.maxLength=64;operator.required=true;operator.autocomplete='off';
+      const outcome=field('本次结论',node('select'));
+      for(const [v,label] of Object.entries(outcomes))outcome.add(new Option(label,v));
+      const observations=field('原始观察和实测值',node('textarea'));
+      observations.placeholder='写下试验条件、读数、单位和看到的现象';observations.maxLength=2000;observations.required=true;
+      const prior=node('div'),submit=node('button','保存到 '+rev(version),'primary'),error=node('p',null,'error');
+      const servo=node('div',null,'servo-map'),weighing=node('div',null,'weighing');
+      submit.type='submit';error.setAttribute('role','alert');form.append(weighing,servo,prior,submit,error);
+      let readServo,readWeighing,adviceTimer;
+      const ready=()=>!loading && !busy && !control && !state.busy && !disconnected && state.revision===current &&
+        slug===project && selected===version;
+      function weigh(t){
+        weighing.replaceChildren();readWeighing=null;
+        if(t.id!=='fit' || outcome.value!=='observed')return;
+        const choices=weighingParts(version).filter(p=>t.parts?.includes(p.part));
+        if(!choices.length)return;
+        const title=node('label','运动件称重（可选）'),pick=node('select'),fields=node('div');
+        pick.name='weigh_part';
+        pick.add(new Option('只记录观察，不登记质量',''));
+        for(const p of choices)pick.add(new Option(p.name && p.name!==p.part?p.name+' · '+p.part:p.part,p.part));
+        title.append(pick);
+        weighing.append(title,node('small','每次只称一个零件。打印件先去掉支撑，勿称整组装配。'),fields);
+        pick.onchange=()=>{
+          fields.replaceChildren();readWeighing=null;error.textContent='';
+          const part=choices.find(p=>p.part===pick.value);
+          if(!part)return;
+          const label=node('label','单件净质量（克）'),mass=node('input');
+          mass.type='number';mass.name='mass_g';mass.inputMode='decimal';mass.required=true;
+          mass.min='0.001';mass.max='1000000';mass.step='any';mass.placeholder='填写本次秤上读数';
+          label.append(mass);
+          const basis=Number.isFinite(part.mass_g)?'本版当前依据为'+(part.basis||'来源待核')+' · '+
+            massText(part.mass_g,part.basis):'本版净质量待称量';
+          fields.append(label,node('small',basis+'。保存后按本次称量复算负载。'));
+          readWeighing=()=>({part:part.part,mass_g:mass.valueAsNumber});
+        };
+      }
+      function calibration(t){
+        clearTimeout(adviceTimer);
+        servo.replaceChildren();readServo=null;
+        if(t.id!=='unloaded' || version!==current)return;
+        const rows=(state.servo_channels||[]).filter(c=>t.parts.includes(c.part)&&t.parts.includes(c.controller));
+        if(!rows.length)return;
+        const notes=servoAdvice(state,version,rows);
+        if(notes.length){
+          const advice=node('div',null,'servo-advice');
+          for(const note of notes)advice.append(node('p',note.text));
+          advice.append(node('p','先核实同款供电、信号和安全脉宽，再脱开负载逐步核对。切勿按估算扩大脉宽。'));
+          servo.append(advice);
+          // Remove the snapshot only. Expiry must not reset an operator's measurements.
+          adviceTimer=setTimeout(()=>advice.remove(),Math.max(0,Math.min(...notes.map(n=>n.until))-Date.now()));
+        }
+        if(outcome.value!=='observed')return;
+        servo.append(node('small','若未安全到达两端，保留“只记录观察”，写下实际达到的位置和读数。不要填入估算值。'));
+        const title=node('label','可选 · 已测两端对应脉宽时，选择舵机');
+        const pick=node('select');pick.add(new Option('只记录观察，不登记端点',''));
+        for(const c of rows)pick.add(new Option(c.part+' · GPIO'+c.pin+' · '+c.moving.join('、'),String(c.pin)));
+        title.append(pick);
+        const fields=node('div'),saved=node('div');
+        servo.append(title,fields,saved);
+        pick.onchange=()=>{
+          fields.replaceChildren();readServo=null;
+          if(!pick.value)return;
+          const c=rows.find(o=>o.pin===Number(pick.value)),[lo,hi]=c.limits_us;
+          fields.append(node('p','按预览里的两端位置填空载实测值，不按脉宽大小排序。轴方向 ['+c.axis.join(', ')+
+            ']，本版范围 '+lo+'–'+hi+' μs。先核实零位、方向和安全余量，切勿靠撞限位找端点。'));
+          const pair=node('div',null,'pulse-pair');
+          const inputs=c.range_deg.map((deg,i)=>{
+            const label=node('label','关节 '+deg+'° 时的脉宽（μs）'),input=node('input');
+            input.type='number';input.required=true;input.min=lo;input.max=hi;input.step=1;
+            input.name=i?'second_us':'first_us';label.append(input);pair.append(label);return input;
+          });
+          fields.append(pair);
+          readServo=()=>({pin:c.pin,first_us:inputs[0].valueAsNumber,second_us:inputs[1].valueAsNumber});
+        };
+        for(const c of rows){
+          const f=published.slice().reverse().find(o=>o.test_id==='unloaded' && (!o.servo || o.servo.pin===c.pin));
+          if(!f?.servo)continue;
+          const v=f.servo;
+          saved.append(node('p','本版已记录 · GPIO'+c.pin+' · '+c.range_deg[0]+'° → '+v.first_us+' μs，'+
+            c.range_deg[1]+'° → '+v.second_us+' μs。'+(v.first_us>v.second_us?'脉宽递减。':'脉宽递增。')));
+          if(state.servo_failure){
+            saved.append(node('p','仍有实物试验未通过，暂不能按标定值生成新版。请先排查并复测，在“本次通过”中选择对应的旧记录。若试验条件已变，请先复核设计。','error'));
+            continue;
+          }
+          if(!state.servo_rebuild){saved.append(node('p','当前清单需随设计一并复核，请在工作台继续设计。'));continue;}
+          const button=node('button','按这条记录重新生成试制包','primary');
+          button.type='button';
+          const id=crypto.randomUUID();
+          button.onclick=async()=>{
+            if(!ready()){error.textContent='请等待当前任务结束并核对版本。';return;}
+            control=true;button.disabled=true;submit.disabled=true;controls();
+            error.textContent='';button.textContent='正在复核整机、编译程序和检查试制包…';
+            try{
+              const result=await api('calibrate',{revision:version,id,fact_id:f.fact_id});
+              display(result,true);
+              const ok=result.revision>version && (result.status==='published'||result.receipt?.status==='published');
+              notice(result.message || (ok?'已生成新版本，未写入设备。':'未生成新版本，请检查工作台。'),ok?'ok':'error');
+            }catch(err){error.textContent=err.message;}
+            finally{control=false;button.disabled=false;submit.disabled=false;button.textContent='按这条记录重新生成试制包';controls();}
+          };
+          saved.append(button,node('p','仅修改这一路程序，重新检查后另发新版。保留原交付，不会自动写入设备。'));
+        }
+      }
+      let replacement;
+      function update(){
+        const t=book.tests.find(a=>a.id===test.value);
+        calibration(t);weigh(t);error.textContent='';
+        criterion.textContent=t.criterion;
+        logs.replaceChildren();prior.replaceChildren();replacement=null;
+        const selectedRows=rows.filter(f=>f.test_id===t.id && f.revision<=version &&
+          (!f.weighing || state.history?.some(h=>h.revision===f.revision && h.sha256===f.release)));
+        const previous=selectedRows.filter(f=>!rows.some(r=>r.supersedes===f.fact_id) &&
+          f.criterion_sha256===criterionHashes.get(t.id) &&
+          state.history?.some(h=>h.revision===f.revision && h.sha256===f.release) &&
+          JSON.stringify([...f.parts].sort())===JSON.stringify([...t.parts].sort()));
+        const historyLine=f=>{
+          const p=node('p',rev(f.revision)+' · '+f.operator+' · '+outcomes[f.outcome]+'\n'+f.text);
+          if(f.weighing && f.test_id==='fit' && Number.isFinite(f.weighing.mass_g))
+            p.append(node('strong','\n单件净质量 · '+f.weighing.part+' · '+f.weighing.mass_g+' 克'));
+          if(f.criterion_sha256!==criterionHashes.get(t.id))p.append('（试验条件已变化，仅作历史对照）');
+          if(f.outcome==='fail' && !rows.some(r=>r.supersedes===f.fact_id))p.className='error';
+          return p;
+        };
+        for(const f of selectedRows.slice(-4).reverse())logs.append(historyLine(f));
+        const earlier=selectedRows.slice(0,-4).filter(f=>f.weighing && f.test_id==='fit');
+        if(earlier.length){
+          const more=node('details');more.append(node('summary','更早的称重记录（'+earlier.length+'）'));
+          for(const f of earlier.reverse())more.append(historyLine(f));
+          logs.append(more);
+        }
+        if(version===current && outcome.value==='pass' && previous.length){
+          const label=node('label','本次是否复核了旧记录');
+          replacement=node('select');replacement.add(new Option('只登记本次试验',''));
+          for(const f of previous.slice().reverse())
+            replacement.add(new Option(rev(f.revision)+' · '+outcomes[f.outcome]+' · '+f.text.slice(0,55),f.fact_id));
+          label.append(replacement);prior.append(label);
+        }
+      }
+      test.onchange=()=>{observations.value='';outcome.value='observed';update();};
+      outcome.onchange=update;update();
+      let retry;
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        if(loading || busy || control || state.busy || disconnected || state.revision!==current ||
+           slug!==project || selected!==version){error.textContent='请等待当前任务结束并核对所选版本。';return;}
+        const record={revision:version,release,test_id:test.value,outcome:outcome.value,operator:operator.value,text:observations.value};
+        if(readWeighing){
+          const value=readWeighing();
+          if(record.test_id!=='fit' || record.outcome!=='observed' ||
+             !weighingParts(version).some(p=>p.part===value.part) ||
+             !state.history?.some(h=>h.revision===version && h.sha256===release)){
+            error.textContent='称重零件或版本已变化，请重新核对。';return;
+          }
+          if(!Number.isFinite(value.mass_g) || value.mass_g<.001 || value.mass_g>1000000){
+            error.textContent='请填写 0.001 至 1000000 克之间的单件净质量。';return;
+          }
+          record.weighing=value;
+        }
+        if(readServo){
+          record.servo=readServo();
+          if(record.servo.first_us===record.servo.second_us){error.textContent='两个端点的脉宽不能相同。';return;}
+        }
+        if(replacement?.value)record.supersedes=replacement.value;
+        const body=JSON.stringify(record);
+        if(retry?.body!==body)retry={id:crypto.randomUUID(),body};
+        control=true;submit.disabled=true;error.textContent='';controls();
+        try{
+          const data=await api('trial_record',{revision:current,id:retry.id,record});
+          if(data.status!=='recorded' && !data.replayed)throw new Error(data.message || '登记失败。');
+          display(data,true); notice('已保存 '+rev(version)+' 的一次试验记录。','ok');
+          const summary=record.weighing && document.querySelector('.drive-review[data-measured="true"]');
+          if(record.weighing){
+            if(summary){
+              summary.scrollIntoView({block:'start'});summary.focus({preventScroll:true});
+              const applied=state.measured_drive_load.channels.some(c=>c.included?.some(term=>
+                term.part===record.weighing.part && term.mass_g===record.weighing.mass_g &&
+                (term.measured_revision==null || term.measured_revision===version)));
+              if(applied)notice('已保存 '+rev(version)+' 的单件称重记录，并更新本版负载估算。','ok');
+              else notice('已保存 '+rev(version)+' 的称重记录。该件尚未计入负载，请查看复算缺项。');
+            }else notice('已保存 '+rev(version)+' 的称重记录。暂无本版复算结果，请保留待核。');
+          }
+          if(record.servo || record.weighing && !summary){
+            const again=document.querySelector('[data-trial-version="'+version+'"]');
+            if(again){again.dataset.reopen=record.test_id;again.open=true;again.scrollIntoView({block:'nearest'});}
+          }
+        }catch(err){error.textContent=err.message;}
+        finally{control=false;submit.disabled=false;controls();}
+      };
+      box.append(form);
+    }catch(err){status.textContent=err.message;status.className='error';}
+  };
+}
+function driveReview(panel,model,draft){
+  const measured=!draft && selected>0 && selected===state.revision && state.project===project &&
+    state.measured_drive_load;
+  const current=measured && (measured.revision==null || measured.revision===selected) &&
+    (measured.project==null || measured.project===project) && Array.isArray(measured.channels) && measured.channels.length>0;
+  const report=current?measured:model.systems?.drive_load;
+  if(!report?.channels?.length)return;
+  const box=node('section',null,'drive-review'),head=node('div',null,'split');
+  box.dataset.measured=String(Boolean(current));box.tabIndex=-1;
+  const title=current?rev(selected)+' · 按称重复算负载':(draft?'草稿':rev(selected))+' · 舵机负载初筛';
+  box.setAttribute('aria-label',title);head.append(node('h3',title));box.append(head);
+  const parts=weighingParts(selected),ledger=panel.querySelector('[data-trial-version]');
+  if(!draft && parts.length && ledger){
+    const action=node('button','登记单件称重');action.type='button';head.append(action);
+    action.onclick=()=>{
+      const form=ledger.querySelector('form');
+      if(!form)ledger.dataset.reopen='fit';
+      else if(!form.querySelector('[name=weigh_part]')){
+        const first=form.querySelector('select');
+        if(!form.querySelector('textarea').value && !form.querySelector('input[type=number]') &&
+            Array.from(first.options).some(o=>o.value==='fit')){
+          first.value='fit';first.dispatchEvent(new Event('change'));
+        }else notice('已保留正在填写的内容。称重请选“断电试装”和“只记录现象”。');
+      }
+      ledger.open=true;
+      ledger.scrollIntoView({block:'start'});
+      const pick=ledger.querySelector('select[name=weigh_part]') || ledger.querySelector('select');
+      pick?.focus();
+    };
+  }
+  const names=new Map([...(model.parts||[]).map(p=>[p.id,p.name]),...parts.map(p=>[p.part,p.name])]);
+  const label=id=>names.get(id) && names.get(id)!==id?names.get(id)+'（'+id+'）':id;
+  for(const load of report.channels){
+    const channel=node('section'),header=node('div',null,'split');
+    header.append(node('strong',label(load.part)+(Number.isInteger(load.pin)?' · GPIO'+load.pin:'')));
+    if(Number.isFinite(load.seconds_per_60deg))
+      header.append(node('small','1∶1 直驱峰速折合 '+Number(load.seconds_per_60deg.toPrecision(4))+' 秒/60°'));
+    channel.append(header);
+    const included=load.included||[],missing=load.missing||[];
+    if(included.length && Number.isFinite(load.partial_torque_n_mm))
+      channel.append(node('strong','已计分项峰值之和约 '+Number(load.partial_torque_n_mm.toPrecision(4))+' N·mm','torque'));
+    else channel.append(node('div','扭矩待核，缺项不能按零计算。','missing'));
+    for(const term of included){
+      const line=node('div',null,'mass-line');
+      const source=Number.isInteger(term.measured_revision)?'操作者实测 · '+rev(term.measured_revision)+
+        (term.measured_revision!==model.revision?' 称量，重印后请复称':''):(term.basis||'来源待核');
+      line.append(node('span','已计入 · '+label(term.part)),
+        node('span',massText(term.mass_g,source)+' · '+source));
+      channel.append(line);
+    }
+    for(const item of missing)channel.append(node('div','未计入 · '+label(item.part)+' · '+(item.reason||'净质量待核'),'missing'));
+    if(!Number.isFinite(load.seconds_per_60deg) && load.scope)channel.append(node('small',load.scope));
+    box.append(channel);
+  }
+  box.append(node('small','重力矩和惯性扭矩的峰值可能不同时出现。另核紧固件、摩擦和实际电压下的带载能力。'+
+    (current?'复算仅供初筛，未改变交付文件和试验结论。':'尚需带载实测。')));
+  panel.append(box);
+}
+function trialSnapshot(data,view) {
+  const check=data.purchase_check, sheet=data.purchase;
+  if (!check || !sheet || ['changed','error'].includes(data.status) || !Number.isSafeInteger(data.revision) ||
+      data.revision<0 || data.project!==project || check.project!==project ||
+      check.revision!==data.revision || sheet.revision!==data.revision || !runId(sheet.id) || check.sheet!==sheet.id ||
+      typeof check.version!=='string' || !/^[a-f0-9]{64}$/.test(check.version) ||
+      typeof check.summary!=='string' || !check.summary.trim() || check.summary.length>600 ||
+      typeof check.expires_at!=='string' || check.expires_at!=='' &&
+      (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(check.expires_at) ||
+        !(Date.parse(check.expires_at)>Date.now()))) return null;
+  const draft=view===0 && data.work?.candidate;
+  if (draft) {
+    if (draft.previous || check.scope!=='candidate' || !runId(draft.id) || check.candidate!==draft.id) return null;
+  } else if (!view || view!==data.revision || check.scope!=='release' || check.candidate!=='') return null;
+  // A checked draft's trial package is numbered for the *next* revision.
+  // The purchase URL is always pinned to the current formal revision.
+  const trial=(draft || data).trial;
+  const revision=data.revision+Number(!!draft);
+  if (trial?.available!==true || trial.revision!=null && trial.revision!==revision ||
+      trial.base!=null && trial.base!==revision-1) return null;
+  return check;
+}
+function trialPurchaseCheck(panel) {
+  const view=selected, check=trialSnapshot(state,view);
+  if (!check) return;
+  const box=node('section',null,'trial-check'), info=node('div'), button=node('button','下载采购核对单');
+  const expires=check.expires_at ? '部分记录于 '+new Date(check.expires_at).toLocaleString('zh-CN',{hour12:false})+' 到期。':'';
+  const hint=node('p',(view?'本版':'此草稿')+'的核对单可单独打印。快照反映生成时的记录。'+expires+'下单前仍需核实款式和接口。');
+  hint.id='trialCheckScope';
+  button.type='button';
+  button.setAttribute('aria-describedby',hint.id);
+  info.append(node('strong',check.summary),hint);
+  box.append(info,button);
+  panel.append(box);
+  const here=()=>button.isConnected && tab==='making' && selected===view && project===check.project;
+  button.onclick=async event=>{
+    if (!event.isTrusted || button.disabled || !here()) return;
+    button.disabled=true;
+    try {
+      const fresh=await api('status');
+      if (!here()) return;
+      const current=trialSnapshot(fresh,view);
+      if (current?.version!==check.version || current.revision!==check.revision || current.sheet!==check.sheet ||
+          current.candidate!==check.candidate || current.scope!==check.scope ||
+          trialSnapshot(state,view)?.version!==check.version) {
+        if (fresh.project===project && !['error','changed'].includes(fresh.status) && !busy && !loading && !control)
+          display(fresh,true);
+        else box.remove();
+        notice('试制资料或采购核对单已更新，未下载旧快照。请核对当前版本后再下载。');
+        return;
+      }
+      const link=node('a');
+      link.href='/purchase-check?'+new URLSearchParams({p:project,r:String(current.revision),id:current.sheet,v:current.version});
+      link.download='';
+      link.click();
+    } catch (err) {
+      if (here()) notice('未能确认最新版核对单，本次未下载。请刷新后重试。','fail');
+    } finally { button.disabled=false; }
+  };
+}
+function layoutComparison(panel,model) {
+  const choice=model.layout_comparison;
+  if (!choice || !Array.isArray(choice.candidates) || choice.candidates.length<2 ||
+      new Set(choice.candidates.map(c=>c.attempt)).size!==choice.candidates.length || !model.passage_checks?.length ||
+      model.passage_checks.some(p=>p.revision!==model.revision || p.assembly_sha256!==choice.selected_assembly)) return;
+  const chosen=choice.candidates.filter(c=>c.attempt===choice.selected_attempt);
+  if(chosen.length!==1 || chosen[0].assembly_sha256!==choice.selected_assembly ||
+      !choice.candidates.every(c=>Array.isArray(c.metrics) && c.metrics.length===model.passage_checks.length &&
+        c.metrics.every(m=>[m.area_mm2,m.clearance_mm,m.gap_mm].every(v=>Number.isFinite(v)&&v>=0)))) return;
+  const names=new Map((model.parts||[]).map(p=>[p.id,p.name]));
+  const heading=node('div',null,'item');
+  heading.append(node('strong','内部布局比较'),node('span','采用第 '+choice.selected_attempt+' 稿','badge'));
+  panel.append(heading);
+  if(choice.status==='preferred' && choice.candidates.length===2){
+    const other=choice.candidates.find(o=>o.attempt!==choice.selected_attempt);
+    for(const [i,m] of chosen[0].metrics.entries()){
+      const prior=other.metrics[i];
+      if(prior.part!==m.part || prior.id!==m.id)continue;
+      const benefits=[];
+      for(const [key,label,unit] of [['clearance_mm','直插净距','mm'],['area_mm2','支承投影','mm²'],
+                                       ['part_clearance_mm','参考件与周边的最小间距','mm']]){
+        const diff=m[key]-prior[key];
+        if(Number.isFinite(diff) && diff>1e-6) benefits.push(label+'增加'+
+          (diff<.005?'不到 0.01':' '+diff.toFixed(2))+' '+unit);
+      }
+      if(benefits.length) panel.append(node('p','与第 '+other.attempt+' 稿相比，'+
+        (chosen[0].metrics.length>1?(names.get(m.part)||m.part)+'的':'')+benefits.join('，')+
+        (Math.abs(m.area_mm2-prior.area_mm2)<=1e-6?'，支承投影不变':'')+'。'));
+    }
+  }
+  for(const candidate of choice.candidates){
+    for(const m of candidate.metrics){
+      const name=names.get(m.part)||m.part;
+      const item=node('div',null,'item');
+      const title=node('div','第 '+candidate.attempt+' 稿 · '+name);
+      title.append(node('small','直插净距 '+m.clearance_mm.toFixed(2)+' mm，承面重叠投影 '+m.area_mm2.toFixed(2)+
+        ' mm²，安装面间距 '+m.gap_mm.toFixed(2)+' mm'+
+        (Number.isFinite(m.part_clearance_mm)?'，参考件与周边的最小间距 '+m.part_clearance_mm.toFixed(2)+' mm':'')));
+      item.append(title,node('span',candidate.attempt===choice.selected_attempt?'本版采用':'对照稿','mono'));
+      panel.append(item);
+    }
+  }
+  if(choice.status==='tie') panel.append(node('p','两稿的支承投影和净距相当。'));
+  else if(choice.status!=='preferred') panel.append(node('p','这些方案在支承和净距上各有取舍。'+(choice.status==='selected'?choice.reason:'')));
+  panel.append(node('p','根据参考件试排，投影面积无法证明支承强度。请先断电试插，核对固定层厚度和翘动。'));
+}
+function list() {
+  const panel = $('results');
+  const old = !!selected && selected!==state.revision;
+  const draft = !selected && state.work?.candidate;
+  const model = draft || state;
+  const releaseOnly = ['files','impact'];
+  if (old) tab='files';
+  if (draft && releaseOnly.includes(tab)) tab='checks';
+  for (const b of document.querySelectorAll('[data-tab]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.tab===tab));
+    b.disabled = (old && b.dataset.tab !== 'files') || !!draft && releaseOnly.includes(b.dataset.tab);
+  }
+  panel.replaceChildren();
+  panel.scrollTop=0;
+  const note = text => panel.append(node('p',text));
+  if (draft?.previous && state.completion?.recheck_reason)
+    note('这是上轮草稿，以下记录只对应上轮检查。');
+  if (old) note('正在查看历史版本 '+rev(selected)+'。发送修改仍基于当前版本 '+rev(state.revision)+'。');
+  if (old && olderFiles.includes('workshop.json')) trialLedger(panel,selected);
+  if (tab==='checks' && !draft) {
+    const candidate = state.work?.observations?.at(-1);
+    const failed = candidate?.checks?.filter(c=>c.status==='fail') || [];
+    if (candidate?.error || failed.length) {
+      row('候选方案未发布',candidate.error||'以下检查未通过，预览仍为已发布版本。','需调整','fail');
+      for (const c of failed) row(c.name,c.detail,'未通过','fail');
+      if (state.revision) note('下列检查属于已发布版本 '+rev(state.revision)+'。');
+    }
+  }
+  if (tab==='basis') {
+    for (const r of model.rules||[]) row(r.source,[r.a,r.b].filter(Boolean).join(' ↔ ')||'总装','数值约束');
+    for (const a of model.assumptions||[]) row(a,'','设计假设','wait');
+    for (const f of state.facts||[]) row(f.text,(f.parts||[]).join('、'),'现场 · '+rev(f.revision));
+    for (const r of state.requirements||[]) row(r.text,'','需求 · '+rev(r.revision));
+    if (draft) for (const text of state.work.requests||[]) row(text,'','草稿需求');
+    if (!panel.childElementCount) note('发布后可核对数值约束、设计假设与用户原话。');
+    return;
+  }
+  if (tab==='resources' || tab==='reviews') {
+    const run = state.research||{}, archive = state.release_resources||{};
+    const history = selected && state.entries?.at(-1)?.revision===selected && state.status==='published';
+    const details = (title,value) => {
+      const entry=node('details');entry.append(node('summary',title),node('pre',JSON.stringify(value,null,2)));panel.append(entry);
+    };
+    if (tab==='resources') {
+      const names={assets:'查找几何模型',asset:'读取模型尺寸',read:'提取厂商规格',fetch_step:'导入厂商 STEP',document:'回看资料版本',knowledge:'查共享知识库',compare:'对照规格',search:'搜索厂商目录',model_asset:'生成项目简模',select:'绑定草稿模型',method:'加载专业方法',measure:'量测零件',check:'复核设计条件',trial:'独立试算零件',discover:'查找工具与方法',remember:'保存资料依据'};
+      const displayTools=(container,records)=>{
+        const origins={agent:'模型主动调用',batch:'系统按清单检索',standalone:'单独调用'};
+        const network=records.filter(t=>Object.hasOwn(lookupNames,t.name));
+        if(network.length)container.append(node('p','检索记录按时间倒序排列。标题只能帮助筛选候选，具体款式和接口需另行核对。'));
+        for(const t of [...network].reverse()){
+          const entry=lookupEntry({...t,reason:Object.hasOwn(lookupStates,t.reason)?t.reason:'',
+            error:t.summary?'':Object.hasOwn(lookupStates,t.error)?t.error:''},container===panel);
+          const s=t.summary;
+          if(s?.label && (t.status==='ok'||t.deferred)){
+            const badge=entry.querySelector('.badge');
+            if(badge){badge.textContent=s.label;badge.dataset.state=s.tone;}
+          }
+          entry.append(node('small',[origins[t.origin]||'未记录发起来源',s?.detail,s?.boundary].filter(Boolean).join(' · ')));
+          container.append(entry);
+        }
+        for(const t of records){
+          if(Object.hasOwn(lookupNames,t.name))continue;
+          const s=t.summary, card=node('div',null,'item');
+          const main=node('div',s?.title||names[t.name]||'资源操作');
+          const legacy=t.status==='ok'?'旧记录仅说明操作已执行，缺少结果摘要。':'旧记录未取得完整结果。';
+          main.append(node('small',[s?.detail||legacy,s?.boundary].filter(Boolean).join('。').replaceAll('。。','。')));
+          main.append(node('small',[origins[t.origin]||'未记录发起来源',t.cached?'来自缓存':'',
+            Number.isFinite(t.elapsed_s)?t.elapsed_s+' 秒':''].filter(Boolean).join(' · ')));
+          const label=node('span',s?.label||'需核对','badge');
+          label.dataset.state=s?.tone||'wait';
+          if(s?.tone==='fail')card.dataset.state='fail';
+          card.append(main,label);container.append(card);
+          if(t.comparison?.length){
+            const more=node('details');
+            more.append(node('summary','查看各版本判定'));
+            for(const [i,r] of t.comparison.entries()){
+              const stale=r.superseded||r.freshness!=='fresh';
+              const counts=(r.checks||[]).reduce((a,c)=>{a[c.status==='pass'?0:c.status==='fail'?1:2]++;return a;},[0,0,0]);
+              more.append(node('p','资料 '+(i+1)+' · '+counts[0]+' 项符合，'+counts[1]+' 项不符合，'+counts[2]+' 项未知'+(stale?' · 需更新':'')+'。'));
+            }
+            container.append(more);
+          }
+        }
+      };
+      const methodRows=(container,methods)=>{
+        if(!methods.length)return;
+        container.append(node('p','专业方法的加载方式和产出分开记录。证据只覆盖列出的条件。'));
+        for(const m of methods){
+          const automatic=m.sources?.automatic;
+          const source=m.source==='agent'?(automatic?'自动匹配且模型主动加载':'模型主动加载'):
+            m.source==='inherited'?'沿用上轮加载的方法':
+            m.source==='standalone'?'单独加载':m.source==='automatic'?'系统自动匹配':'旧记录未区分来源';
+          const card=node('div',null,'item'), text=node('div',m.title);
+          text.append(node('small',[source,automatic].filter(Boolean).join(' · ')),
+            node('small',m.observation||'旧记录缺少可核对的产出摘要。'));
+          const badge=node('span',m.observation?m.result:'需核对','badge');
+          badge.dataset.state=m.status==='failed'?'fail':'wait';
+          card.append(text,badge);container.append(card);
+        }
+      };
+      const scope={published:'以下证据来自已发布版本。',draft:'以下设计证据来自已检查草稿，尚未发布。',
+        previous_draft:'本轮尚无新设计。上轮草稿单独列出，仅供参考。',
+        invalidated:'草稿已失效，不能沿用其检查结果。',none:'本轮还没有可复核的完整设计。'};
+      if(run.methods?.length&&scope[run.evidence_scope])note(scope[run.evidence_scope]);
+      methodRows(panel,run.methods||[]);
+      if(run.reference_methods?.length){
+        const previous=node('details');previous.append(node('summary','上轮草稿的方法记录 · 未发布'));
+        methodRows(previous,run.reference_methods);panel.append(previous);
+      }
+      displayTools(panel,run.tools||[]);
+      for(const [key,info] of Object.entries(model.interfaces||{})) {
+        const source=sourceAddress(info.url);
+        if(source && !marketHost(new URL(source).hostname)) {
+          const spec=node('a',info.name+' · 技术资料 ↗','source-link');
+          spec.href=source;spec.target='_blank';spec.rel='noopener noreferrer';panel.append(spec);
+        }
+        row(info.name+' · '+key,info.scope+' · '+(info.limitations||info.basis),info.kind==='step'?'外部 STEP':info.kind==='cadquery'?'参数简模':'指定规格');
+        if(info.facts?.solids && ['x','y','z'].every(axis=>Number.isFinite(info.facts['size_'+axis+'_mm'])))row('几何读回',info.facts.solids+' 个实体 · 原始坐标系，单位 mm',
+          ['x','y','z'].map(axis=>Number(info.facts['size_'+axis+'_mm'].toFixed(4))).join(' × '));
+        for(const field of info.evidence||[])if(Array.isArray(field?.values))row(field.label,field.locator,field.values.join(' × ')+' '+field.unit);
+        details('来源、尺寸与版本',{version:info.version,document:info.document,source:source||'本地资料或操作者提供',
+          facts:info.facts,scope:info.scope,limitations:info.limitations});
+      }
+      if (!history && selected && (archive.tools?.length||archive.methods?.length)) {
+        const saved=node('details');
+        saved.append(node('summary','发布版资料调用'));
+        methodRows(saved,archive.methods||[]);
+        displayTools(saved,archive.tools||[]);
+        panel.append(saved);
+      }
+      if (!panel.childElementCount) note('外部件版本、查阅资料和采用的专业方法会显示在这里。');
+      return;
+    }
+    const team = run.team||{};
+    if (!team.status) note('本轮由主模型处理，未派发独立设计或复核。');
+    else {
+      const stats=team.metrics||{};
+      row('专业协作',[Array.isArray(team.tasks)?team.tasks.length+' 项任务':'',Number.isFinite(stats.calls)?'调用模型 '+stats.calls+' 次':'',
+        Number.isFinite(stats.cad_calls)?'单件试算 '+stats.cad_calls+' 次':''].filter(Boolean).join(' · '),
+        ({complete:'已汇总',blocked:'受阻',paused:'已暂停',conflict:'有冲突',stale:'已过期',cancelled:'已取消',running:'执行中'})[team.status]||'待核对',team.status==='complete'?'ok':'wait');
+      note('独立试算只检查单件的局部几何。采纳后还需执行总装检查，实物另验。');
+      for (const [key,r] of Object.entries(team.results||{})) {
+        const part=r.artifact, binding=part&&run.adopted_team_parts?.[part.part_id];
+        const adopted=part&&binding?.reference===part.reference;
+        const size=part?.measurement?.size?.map(n=>Number(Number(n).toFixed(4))).join(' × ');
+        const local=part&&['候选件 '+part.part_id,size&&'外包尺寸 '+size+' mm'].filter(Boolean).join(' · ');
+        row(r.role+' · '+key,[r.output?.summary,local].filter(Boolean).join('。'),
+          part?(adopted?'已用于总装':'候选件，未采纳'):'复核建议',adopted?'ok':'wait');
+        details('读取的接口与未验证项',{basis:r.basis,gaps:r.output?.gaps,claims:r.output?.claims});
+      }
+      if(team.conflicts?.length) details('待解决冲突',team.conflicts);
+      details('执行顺序、换件和消耗',{events:team.events,metrics:team.metrics});
+    }
+    if (!history && archive.team?.run_id && team.run_id!==archive.team.run_id) {
+      const saved=node('details');saved.append(node('summary','发布版协作记录'));
+      for(const r of Object.values(archive.team.results||{})){
+        const part=r.artifact;
+        const applied=part&&archive.adopted_team_parts?.[part.part_id]?.reference===part.reference;
+        saved.append(node('p',[r.role,r.output?.summary,part?(applied?'候选件已用于发布版':'候选件未采纳'):'复核建议'].filter(Boolean).join(' · ')));
+      }
+      panel.append(saved);
+    }
+    return;
+  }
+  if (!state.revision && !draft) {
+    if (!panel.childElementCount) note('项目发布后可查看尺寸、检查结果、交付文件和版本变更。');
+    return;
+  }
+  if (tab==='checks') {
+    const checks = model.checks || [];
+    const names=new Map((model.parts||[]).map(p=>[p.id,p.name]));
+    const pending = new Set(draft?.pending || []);
+    for (const item of pending) row(item,'','待验证','wait');
+    if (!checks.length) note('当前版本没有检查记录。');
+    for (const c of checks) {
+      if (c.status==='pending' && pending.has(c.name)) continue;
+      const value = c.value == null ? '' : ' · '+c.value+' '+(c.unit||'');
+      const title=c.name.replace(/[a-zA-Z][a-zA-Z0-9_]*/g,id=>names.get(id)||id);
+      row(title+value,c.detail,keys[c.status]||c.status,({pass:'ok',fail:'fail'})[c.status]||'wait');
+    }
+  }
+  if (tab==='making') {
+    const {motion,systems,appearance}=model;
+    if (!motion && !systems && !appearance && !model.workshop && !model.integration?.reserve_checks?.length) note('这版尚无运动、加工或接线报告。可在对话中说明运动方式、供电或打印要求。');
+    if (draft) note('下方是未发布草稿的检查结果。正式文件需通过本版复核后才提供。');
+    if(model.trial?.available && !draft?.previous) {
+      const params=new URLSearchParams({p:state.project,r:String(state.revision)});
+      if(draft)params.set('id',draft.id);
+      const download=node('a','下载试制包 ↓');download.href='/trial?'+params;download.download='';
+      const item=node('div',null,'item');
+      item.append(node('span',draft?'已检查草稿 · 未发布':'本版试制资料'),download);panel.append(item);
+      note(model.trial.summary);
+      trialPurchaseCheck(panel);
+      const manifest=model.trial.files;
+      if(Array.isArray(manifest) && manifest.length){
+        if(manifest.includes('workshop.md') && manifest.includes('00-试制须知.txt'))
+          note('解压后先读「00-试制须知.txt」，再按「workshop.md」备料和试装。');
+        const box=node('details',null,'trial-manifest'),list=node('ul');
+        box.append(node('summary','查看包内文件（'+manifest.length+'）'),list);
+        for(const file of manifest)list.append(node('li',file));
+        panel.append(box);
+      }
+    } else if(model.trial?.summary)note(model.trial.summary);
+    if (!draft) layoutComparison(panel,model);
+    if (model.workshop) {
+      const failedTest=!draft && state.physical_review?.some(f=>f.outcome==='fail');
+      row('备料与试装',model.workshop.summary,failedTest?'试验未通过':'实物待验',failedTest?'fail':'wait');
+      const filament=model.workshop.filament;
+      if(filament){
+        row('打印用料与时间',filament.summary,'切片估算','wait');
+        for(const g of filament.groups)row('线材 · '+g.color,g.text,
+          g.margin_g<0?'用量不足':g.assumed?'颜色待核':'按设计估算',g.margin_g<0?'fail':'wait');
+        if(filament.missing.length)note('未计入合计的零件　'+filament.missing.join('、'));
+        note('每个整件和试样各印一次，未计重印、换料和人工时间。清单用量不代表实际库存。');
+      }
+      if(failedTest)note('已有实物试验未通过。请先排查并复测关联零件，暂缓后续制作和通电。')
+      if(!draft)trialLedger(panel,selected);
+      if(!draft)for(const f of state.physical_review||[])
+        row('实物待复核 · '+rev(f.revision),f.text+'　'+f.reason,'待复测','wait');
+      for(const r of (model.workshop.blockers||[]).slice(0,3)) note(r);
+    }
+    driveReview(panel,model,draft);
+    const records=Object.entries(model.drawing_checks||{});
+    if(records.length && !draft?.previous){
+      panel.append(node('h3','零件尺寸依据 · '+(draft?'草稿 ':'')+rev(model.revision),'reserve-title'));
+      note('图纸给出零件尺寸，系统从生成的三维模型读回比对。商品批次、安装公差和能否实际配合仍需确认。');
+      for(const [id,ref] of records){
+        const ok=ref.status==='pass', dims=v=>v.map(n=>+n.toFixed(3)).join(' × ')+' mm';
+        row(ref.name+' · '+id,'图纸 '+dims(ref.local_mm)+'，模型 '+(ref.readback_mm?.length?dims(ref.readback_mm):'未读出')+'。'+
+          (ref.fits||[]).map(f=>'外径 '+f.shaft_mm+' mm，对件 '+f.peer+' 设计孔径 '+f.hole_mm+' mm。').join(''),
+          ok?'列明尺寸相符':'待修改',ok?'pass':'fail');
+        const more=node('details',null,'trial-manifest');
+        more.append(node('summary','查看资料出处和试装条件'),node('p',ref.locator),node('p',ref.scope),node('p',ref.notes));
+        for(const [url,label] of [[ref.url,'查看图纸或模型来源'],[ref.catalog_url,'查看规格页']]){
+          if(!url)continue;
+          try{
+            const source=new URL(url);
+            if(source.protocol!=='https:'||source.username||source.password||source.search)continue;
+            const anchor=node('a',label+' · '+source.hostname);
+            anchor.href=source.href;anchor.target='_blank';anchor.rel='noopener noreferrer';
+            more.append(anchor,node('br'));
+          }catch{}
+        }
+        panel.append(more);
+      }
+    }
+    if (model.integration) {
+      const study=model.integration, names=new Map((model.parts||[]).map(p=>[p.id,p.name]));
+      if(!draft)measuredPart(panel,study.slots,names);
+      const why=study.layout || {};
+      if(why.strategy)row('外观与内部布局',why.reason,({parallel:'同步试排',form_first:'先定外观',hardware_first:'先定器件'})[why.strategy]);
+      if(why.adjustable)note('可调整范围　'+why.adjustable);
+      for(const [id,change] of Object.entries(study.recheck||{})) {
+        row(names.get(id)||id,'关联检查涉及 '+change.parts.map(p=>names.get(p)||p).join('、'),'选型变化');
+      }
+      const shown=new Set();
+      if(draft && !draft.previous){
+        const topics={fastening:'紧固与装拆',disconnect:'调试时断开接线',tap:'电容接线位置'};
+        for(const task of study.design_tasks||[]){
+          const topic=topics[task.id?.split('/')[0]];
+          if(!topic || !task.summary)continue;
+          const parts=(task.parts||[]).map(id=>names.get(id)).filter(name=>name && !task.summary.includes(name));
+          row(parts.length?topic+' · '+parts.join('、'):topic,task.summary,'设计待补','wait');
+          shown.add(task.summary);
+        }
+      }
+      for(const r of study.gaps || [])if(!shown.has(r))row('整机待补齐',r,'未完成','wait');
+      const reserves=currentReserves(model,draft);
+      if(reserves.size){
+        panel.append(node('h3','预留空间复核 · '+(draft?'草稿 ':'')+rev(model.revision),'reserve-title'));
+        note('仅检查当前姿态下已建模的零件。正负方向沿总装坐标轴，数值是器件各侧多留的长度，零件位置不动。长方体受阻时，异形实物仍可能放得下。没有重叠也要另查壳内边界、装入路径、插拔和弯线空间。');
+      }else if(study.reserve_checks?.length){
+        note(draft?.previous?'上轮草稿的预留空间待复核，暂不显示余量建议。':'预留空间记录与当前版本或尺寸不符，需重新复核。');
+      }
+      for(const slot of study.slots || []) {
+        const dims=v=>v.map(x=>+x.toFixed(2)).join(' × ')+' mm';
+        const origin=slot.reference?.status==='measured'?'有本项目实测记录':
+          slot.reference?.status==='drawing'?'按图纸建模':slot.reference?'有候选资料，待试装':'设计预留，未绑定实物尺寸';
+        row(names.get(slot.part)||slot.part,origin+'。预留 '+dims(slot.size)+(slot.step_mm?'，模型 '+dims(slot.step_mm):'')+
+          '。'+slot.access+(slot.included_with?'。核对是否随 '+(names.get(slot.included_with)||slot.included_with)+' 附送。':''),
+          '安装至 '+(names.get(slot.mount)||slot.mount));
+        if(reserves.size)reserveNote(panel,reserves.get(slot.part)||
+          {status:'unknown',note:'缺少本版匹配的试排记录，需重新核对。'});
+        for(const f of slot.mounting||[]){
+          const actual=f.actual_mm?.length?f.actual_mm.join('、')+' mm':'待核';
+          row((names.get(slot.part)||slot.part)+' · '+f.label,
+            f.source+' '+f.expected_mm+' mm，STEP 读回 '+actual+(f.peer?'，配合件为 '+(f.peers||[f.peer]).map(p=>names.get(p)||p).join('、'):''),
+            f.status==='pass'?'数字复核通过':'待复核',f.status==='pass'?'pass':'wait');
+        }
+      }
+      for(const r of (study.risks||[]).slice(0,4))note(r);
+    }
+    if (motion) {
+      const spec=motion.spec||{};
+      const poses=motion.timeline?.length||0;
+      row('运动与装配',motion.scope,poses?poses+' 个姿态':(spec.insertions?.length||0)+' 条装入路径');
+      for (const j of spec.joints||[]) {
+        const angle=j.kind==='rotate';
+        row(j.parts.join('、')+' · '+(angle?'旋转':'直线'),(j.law==='sine'?'往返':'单程')+' · '+spec.period_s+' 秒内 '+j.cycles+' 次，轴向 ['+j.axis.map(x=>+x.toFixed(3)).join(', ')+']',
+          j.range.join(' 至 ')+(angle?'°':' mm'));
+      }
+      if(spec.assumptions)note(spec.assumptions);
+      for(const check of motion.checks||[]) if(/^motion\/(insert|tool)/.test(check.id))
+        row(check.name,check.detail,keys[check.status]||'待确认',check.status==='pass'?'ok':check.status==='fail'?'fail':'wait');
+    }
+    if(appearance?.summary)row('外观与内部',appearance.summary+' '+appearance.authority,'见外观');
+    const terminal=pin=>{
+      const c=systems?.circuit, label=c?.isolation?.terminal_map?.[pin];
+      const [part,port]=pin.split('.');
+      if(!label && c?.isolation?.required?.includes(pin))return pin+'（标记待核）';
+      const marked=label||c?.components?.[part]?.terminals?.[port];
+      return marked?part+'.'+marked:pin;
+    };
+    if(systems?.circuit){
+      const c=systems.circuit;
+      row('断电核对线路',c.connection||'先复核正负极、插头和信号地。','未通电','wait');
+      for(const wire of c.wires||[])row(terminal(wire.from)+' → '+terminal(wire.to),wire.connector||'插头和线径待核对',wire.length_mm?wire.length_mm+' mm':'电源线');
+    }
+    if(systems?.firmware) {
+      const fw=systems.firmware;
+      row('控制程序 · '+fw.controller,'目标板 '+fw.target+'。尚未烧录或验证设备行为。',fw.compile?.status==='pass'?'编译完成':'编译待核','wait');
+      if(fw.virtual_io){
+        const run=fw.virtual_io;
+        row('按键与舵机指令模拟',run.summary+' 仍须测信号、空载和装机复验。',
+          ({pass:'模拟通过',fail:'模拟失败',pending:'模拟待核'})[run.status],run.status==='pass'?'ok':run.status==='fail'?'fail':'wait');
+      }
+      for(const out of fw.outputs||[]){
+        const angles=out.joint_evidence?.range_deg;
+        if(out.kind!=='servo'||angles?.length!==2||out.drive?.length!==4)continue;
+        const [,period,low,high]=out.drive;
+        const first=out.reverse?high:low,second=out.reverse?low:high;
+        row(out.part+' · GPIO'+out.pin,angles[0]+'° → '+first+' μs，'+angles[1]+'° → '+second+
+          ' μs。每次往返 '+period+' ms。先测信号，断电后接空载舵机复测。','程序目标','wait');
+      }
+      for (const [a,b] of fw.signals||[])row(terminal(a)+' → '+terminal(b),'按本版端子定义接线','信号线');
+    }
+    for(const [id,part] of Object.entries(systems?.prints||{})){
+      const e=part.estimates||{};
+      const split=part.extrusion_mass;
+      const breakdown=Number.isFinite(split?.object_g) && split.object_g>0 && Number.isFinite(split.support_g) && split.support_g>=0?
+        '其中本体估算 '+massText(split.object_g,'试切')+'，支撑耗材估算 '+massText(split.support_g,'试切')+'。':'';
+      row('打印 · '+id,part.material+'，局部 '+part.up+' 朝上。'+(part.slice_status==='pass'?
+        '预计 '+e.duration+'，耗材 '+e.filament_g+' 克，支撑 '+part.support_layers+' 层。'+breakdown:'没有可核对的时间和材料估算。'),
+        part.slice_status==='pass'?'已试切':'待确认',part.slice_status==='pass'?'ok':'wait');
+    }
+    const labels={'workshop.md':'备料、装配和验证手册','workshop.json':'装配与验证数据','integration.json':'整体布局与选型复核','build-guide.md':'制作核对单','wiring.json':'接线表','main.py':'控制程序','main.mpy':'编译文件','motion.json':'运动与路径数据','systems.json':'机电与加工报告'};
+    if(!draft)for(const file of state.files||[]){
+      if(!Object.hasOwn(labels,file)&&!/^print\/[^/]+\/print\.stl$/.test(file))continue;
+      const a=node('a','下载 ↓');a.href=fileURL(file,true);a.download='';
+      const el=node('div',null,'item');el.append(node('span',labels[file]||file.split('/')[1]+' · 定向打印文件'),a);panel.append(el);
+    }
+  }
+  if (tab==='parts') {
+    note('颜色对应三维模型。右侧为装配姿态下的模型尺寸，按 X × Y × Z 排列，单位为毫米。');
+    const slots=new Map((model.integration?.slots||[]).map(s=>[s.part,s]));
+    let hasDrawing=false;
+    for (const p of model.parts||[]){
+      const ref=!draft?.previous && model.drawing_checks?.[p.id],slot=slots.get(p.id);
+      const source=ref?ref.name+' · '+(ref.status==='pass'?'列明尺寸与图纸相符，待试装':'图纸尺寸待复核'):
+        slot?.reference?.status==='measured'?'有本项目实测记录':
+        slot?.reference?'有候选资料，待试装':slot?'设计预留，未绑定实物尺寸':'';
+      hasDrawing=hasDrawing||!!ref;
+      row(p.name,[p.id,source].filter(Boolean).join(' · '),(p.size||[]).map(x=>Number(Number(x).toFixed(4))).join(' × '));
+      if(/^#[0-9a-f]{6}$/i.test(p.color||'')){
+        const chip=node('i',null,'part-swatch');
+        chip.style.backgroundColor=p.color;chip.setAttribute('aria-hidden','true');
+        panel.lastElementChild.firstElementChild.prepend(chip);
+      }
+    }
+    if(hasDrawing){
+      const jump=node('button','查看图纸、配合和待试装项');
+      jump.onclick=()=>{
+        tab='making';list();
+        Array.from(panel.querySelectorAll('h3')).find(el=>el.textContent.startsWith('零件尺寸依据'))?.scrollIntoView({block:'start'});
+      };
+      panel.append(jump);
+    }
+  }
+  if (tab==='files') {
+    const files = (old ? olderFiles : state.files || []).filter(f=>f!=='trial.zip');
+    if (old && olderError) note(olderError);
+    if (!files.length && !olderError) note('暂时没有文件。');
+    const rank = name => name==='assembly.step'?0:name.endsWith('.stl')?1:name.endsWith('.py')?2:3;
+    for (const name of [...files].sort((a,b)=>rank(a)-rank(b))) {
+      const link = node('a','下载 ↓');
+      link.href = fileURL(name,true);
+      link.setAttribute('download','');
+      const el = node('div',null,'item');
+      el.append(node('span',name,'mono'),link); panel.append(el);
+    }
+  }
+  if (tab==='impact') {
+    const impact = state.impact || {};
+    for (const [key,title] of Object.entries({rebuilt:'重新建模',reused:'沿用几何',changed_rules:'要求变化',invalidated:'原结论失效',rechecked:'已复核',physical_review:'需复核实物'})) {
+      const values = impact[key] || [];
+      row(title,values.map(v=>typeof v==='object'?v.text: v).join('、'),values.length+' 项');
+    }
+    if (impact.basis) note(impact.basis);
+    if (Object.keys(state.metrics||{}).length) {
+      const info = node('details');
+      info.append(node('summary','最近运行指标与事件'),node('pre',JSON.stringify({metrics:state.metrics,events:state.events},null,2))); panel.append(info);
+    }
+  }
+}
+async function showRevision(n) {
+  selected=n; olderFiles=[]; olderError='';
+  const draft = !n && state.work?.candidate;
+  $('versions').value=String(n);
+  $('title').textContent = draft ? draft.title : state.title || '工程预览';
+  $('draftLabel').hidden = !draft || !!state.revision;
+  $('draftLabel').textContent = draft?.previous ? '上轮草稿 · 待复核' : '草稿 · 未发布';
+  $('preview').title = draft ? '未发布的装配草稿' : '交付模型';
+  $('preview').hidden = !n && !draft;
+  $('empty').hidden = !$('preview').hidden;
+  $('expand').hidden = !n;
+  if (n || draft) {
+    const href = draft
+      ? '/candidate?' + new URLSearchParams({p:project,r:state.revision,id:draft.id})
+      : fileURL('preview.html');
+    if ($('preview').getAttribute('src')!==href) $('preview').src=href;
+    if (n) $('expand').href=href;
+    else $('expand').removeAttribute('href');
+  } else $('preview').removeAttribute('src');
+  list(); controls();
+  if (n && n!==state.revision) {
+    const slug=project;
+    try {
+      const res=await fetch(fileURL('manifest.json'));
+      const manifest=await res.json();
+      if (slug!==project || selected!==n) return;
+      if (!res.ok) throw new Error(manifest.message);
+      olderFiles=Object.keys(manifest.hashes);
+    } catch(err) { if (slug===project && selected===n) olderError=err.message; }
+    list();
+  }
+}
+function display(data,keepView=false) {
+  const preserve=keepView && state.revision===data.revision &&
+    (selected===0 ? data.work?.candidate : data.history?.some(h=>h.revision===selected));
+  state=data;
+  const floor=data.codex_quota_floor;
+  $('quotaHint').textContent=Number.isInteger(floor) && floor>=10 && floor<=100 ?
+    'Codex 额度剩余 '+floor+'% 或更少时，停止新模型调用。' : '';
+  purchaseRunId=undefined;
+  progress(data);
+  bindingNote();
+  pending=false;
+  $('versions').hidden=!data.revision;
+  $('versions').replaceChildren();
+  if (data.work?.candidate) $('versions').add(new Option(data.work.candidate.previous ? '上轮草稿 · 待复核' : '草稿 · 未发布',0));
+  for (const h of [...(state.history||[])].reverse())
+    $('versions').add(new Option(rev(h.revision)+(h.revision===data.revision?' · 当前':' · 历史'),h.revision));
+  dialogue();
+  watchExpiry(data.purchase);
+  if (data.message && state.entries?.at(-1)?.text!==data.message && (state.entries?.length || !data.revision) && !['idle','running'].includes(data.status))
+    notice(data.message,['error','blocked'].includes(data.status)?'fail':data.status==='verified'?'ok':'wait');
+  if (data.status==='verified') notice(data.message||'当前版文件校验通过。','ok');
+  if (data.busy && !busy) started=Date.now();
+  showRevision(preserve ? selected : data.revision||0);
+}
+function updateProjects() {
+  $('projects').replaceChildren();
+  for (const slug of known) $('projects').add(new Option(slug,slug));
+  $('projects').value=project;
+}
+async function openProject(name,refresh=false) {
+  project=name;
+  known.add(name);
+  history.replaceState(null,'','/?project='+project);
+  updateProjects();
+  loading=true; notice();
+  if (!refresh) {
+    state={}; tab='checks'; $('request').value=''; display(state);
+  }
+  controls();
+  try {
+    if (disconnected) {
+      // A restarted local server issues a new session. Read it before refreshing
+      // the project, without replaying the last write or discarding the draft.
+      const page=await fetch('/',{signal:AbortSignal.timeout(10000), redirect:'error'});
+      const next=page.headers.get('x-m1-token');
+      if (!page.ok || !next) throw new Error('请重新打开本机工作台链接。');
+      token=next;
+    }
+    const data=await api('status');
+    disconnected=false;
+    display(data,refresh);
+    try {
+      const dir=await api('projects');
+      dir.projects.forEach(slug=>known.add(slug)); updateProjects();
+    } catch { notice('项目列表读取失败，可刷新重试。','fail'); }
+  } catch(err) { connectionFailed(err); }
+  finally { loading=false; controls(); }
+}
+async function command(action,platform) {
+  if(action==='resume' && state.work?.fit_preview)return;
+  if (busy||draftRequest||loading||control||state.busy||disconnected||!Number.isInteger(state.revision)) return;
+  const study=action==='purchase_study', purchase=action==='purchase_resume' || study;
+  if (platform && (!study || !state.online_study_controls || selected!==state.revision ||
+      !state.study_channels?.includes(platform))) return;
+  if (purchase && (!shoppingURL() || !platform && !((study?state.procurement?.study?.remaining:state.procurement?.pending)>0))) return;
+  const write=action==='ask'||action==='resume'||purchase;
+  const draft=$('request').value;
+  const visual=action==='ask'?visualDrafts.get(project):undefined;
+  const message=draft.trim() || (visual?'请按本次提交的外观要求检查和调整设计，保留其他要求。':'');
+  let echo;
+  if (action==='ask' && !message) return;
+  if (action==='ask') {
+    $('chat').querySelector('.guide')?.remove();
+    echo=turn('user',message); $('request').value='';
+  }
+  busy=write; loading=!write; pending=false; started=Date.now(); resumingPurchase=purchase?action:false;
+  if (action==='ask') $('progress').hidden=true;
+  $('step').textContent=study?'正在启动选型…':purchase?'正在继续未完成的采购检索…':'正在提交任务'; $('clock').textContent='0 s'; notice(); controls();
+  try {
+    const data=await api(action,purchase?{revision:state.revision,id:state.purchase.id,...(platform?{platform}:{})}:
+      {message,revision:state.revision,id:crypto.randomUUID(),visual});
+    if(visual && data.status!=='error')visualDrafts.delete(project);
+    disconnected=false;
+    if (action==='verify' && data.status!=='verified') {
+      $('preview').hidden=$('expand').hidden=true;
+      notice(data.message||'文件校验失败。','fail');
+    } else {
+      if (write && !purchase) tab='checks';
+      display(data,purchase);
+      if (purchase) {
+        const task=data.procurement;
+        const summary=study ? task?.step || data.message || '本轮选型结束，请在采购清单查看结果。' :
+          task?.status==='complete'?'采购续查完成，请在采购清单核实款式。设计任务保留原进度。':
+          task?.step || data.message || '本轮检索结束，请在采购清单核对结果。';
+        notice(summary,task?.status==='complete'?'ok':'wait');
+      }
+    }
+  } catch(err) {
+    if (echo) {
+      echo.remove();
+      $('request').value=draft;
+    }
+    if (err instanceof TypeError || ['SecurityError','TimeoutError'].includes(err.name)) connectionFailed(err);
+    else notice(err.message+' 请先刷新项目，确认结果后再提交。','fail');
+  } finally {
+    busy=loading=resumingPurchase=false;
+    if (purchase) purchaseUpdates?.postMessage({project,revision:state.revision});
+    controls();
+  }
+}
+async function draftCommand(start) {
+  if (!state.parallel_controls || loading || control || disconnected || !Number.isInteger(state.revision)) return;
+  const work=state.work;
+  if (start ? draftRequest || pending || !work?.parallel_available || work.parallel_draft ||
+      state.procurement?.status!=='running' || purchaseRunId!==state.procurement.run_id :
+      pausingDraft || !work?.parallel_draft) return;
+  const run_id=start ? purchaseRunId : work.run_id;
+  if (!runId(run_id)) return;
+  if (start) draftRequest=true;
+  else pausingDraft=true;
+  controls();
+  try {
+    const data=await api(start?'resume':'pause',{revision:state.revision,run_id,...(start?{id:crypto.randomUUID()}:{})});
+    // Pause may race the final command response. Only the owner can install
+    // the result. External jobs are refreshed from status on transition.
+    if (start) display(data,true);
+    else if (work.run_id===state.work?.run_id) notice('试排暂停已提交，采购进度保留。');
+  } catch (err) {
+    notice(err.message,'fail');
+    if (err instanceof TypeError || ['SecurityError','TimeoutError'].includes(err.name)) connectionFailed(err);
+  } finally {
+    if (start) draftRequest=false;
+    else pausingDraft=false;
+    controls();
+  }
+}
+async function interrupt(action) {
+  if (control || pending) return;
+  const purchasing=resumingPurchase || state.procurement?.status==='running';
+  if (!purchasing && (draftRequest || state.work?.parallel_draft)) return;
+  if (purchasing && !purchaseRunId) return;
+  if (action==='cancel'&&!confirm(purchasing?'取消本次采购操作？设计进度将保留。':'取消当前任务？已发布的版本将保留。')) return;
+  const owner=started,local=busy;
+  control=true; controls();
+  try {
+    const data=purchasing ? await api('purchase_'+action,{revision:state.revision,run_id:purchaseRunId}) : await api(action);
+    // The originating command may have returned its final snapshot while we
+    // awaited the stop acknowledgement. Keep that result and its user message.
+    if (owner!==started || (local && !busy)) return;
+    if (busy || data.busy) {
+      pending=true;
+      notice((action==='pause'?'暂停':'取消')+'请求已提交，等待已发出的调用结束。');
+    } else await openProject(project,true);
+  } catch(err) { notice(err.message,'fail'); }
+  finally { control=false; controls(); }
+}
+// Edits are staged separately per project. An omitted key preserves the
+// existing project value. Explicit [] unsets all references or all locks.
+const visualDrafts=new Map();
+const viewNames={front:'正面',side:'右侧',top:'顶部',back:'背面'};
+const viewAxes={front:'右 +X，上 +Z',side:'右 +Y，上 +Z',top:'右 +X，上 +Y',back:'右 −X，上 +Z'};
+const lookPercent=v=>Number.isFinite(v)?Number((v*100).toFixed(2))+'%':'尚未测量';
+let visualDraft={},lookReport=null,lookRect=null,lookStart=null,lookUploading=false,lookReadOnly=false;
+const lookFiles=new Map();
+function lookControls(){
+  const edited=visualDrafts.has(project);
+  $('look').disabled=!!(loading || control || busy || draftRequest || state.busy || disconnected || !Number.isInteger(state.revision));
+  $('look').dataset.edited=String(edited);
+  $('look').textContent=edited?'外观 · 待发送':'外观与参考图';
+}
+function lookError(text=''){ $('lookError').textContent=text; }
+function lookValues(key){
+  return visualDraft[key] ?? (key==='feedback'?[]:(state.visual?.[key]||[]));
+}
+function lookChanges(){
+  const panel=$('lookItems');
+  panel.replaceChildren();
+  for (const key of ['references','locks','feedback']) {
+    const values=lookValues(key);
+    values.forEach((r,i)=>{
+      const label=[viewNames[r.view],r.part,r.rect?'局部':'',key==='references'?
+        '参考图 '+r.file.slice(0,7)+(r.min_iou!=null?' ≥ '+lookPercent(r.min_iou):' · 风格'):
+        key==='locks'?'锁定 ≥ '+lookPercent(r.min_iou??.995)+(r.color?' · 配色':'')+(r.features?' · 接口':'')+(r.revision?' · '+rev(r.revision):''):'意见 · '+r.text]
+        .filter(Boolean).join(' · ');
+      const row=node('div',null,'inline');
+      const remove=node('button',key==='locks'?'解锁':'移除');
+      remove.setAttribute('aria-label',remove.textContent+' '+label);
+      remove.onclick=()=>{visualDraft[key]=values.filter((_,j)=>j!==i);lookChanges();};
+      const file=lookFiles.get(project+'/'+r.file);
+      if (file) {
+        const thumb=node('img');
+        const url=URL.createObjectURL(file);
+        thumb.onload=thumb.onerror=()=>URL.revokeObjectURL(url);
+        thumb.src=url; thumb.alt='本次参考图';
+        row.append(thumb);
+      }
+      row.append(node('span',label),remove);
+      panel.append(row);
+    });
+  }
+  const count=lookValues('references').length,locks=lookValues('locks').length,notes=lookValues('feedback').length;
+  $('lookNotice').textContent=lookReadOnly?'历史投影只供查看。请切回当前发布版再提交外观修改。':
+    count+' 张参考图 · '+locks+' 处锁定 · '+notes+' 条新意见。回到对话发送后生效。';
+}
+function lookRegion(rect){
+  lookRect=rect;
+  const box=$('lookRect');
+  box.hidden=!rect;
+  $('lookClear').disabled=!rect;
+  if(rect)['left','top','width','height'].forEach((k,j)=>box.style[k]=(100*rect[j])+'%');
+}
+function lookRender(){
+  const view=$('lookView').value, result=lookReport, v=result?.views?.[view];
+  const gallery=$('lookGallery');
+  gallery.replaceChildren();lookRegion(null);lookStart=null;
+  $('lookSummary').textContent=result?.summary || (selected?'该版本没有外观投影。可上传参考图或在对话中提出外观要求。':'首版可上传参考图，发布后再按实际模型圈选。');
+  $('lookAxes').textContent=v?.axes||viewAxes[view];
+  $('lookImage').hidden=!v;
+  $('lookLock').disabled=true;
+  $('lookHint').textContent=v?rev(selected)+' 总装 STEP · '+viewNames[view]+'正投影 · '+Number(v.mm_per_pixel.toPrecision(4))+' mm/像素':'';
+  $('lookLegend').textContent=result?.legend||'';
+  $('lookScope').textContent=result?.scope||'';
+  if(!v) return;
+  const mask=$('lookMask');
+  mask.onload=()=>{ $('lookLock').disabled=lookReadOnly; };
+  mask.onerror=()=>{ $('lookLock').disabled=true; $('lookImage').hidden=true; lookError('无法读取已发布的投影，请重新校验版本。'); };
+  mask.src=fileURL(v.image);
+  function galleryItem(image,label) {
+    if(!image){gallery.append(node('small',label));return;}
+    const link=node('a');
+    link.href=fileURL(image); link.target='_blank';link.rel='noopener';
+    const photo=node('img');photo.loading='lazy';photo.alt=label;photo.src=link.href;
+    link.append(photo,node('span',label));gallery.append(link);
+  }
+  if (v.diff) galleryItem(v.diff,'与前版重叠 '+lookPercent(v.previous_iou));
+  for(const item of [...(result.references||[]),...(result.locks||[])].filter(x=>x.view===view)){
+    if(item.image) galleryItem(item.image,'参考剪影'+(item.part?' · '+item.part:''));
+    galleryItem(item.diff,(keys[item.status]||'待确认')+' · '+item.detail);
+  }
+  for(const cut of result.sections||[]) galleryItem(cut.image,'Z '+Number(cut.z_mm.toFixed(3))+' mm · '+(cut.wall_mm==null?'未得到闭合内腔':'平面壁厚 '+Number(cut.wall_mm.toFixed(3))+' mm'));
+  for(const mesh of result.geometry||[]){
+    const entry=node('div');
+    entry.append(node('small',mesh.detail));
+    if(mesh.obj){const dl=node('a','下载总装坐标 OBJ');dl.href=fileURL(mesh.obj,true);entry.append(dl);}
+    gallery.append(entry);
+  }
+}
+$('look').onclick=async()=>{
+  lookReadOnly=!!(state.revision && selected!==state.revision);
+  visualDraft=structuredClone(visualDrafts.get(project)||{});
+  lookReport=lookReadOnly?null:state.appearance;
+  $('lookBox').dataset.history=String(lookReadOnly);
+  $('lookTitle').textContent='外观与参考图'+(selected?' · '+rev(selected):'');
+  $('lookFile').value=$('lookText').value=$('lookPart').value=$('lookMin').value='';
+  $('lookFeatures').checked=$('lookColor').checked=false;$('lookLockMin').value='99.5';
+  $('lookApply').hidden=lookReadOnly;
+  $('lookView').value='front';lookError();lookChanges();lookRender();
+  $('lookBox').showModal();
+  if(lookReadOnly&&selected){
+    const url=fileURL('appearance.json');
+    try{
+      const res=await fetch(url);
+      if(!res.ok)throw new Error('该历史版本没有可读取的外观报告。');
+      const report=await res.json();
+      if(url===fileURL('appearance.json')&&$('lookBox').open){lookReport=report;lookRender();}
+    }catch(err){if(url===fileURL('appearance.json'))lookError(err.message);}
+  }
+};
+$('lookView').onchange=()=>{lookError();lookRender();};
+$('lookBox').oncancel=e=>{if(lookUploading)e.preventDefault();};
+$('lookClose').onclick=()=>$('lookBox').close();
+function lookPosition(e){
+  const b=$('lookImage').getBoundingClientRect();
+  const ratio=v=>Math.max(0,Math.min(v,1));
+  return [ratio((e.clientX-b.x)/b.width),ratio((e.clientY-b.y)/b.height)];
+}
+$('lookImage').onpointerdown=e=>{
+  if(lookReadOnly || $('lookLock').disabled || e.button!==0)return;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  lookStart=lookPosition(e);
+  lookRegion(null);
+};
+$('lookImage').onpointermove=e=>{
+  if(!lookStart)return;
+  const [x,y]=lookStart,[a,b]=lookPosition(e);
+  lookRegion([Math.min(x,a),Math.min(y,b),Math.abs(a-x),Math.abs(b-y)].map(v=>+v.toFixed(6)));
+};
+$('lookImage').onpointerup=e=>{
+  if(!lookStart)return;
+  $('lookImage').onpointermove(e);lookStart=null;
+  if(lookRect&&Math.min(lookRect[2],lookRect[3])<.005)lookRegion(null);
+};
+$('lookImage').onpointercancel=$('lookClear').onclick=()=>{lookStart=null;lookRegion(null);};
+function lookTarget(field) {
+  const part=$('lookPart').value.trim();
+  if(part&&!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(part))throw new Error('请使用零件 ID，由英文字母开头，可含数字或下划线。');
+  if(!field.checkValidity()||field=== $('lookLockMin')&&!field.value)throw new Error('请输入 0 到 100 的百分比，可保留一位小数。');
+  return {view:$('lookView').value,...(part?{part}:{}),...(field.value?{min_iou:field.valueAsNumber/100}:{})};
+}
+$('lookFile').onchange=async()=>{
+  const file=$('lookFile').files[0];
+  if(!file)return;
+  lookError();
+  try{
+    if(lookValues('references').length>=8)throw new Error('每个项目最多八张参考图。');
+    if(file.size>6*1024*1024)throw new Error('单张参考图不能超过 6 MiB。');
+    const ref=lookTarget($('lookMin'));
+    lookUploading=true;
+    $('lookFile').disabled=$('lookApply').disabled=$('lookClose').disabled=true;
+    $('lookNotice').textContent='正在将参考图保存到本机项目…';
+    const res=await fetch('/reference?'+new URLSearchParams({project}),{method:'POST',headers:{'x-m1-token':token,'content-type':'application/octet-stream'},body:file});
+    const data=await res.json();
+    if(!res.ok||!data.file)throw new Error(data.message||'上传参考图失败。');
+    lookFiles.set(project+'/'+data.file,file);
+    visualDraft.references=[...lookValues('references'),{...ref,file:data.file}];
+  }catch(err){lookError(err.message);}
+  finally{
+    lookUploading=false;
+    $('lookFile').disabled=$('lookApply').disabled=$('lookClose').disabled=false;
+    $('lookFile').value='';lookChanges();
+  }
+};
+$('lookLock').onclick=()=>{
+  lookError();
+  try{
+    if(lookValues('locks').length>=16)throw new Error('最多保留 16 处锁定。');
+    const entry=lookTarget($('lookLockMin'));
+    if(lookRect)entry.rect=lookRect;
+    if($('lookColor').checked)entry.color=true;
+    if($('lookFeatures').checked)entry.features=true;
+    visualDraft.locks=[...lookValues('locks'),entry];lookChanges();
+  }catch(err){lookError(err.message);}
+};
+function lookNote(){
+  const text=$('lookText').value.trim();
+  if(!text)return;
+  visualDraft.feedback=[...lookValues('feedback'),{view:$('lookView').value,...(lookRect?{rect:lookRect}:{}),text}];
+  $('lookText').value='';lookChanges();
+}
+$('lookNote').onclick=lookNote;
+$('lookApply').onclick=()=>{
+  if(lookReadOnly||lookUploading)return;
+  lookNote();
+  for(const key of ['references','locks','feedback']){
+    if(JSON.stringify(visualDraft[key])===JSON.stringify(key==='feedback'?[]:(state.visual?.[key]||[])))delete visualDraft[key];
+  }
+  if(Object.keys(visualDraft).length)visualDrafts.set(project,visualDraft);
+  else visualDrafts.delete(project);
+  $('lookBox').close();controls();$('request').focus();
+};
+let library=[], importing=false;
+function bindingNote(){
+  const labels=Object.entries(state.bindings||{}).map(([id,record])=>id+' · '+record.name);
+  const updated=Object.entries(state.bindings||{}).some(([id,v])=>state.revision && state.interfaces?.[id]?.version!==v.version);
+  $('bindingNote').textContent=labels.length?(updated?'工作接口与发布版不同　':'工作接口　')+labels.join('，'):'';
+  $('bindingNote').hidden=!labels.length;
+}
+function showAsset(){
+  const r=library.find(a=>a.id===$('asset').value);
+  const m=r?.measurement;
+  $('selection').textContent=r ? (m.size.map(n=>Number(n.toFixed(4))).join(' × ')+' mm · '+m.solids+' 个实体 · '+(r.kind==='step'?'外部 STEP':'资料简模')+' · '+r.id.slice(0,12)+'　'+r.simplifications) : '还没有模型。选择文件后会在本机检查几何。';
+  const key=$('partId').value.trim();
+  $('attach').disabled=importing || !r;
+  $('detach').disabled=importing || !state.bindings?.[key];
+  $('stepFile').disabled=importing;
+  $('libraryClose').disabled=importing;
+  $('pinned').textContent=Object.entries(state.bindings||{}).map(([id,v])=>id+' 已绑定 '+v.name).join('。');
+}
+$('library').onclick=async()=>{
+  $('libraryError').textContent='';
+  $('libraryInfo').textContent='正在读取本机资产…';
+  $('shareAsset').checked=false; $('stepFile').value='';
+  importing=true; showAsset();
+  $('libraryBox').showModal();
+  try {
+    const data=await api('library');
+    library=data.assets || [];
+    state.bindings=data.pins;bindingNote();
+    const ids=Object.keys(data.pins);
+    $('partId').value=ids[0]||'component';
+    $('asset').replaceChildren(...library.map(r=>new Option(r.name+' · '+(r.visibility==='project'?'本项目':'本机共享')+' · '+r.id.slice(0,10),r.id)));
+    if (ids.length && data.pins[ids[0]].asset_id) $('asset').value=data.pins[ids[0]].asset_id;
+    $('libraryInfo').textContent='模型按文件内容和来源区分版本。';
+  } catch(err) { $('libraryError').textContent=err.message; }
+  finally { importing=false; showAsset(); }
+};
+$('asset').onchange=$('partId').oninput=showAsset;
+$('libraryClose').onclick=()=>$('libraryBox').close();
+$('libraryBox').oncancel=e=>{if(importing)e.preventDefault();};
+$('stepFile').onchange=async()=>{
+  const f=$('stepFile').files[0]; if(!f)return;
+  $('libraryError').textContent='';importing=true;showAsset();
+  $('libraryInfo').textContent='正在导入并检查实体…';
+  try{
+    const qs=new URLSearchParams({p:project,name:f.name,shared:$('shareAsset').checked?'1':'0'});
+    const res=await fetch('/step?'+qs,{method:'POST',headers:{'content-type':'application/octet-stream','x-m1-token':token},body:f});
+    const data=await res.json();
+    if(!res.ok||data.status!=='imported')throw new Error(data.message||'导入失败');
+    const a=data.asset;
+    if(!library.some(r=>r.id===a.id)){library.push(a);$('asset').add(new Option(a.name+' · '+a.id.slice(0,10),a.id));}
+    $('asset').value=a.id;
+    $('libraryInfo').textContent=data.message;
+  } catch(err){$('libraryInfo').textContent='';$('libraryError').textContent=err.message;}
+  finally{importing=false;showAsset();$('stepFile').value='';}
+};
+for(const [id,action] of [['attach','bind'],['detach','detach']]) $(id).onclick=async()=>{
+  const part=$('partId').value.trim();
+  if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(part)){$('libraryError').textContent='ID 使用英文字母开头，可含数字或下划线。';return;}
+  importing=true;showAsset();
+  try{
+    const out=await api(action,{revision:state.revision,asset:$('asset').value,part,previous:state.bindings?.[part]?.binding||''});
+    state.bindings=out.pins;bindingNote();$('libraryBox').close();
+    if (state.work?.candidate) {
+      delete state.work.candidate;
+      $('versions').querySelector('option[value="0"]')?.remove();
+      if (!selected) showRevision(state.revision);
+    }
+    notice(out.message,'ok');
+  }catch(err){$('libraryError').textContent=err.message;}
+  finally{importing=false;showAsset();}
+};
+let polling=false,announcedPurchase;
+let probingPurchase=false;
+async function checkExternalPurchase() {
+  const idle=()=>!busy && !state.busy && !loading && !control && !disconnected && !document.hidden && shoppingURL();
+  if (!idle() || probingPurchase) return;
+  const original=project;
+  probingPurchase=true;
+  try {
+    const p=await api('progress');
+    if (p.busy && (p.visual_step || p.procurement?.status==='running') && original===project && idle()) await openProject(project,true);
+  } catch { /* The normal activity loop reports connectivity failures. */ }
+  finally { probingPurchase=false; }
+}
+setInterval(checkExternalPurchase,5000);
+document.addEventListener('visibilitychange',checkExternalPurchase);
+setInterval(async()=>{
+  if (!(busy||draftRequest||state.busy) || loading || disconnected) return;
+  $('clock').textContent=Math.round((Date.now()-started)/1000)+' s';
+  if (polling) return;
+  const owner=started, snapshot=state;
+  polling=true;
+  try {
+    const p=await api('progress');
+    if (owner!==started || snapshot!==state || !(busy||draftRequest||state.busy)) return;
+    if (p.busy) {
+      // Only the engine can authorize independent work. Fetch its full view
+      // once when either job changes, not on every progress tick.
+      const previous=state.procurement?.status==='running' ? state.procurement.run_id : undefined;
+      if (p.procurement?.run_id!==previous || p.draft?.run_id!==(state.work?.parallel_draft ? state.work.run_id : undefined)) {
+        const fresh=await api('status');
+        if (owner!==started || snapshot!==state) return;
+        display(fresh,true);
+        controls();
+      }
+      progress(p);
+      if (resumingPurchase && announcedPurchase!==owner) {
+        announcedPurchase=owner;
+        purchaseUpdates?.postMessage({project,revision:state.revision});
+      }
+    }
+    else if (!resumingPurchase && state.procurement?.status!=='running') $('step').textContent='等待工程结果';
+    if (!p.busy && !busy && !draftRequest && state.busy) await openProject(project,true);
+  } catch(err) {
+    if (owner!==started || !(busy||state.busy)) return;
+    if (busy) $('step').textContent='等待本机服务响应';
+    else { connectionFailed(err); controls(); }
+  }
+  finally { polling=false; }
+},1500);
+if (purchaseUpdates) purchaseUpdates.onmessage=event=>{
+  // Read back the server state. Notifications cannot launch a task or replace an unsent request.
+  if (!busy && !loading && !control && !state.busy && !disconnected &&
+      event.data?.project===project && event.data?.revision===state.revision) openProject(project,true);
+};
+$('fitPreview').onclick=previewFit;
+$('resumePurchase').onclick=event=>{
+  if (event.isTrusted) command('purchase_resume');
+};
+$('studyPurchase').onclick=event=>{
+  if (event.isTrusted) command('purchase_study');
+};
+for(const platform of ['Taobao','JD'])$('study'+platform).onclick=event=>{
+  if(event.isTrusted)command('purchase_study',platform);
+};
+for (const id of ['startDraft','pauseDraft']) $(id).onclick=event=>{
+  if (event.isTrusted) draftCommand(id==='startDraft');
+};
+$('projects').onchange=e=>openProject(e.target.value);
+$('refresh').onclick=$('reconnect').onclick=()=>openProject(project,true);
+$('versions').onchange=e=>showRevision(Number(e.target.value));
+$('add').onclick=()=>{
+  $('slug').value='part-'+crypto.randomUUID().slice(0,6);
+  $('nameError').textContent='';
+  $('create').showModal();
+  $('slug').select();
+};
+$('close').onclick=()=>$('create').close();
+$('createForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('slug').value.trim().toLowerCase();
+  if (!slugOK(name)) { $('nameError').textContent='请检查项目代号，最多 48 个字符。'; return; }
+  if (known.has(name)) { $('nameError').textContent='这个代号已存在，请从项目列表打开。'; return; }
+  $('create').close(); openProject(name);
+};
+$('composer').onsubmit=e=>{e.preventDefault();command('ask');};
+$('request').oninput=controls;
+$('request').onkeydown=e=>{
+  if (e.key!=='Enter' || e.shiftKey || e.isComposing || e.keyCode===229) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (disconnected) $('reconnect').click();
+  else if (!$('send').disabled) $('composer').requestSubmit($('send'));
+};
+for (const op of ['resume','verify']) $(op).onclick=()=>command(op);
+for (const op of ['pause','cancel']) $(op).onclick=()=>interrupt(op);
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>{tab=b.dataset.tab;list();};
+if (location.protocol==='file:') {
+  const launch=node('section',null,'panel');
+  launch.id='launch';
+  const link=node('a','打开本机工作台','button');
+  const url=new URL('http://127.0.0.1:56287/');
+  if (slugOK(query||'')) url.searchParams.set('project',query);
+  link.href=url.href;
+  launch.append(node('h1','智造工作台'),
+    node('p','设计对话需要连接本机服务。请双击工程目录里的「启动智造工作台.cmd」，并保留启动窗口。'),
+    node('p','服务已启动时，点下面的按钮或按回车进入。若使用自定义端口，请打开启动窗口显示的地址。'),link);
+  document.body.replaceChildren(launch);
+  link.focus();
+} else {
+  openProject(project);
+}
+</script>
+</body>
+</html>

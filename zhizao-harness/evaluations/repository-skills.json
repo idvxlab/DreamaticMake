@@ -1,0 +1,81 @@
+{
+  "checkedAt": "2026-12-02T16:26:18.982Z",
+  "tool": "engineering_project",
+  "runtime": "DeepSeek Harness",
+  "catalogFields": [
+    "name",
+    "description"
+  ],
+  "catalogUtf8Bytes": 991,
+  "bodies": {
+    "reuse-machine-release": {
+      "utf8Bytes": 1014,
+      "sha256": "2d1e9c6a3cea3b8f7d33e0f687dbfd118b5ab581463e58c51525950275ad36d9"
+    },
+    "revise-fabrication": {
+      "utf8Bytes": 1099,
+      "sha256": "7351ddb636b3e2ea551330c479535c1516cf607cc24b82381d1024e6a8335ba8"
+    },
+    "source-components": {
+      "utf8Bytes": 2110,
+      "sha256": "b41771e30690cdf3a9ecdbbc5899c7ddf3c992d58b2fd088f2fccd60a0a8ef39"
+    },
+    "validate-assembly": {
+      "utf8Bytes": 1399,
+      "sha256": "86f3b055972aefda35a59ac7468b33eb56cb595f9de343be8ee571d237abd6c8"
+    }
+  },
+  "unknownAndTraversalRejected": true,
+  "projectStatusRecovered": true,
+  "modelCalls": 0,
+  "calls": [
+    {
+      "id": "catalog",
+      "callId": "a6f30b66-11d6-43cd-a7ad-5edf4233090c",
+      "exitCode": 0,
+      "elapsedMs": 11
+    },
+    {
+      "id": "reuse-machine-release",
+      "callId": "f1726901-355f-46c5-a3e9-57600e27b20a",
+      "exitCode": 0,
+      "elapsedMs": 1
+    },
+    {
+      "id": "revise-fabrication",
+      "callId": "02e1d3fa-44da-4a3c-bc3a-d9c11ad5079d",
+      "exitCode": 0,
+      "elapsedMs": 1
+    },
+    {
+      "id": "source-components",
+      "callId": "2142c76a-0955-4ea8-8f49-adef9907695a",
+      "exitCode": 0,
+      "elapsedMs": 1
+    },
+    {
+      "id": "validate-assembly",
+      "callId": "35d0384c-ccdf-483d-889c-fd8e6110f9d6",
+      "exitCode": 0,
+      "elapsedMs": 1
+    },
+    {
+      "id": "unknown",
+      "callId": "3edec8e7-cf70-4c4f-86dc-cb35b1cb06d4",
+      "exitCode": 1,
+      "elapsedMs": 0
+    },
+    {
+      "id": "traversal",
+      "callId": "004bc4f3-904d-499b-97a3-cd29e6b5b4ba",
+      "exitCode": 1,
+      "elapsedMs": 0
+    },
+    {
+      "id": "status",
+      "callId": "945b3705-9e41-4aa4-bc7c-835a5da4d4d3",
+      "exitCode": 0,
+      "elapsedMs": 93
+    }
+  ]
+}

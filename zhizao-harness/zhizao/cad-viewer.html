@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>装配与行程</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1ed;color:#203032;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px}h1{font-size:26px;margin:0}canvas{display:block;width:100%;height:clamp(260px,55vh,570px);touch-action:none;cursor:grab}
+section{padding:20px 0;border-top:1px solid #aebcba}h2{font-size:21px;margin:8px 0}p{margin:5px 0}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:inherit;padding:5px 13px;background:#fff;color:#173f44;border:1px solid #849d9d;border-radius:5px;cursor:pointer}button:disabled{opacity:.4}input{accent-color:#187f91;max-width:100%}small{color:#506669}
+</style>
+<main><h1>装配与行程</h1><small>拖动模型旋转视角</small><canvas id="view" aria-label="CAD装配模型"></canvas>
+<section><div class="controls"><button id="prev">上一步</button><button id="next">下一步</button><button id="play">播放装配</button><span id="count"></span></div>
+<h2 id="heading"></h2><p id="instruction"></p></section>
+<section id="motion" hidden><div class="controls"><label><span id="motion-label">滑台位置</span> <input id="slider" type="range" min="0" value="0" step="0.1"></label><output id="position" aria-live="off"></output><button id="cycle">往返演示</button></div><p id="trigger-note" hidden></p></section></main>
+<script>
+'use strict';
+const data=/*CAD_DATA*/;
+const $=id=>document.getElementById(id);
+const canvas=$('view');
+const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
+const ctx=gl?null:canvas.getContext('2d');
+let yaw=-0.8,pitch=.58,stage=1,t0=-10000,auto=false,cycle=false,drag=null,operating=false;
+const joint=data.joint;
+const motion=data.kinematics?.joints?.length?data.kinematics:null;
+const finiteMotion=motion?.joints.some(j=>j.time_law==='rest_ends');
+const trigger=motion&&data.kind==='m1'?data.trigger:null;
+const runEnd=trigger?trigger.motion_ms+trigger.home_ms:0;
+let elapsedMs=0;
+function resetMotion(){
+  cycle=operating=false;elapsedMs=0;$('slider').value=0;
+  $('cycle').textContent=trigger?'模拟按一次':motion?'播放运动':'往返演示';
+}
+const groups=new Map(),sense=data.kind==='m1'?-1:1;
+for(const j of motion?.joints||[])for(const id of j.parts)groups.set(id,j);
+let white=false,section=1;
+const axis=joint?joint.axis.map(v=>v/Math.hypot(...joint.axis)):[0,0,1];
+const pivot=joint?joint.origin:[0,0,0], identity=[1,0,0,0,1,0,0,0,1];
+function rotation(deg,direction=axis){
+  const [x,y,z]=direction,a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),k=1-c;
+  // Column-major Rodrigues matrix shared by WebGL and Canvas.
+  return [c+x*x*k,y*x*k+z*s,z*x*k-y*s,x*y*k-z*s,c+y*y*k,z*y*k+x*s,x*z*k+y*s,y*z*k-x*s,c+z*z*k];
+}
+function transform(m,p){
+  return [0,1,2].map(i=>m[i]*p[0]+m[i+3]*p[1]+m[i+6]*p[2]);
+}
+function arcBounds(p,i,axis=worldAxis,pivot=worldPivot,joint=worldJoint){
+  const d=p.map((v,j)=>v-pivot[j]),axial=d.reduce((v,x,j)=>v+x*axis[j],0);
+  const radial=d[i]-axial*axis[i],cross=axis[(i+1)%3]*d[(i+2)%3]-axis[(i+2)%3]*d[(i+1)%3];
+  const foot=pivot[i]+axial*axis[i],start=joint.min_deg*Math.PI/180,end=joint.max_deg*Math.PI/180;
+  const value=t=>foot+radial*Math.cos(t)+cross*Math.sin(t),limits=[value(start),value(end)];
+  const extremum=Math.atan2(cross,radial);
+  for(let k=Math.ceil((start-extremum)/Math.PI);extremum+k*Math.PI<=end+1e-12;k++)limits.push(value(extremum+k*Math.PI));
+  return [Math.min(...limits),Math.max(...limits)];
+}
+const worldAxis=axis,worldPivot=pivot,worldJoint=joint;
+function pose(j,t){
+  let x=j.cycles*t;
+  if(j.time_law==='rest_ends'){
+    x=Math.max(0,Math.min(j.cycles,x));
+    const y=4*Math.min(x,j.cycles-x);
+    if(y<1){
+      const d=y*y*y*(6+y*(3*y-8))/4;
+      x=x<.25?d:j.cycles-d;
+    }
+  }
+  const u=j.law==='linear'?t:(1-Math.cos(2*Math.PI*(x+j.phase)))/2;
+  const v=j.range[0]+u*(j.range[1]-j.range[0]);
+  if(j.kind==='slide')return [identity,j.axis.map(d=>d*v)];
+  const m=rotation(v,j.axis),p=transform(m,j.origin);
+  return [m,j.origin.map((d,i)=>d-p[i])];
+}
+let bounds=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+for(const part of data.parts){
+  const group=groups.get(part.id);
+  const limits=group?{min_deg:Math.min(...group.range),max_deg:Math.max(...group.range)}:null;
+  const withdrawals=data.steps.map(step=>step.withdraw?.[part.id]).filter(Boolean);
+  const lowShift=[0,1,2].map(i=>Math.min(0,...withdrawals.map(d=>d[i])));
+  const highShift=[0,1,2].map(i=>Math.max(0,...withdrawals.map(d=>d[i]))+(i===0&&part.moving?data.travel:0));
+  for(const v of part.vertices)for(let i=0;i<3;i++){
+    let span=joint&&part.moving?arcBounds(v,i):[v[i],v[i]];
+    if(group?.kind==='rotate')span=arcBounds(v,i,group.axis,group.origin,limits);
+    if(group?.kind==='slide'){
+      const d=group.range.map(x=>x*group.axis[i]);
+      span=[v[i]+Math.min(...d),v[i]+Math.max(...d)];
+    }
+    if(group){span[0]=Math.min(span[0],v[i]);span[1]=Math.max(span[1],v[i])}
+    bounds[i]=Math.min(bounds[i],span[0]+lowShift[i]);high[i]=Math.max(high[i],span[1]+highShift[i]);
+  }
+}
+let center=bounds.map((lo,i)=>(lo+high[i])/2);
+let diameter=Math.hypot(...bounds.map((lo,i)=>high[i]-lo));
+let fitting=null;
+/*M1_ASSEMBLY*/
+function initGPU(){
+  function shader(type,source){
+    const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  const program=gl.createProgram();
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,`
+    attribute vec3 vertex,normal;
+    uniform vec3 shift,scale,baseColor; uniform vec4 rot; uniform mat3 bodyRotation;
+    varying lowp vec3 shade;
+    varying mediump float height;
+    vec3 project(vec3 p){float lat=${sense.toFixed(1)}*(rot.y*p.x+rot.x*p.y);return vec3(rot.x*p.x-rot.y*p.y,rot.z*p.z-rot.w*lat,rot.z*lat+rot.w*p.z);}
+    void main(){vec3 world=bodyRotation*vertex+shift; height=world.z;gl_Position=vec4(project(world)*scale,1.0);
+      shade=baseColor*(.60+.40*abs(dot(normalize(project(bodyRotation*normal)),normalize(vec3(-.35,.65,.67)))));}
+  `));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,
+    'precision mediump float; uniform float cut; varying mediump float height; varying lowp vec3 shade; void main(){if(height>cut)discard;gl_FragColor=vec4(shade,1.0);}'));
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const loc=name=>gl.getUniformLocation(program,name);
+  const a=gl.getAttribLocation(program,'vertex'),n=gl.getAttribLocation(program,'normal');
+  gl.enableVertexAttribArray(a);gl.enableVertexAttribArray(n);gl.enable(gl.DEPTH_TEST);
+  const buffers=renderParts.map(p=>{
+    const buf=[];
+    // CadQuery indexes each triangulated face separately. Interpolate normals
+    // on the same face only and keep sharp transitions at creases.
+    const normals=new Map(),triangles=[];
+    for(const ids of p.faces){
+      const [v,u,w]=ids.map(i=>p.vertices[i]),q=u.map((x,i)=>x-v[i]),r=w.map((x,i)=>x-v[i]);
+      const norm=[q[1]*r[2]-q[2]*r[1],q[2]*r[0]-q[0]*r[2],q[0]*r[1]-q[1]*r[0]];
+      const length=Math.hypot(...norm);if(length<1e-10)continue;
+      const normal=norm.map(d=>d/length);
+      triangles.push([ids,normal]);
+      for(const id of ids){if(!normals.has(id))normals.set(id,[]);normals.get(id).push(normal)}
+    }
+    for(const [ids,norm] of triangles)for(const i of ids){
+      const avg=[...norm];
+      if(data.kind==='m1')for(const n of normals.get(i)){
+        if(n===norm||n[0]*norm[0]+n[1]*norm[1]+n[2]*norm[2]<.88)continue;
+        for(let j=0;j<3;j++)avg[j]+=n[j];
+      }
+      buf.push(...p.vertices[i],...avg);
+    }
+    const id=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,id);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(buf),gl.STATIC_DRAW);
+    return {id,count:buf.length/6,color:[1,3,5].map(i=>parseInt(p.color.slice(i,i+2),16)/255)};
+  });
+  const shift=loc('shift'),scale=loc('scale'),rot=loc('rot'),color=loc('baseColor'),bodyRotation=loc('bodyRotation');
+  return {
+    begin(w,h,k,c,s,cp,sp){
+      gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(rot,c,s,cp,sp);
+      gl.uniform3f(scale,2*k/w,2*k/h,-1/(diameter*2));
+      gl.uniform1f(loc('cut'),section===1?high[2]-center[2]+diameter:bounds[2]-center[2]+section*(high[2]-bounds[2]));
+    },
+    part(i,x,y,z,matrix){
+      const b=buffers[i];gl.bindBuffer(gl.ARRAY_BUFFER,b.id);
+      gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);
+      gl.uniform3f(shift,x-center[0],y-center[1],z-center[2]);gl.uniform3fv(color,white&&renderParts[i].toolStep===undefined?[.98,.98,.98]:b.color);
+      gl.uniformMatrix3fv(bodyRotation,false,matrix);
+      gl.drawArrays(gl.TRIANGLES,0,b.count);
+    }
+  };
+}
+const renderParts=fitting?[...data.parts,...fitting.tools]:data.parts;
+const gpu=gl?initGPU():null;
+const firstPartStage=Math.min(...data.parts.map(p=>p.stage));
+function setStage(n,advance=false){
+  stage=Math.max(1,Math.min(data.steps.length,n));t0=performance.now();auto=advance;resetMotion();
+  $('prev').disabled=stage===1;$('next').disabled=stage===data.steps.length;
+  $('count').textContent=stage+' / '+data.steps.length;
+  $('heading').textContent=data.steps[stage-1].title;$('instruction').textContent=data.steps[stage-1].instruction;
+  if(stage<firstPartStage)$('instruction').textContent+=' 图中显示完成后的装配，供准备时对照。';
+  $('play').textContent=auto?'暂停':'播放装配';request();
+}
+function request(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
+let scheduled=false;
+function draw(now){
+  scheduled=false;
+  if(fitting)fitting.tick(now);
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=window.devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+  const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),size=high.map((v,i)=>v-bounds[i]);
+  const scale=.83*Math.min(w/(Math.abs(c)*size[0]+Math.abs(s)*size[1]),h/(Math.abs(sp*s)*size[0]+Math.abs(sp*c)*size[1]+Math.abs(cp)*size[2]));
+  if(gpu)gpu.begin(w,h,scale,c,s,cp,sp);
+  else{ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h)}
+  const a=Math.min(1,Math.max(0,(now-t0)/650)),faces=[];
+  const lo=joint?joint.min_deg:0,hi=joint?joint.max_deg:data.travel;
+  if(cycle&&trigger){
+    elapsedMs=Math.min(runEnd,Math.max(0,now-t0));
+    $('slider').value=elapsedMs;
+    if(elapsedMs===runEnd){cycle=false;$('cycle').textContent='再按一次'}
+  }else if(cycle&&finiteMotion){
+    const t=Math.max(0,(now-t0)/(1000*motion.period_s));
+    $('slider').value=Math.min(1,t)*100;
+    if(t>=1){cycle=false;$('cycle').textContent='重新播放运动'}
+  }else if(cycle)$('slider').value=motion?((now-t0)/(1000*motion.period_s)%1)*100:(lo+(1-Math.cos((now-t0)/1100))*.5*(hi-lo)).toFixed(1);
+  const value=trigger?100*Math.min(1,elapsedMs/trigger.motion_ms):Number($('slider').value),travel=joint?0:value;
+  if(trigger){
+    const phase=elapsedMs>=runEnd?'指令已停发':elapsedMs>=trigger.motion_ms?'保持起点指令':
+      '第 '+(1+Math.floor(elapsedMs*trigger.cycles/trigger.motion_ms))+' / '+trigger.cycles+' 次往返';
+    $('position').textContent=operating?(elapsedMs/1000).toFixed(2)+' 秒 · '+phase:'装配原位';
+    $('slider').setAttribute('aria-valuetext',$('position').textContent);
+  }else $('position').textContent=motion?(operating?(motion.period_s*value/100).toFixed(2)+' 秒':'装配原位'):value.toFixed(1)+(joint?'°':' mm');
+  const movingMatrix=joint?rotation(value):identity;
+  const rotatedPivot=joint?transform(movingMatrix,pivot):pivot;
+  for(const [index,part] of renderParts.entries()){
+    if(part.hidden||part.stage>stage && stage>=firstPartStage)continue;
+    const shift=fitting?fitting.shift(part):[0,0,0];
+    if(!shift)continue;
+    const drift=part.stage===stage&&!(joint&&operating)?(1-a)**2:0;
+    const removal=data.steps[stage-1].withdraw?.[part.id] || [0,0,0];
+    const crank=data.linkage && data.linkage.rotors.includes(part.id);
+    const crankAngle=crank?(Math.asin(-data.travel/(2*data.linkage.radius))-Math.asin((travel-data.travel/2)/data.linkage.radius))*180/Math.PI:0;
+    let matrix=crank?rotation(crankAngle):part.moving?movingMatrix:identity;
+    let pivotShift=joint&&part.moving?pivot.map((v,i)=>v-rotatedPivot[i]):[0,0,0];
+    const group=operating&&groups.get(part.id);
+    if(group)[matrix,pivotShift]=pose(group,value/100);
+    const dx=part.approach[0]*drift+(part.moving?travel:0)+removal[0]*a+pivotShift[0]+shift[0];
+    const dy=part.approach[1]*drift+removal[1]*a+pivotShift[1]+shift[1],dz=part.approach[2]*drift+removal[2]*a+pivotShift[2]+shift[2];
+    if(gpu){gpu.part(index,dx,dy,dz,matrix);continue}
+    const v=part.vertices.map(pt=>{
+      let [x,y,z]=group||crank||joint&&part.moving?transform(matrix,pt):pt;
+      x+=dx-center[0];y+=dy-center[1];z+=dz-center[2];const lateral=sense*(s*x+c*y);
+      return [w/2+scale*(c*x-s*y),h/2-scale*(cp*z-sp*lateral),cp*lateral+sp*z];
+    });
+    const rgb=white&&part.toolStep===undefined?0xfafafa:parseInt(part.color.slice(1),16);
+    for(const tri of part.faces){
+      const [A,B,C]=tri.map(i=>v[i]),ux=B[0]-A[0],uy=B[1]-A[1],uz=(B[2]-A[2])*scale;
+      const vx=C[0]-A[0],vy=C[1]-A[1],vz=(C[2]-A[2])*scale;
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,length=Math.hypot(nx,ny,nz);
+      if(!length)continue;const k=.68+.32*Math.abs((nx*.35-ny*.65+nz*.67)/length);
+      const color='rgb('+[rgb>>16,(rgb>>8)&255,rgb&255].map(x=>Math.round(k*x)).join(',')+')';
+      faces.push([A,B,C,(A[2]+B[2]+C[2])/3,color]);
+    }
+  }
+  faces.sort((a,b)=>a[3]-b[3]);if(ctx)ctx.lineWidth=.45;
+  for(const [a,b,c,d,col] of faces){ctx.fillStyle=ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fill();ctx.stroke()}
+  if(auto&&now-t0>2100){if(stage<data.steps.length)setStage(stage+1,true);else{auto=false;$('play').textContent='播放装配'}}
+  if(a<1||auto||cycle)request();
+}
+$('prev').onclick=()=>setStage(stage-1);$('next').onclick=()=>setStage(stage+1);
+$('play').onclick=()=>{if(auto){auto=false;$('play').textContent='播放装配'}else setStage(stage===data.steps.length?1:stage,true)};
+if(data.travel||joint){$('motion').hidden=false;$('slider').max=joint?joint.max_deg:data.travel;}
+if(joint){$('motion-label').textContent='关节转角';$('slider').min=joint.min_deg;$('slider').value=0;}
+if(motion){$('motion').hidden=false;$('motion-label').textContent='运动周期';$('slider').max=100;$('cycle').textContent='播放运动'}
+if(finiteMotion&&!trigger)$('slider').step='any';
+if(trigger){
+  canvas.after($('motion'));
+  $('motion').querySelector('.controls').prepend($('cycle'));
+  $('motion-label').textContent='单次动作';$('slider').max=runEnd;$('slider').step=1;
+  $('cycle').classList.add('primary');
+  $('trigger-note').hidden=false;
+  $('trigger-note').textContent='按一次往返 '+trigger.cycles+' 次，回到起点后再发 '+trigger.home_ms+
+    ' 毫秒指令。'+(finiteMotion?'整段首尾平滑起停，中间连续往返。':'')+'演示停在最后指令姿态，实物回位和保持能力待测。';
+}
+if(data.kind==='m1'){
+  const bar=document.createElement('div');canvas.before(bar);
+  const add=(label,click)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{click(b);request()};bar.append(b)};
+  for(const [label,y,p] of [['立体',-.8,.58],['正面',0,0],['侧面',-Math.PI/2,0],['顶部',0,Math.PI/2],['背面',Math.PI,0]])
+    add(label,()=>{yaw=y;pitch=p});
+  add('白模',b=>{white=!white;b.textContent=white?'恢复配色':'白模'});
+  if(gpu){
+    const label=document.createElement('label'),slider=document.createElement('input'),output=document.createElement('output');
+    label.style.cssText='font-size:12px;margin-left:6px;white-space:nowrap';
+    slider.type='range';slider.min='0';slider.max='100';slider.step='.2';slider.value='100';
+    slider.style.cssText='width:76px;vertical-align:middle';slider.setAttribute('aria-label','水平剖切高度');
+    slider.oninput=()=>{section=Number(slider.value)/100;output.textContent=section===1?'完整':(bounds[2]+section*(high[2]-bounds[2])).toFixed(1)+' mm';request()};
+    output.textContent='完整';label.append('剖切 ',slider,output);bar.append(label);
+  }
+  if(motion)add('装配原位',resetMotion);
+}
+$('slider').oninput=()=>{
+  const v=$('slider').value;if(stage!==data.steps.length)setStage(data.steps.length);
+  $('slider').value=v;cycle=false;operating=true;
+  if(trigger)elapsedMs=Number(v);
+  $('cycle').textContent=trigger?(elapsedMs===runEnd?'再按一次':elapsedMs?'继续':'模拟按一次'):motion?'播放运动':'往返演示';
+  request();
+};
+$('cycle').onclick=()=>{
+  if(cycle){cycle=false;$('cycle').textContent=trigger?'继续':motion?'播放运动':'往返演示';return}
+  if(trigger&&operating&&elapsedMs<runEnd)t0=performance.now()-elapsedMs;
+  else if(!trigger&&finiteMotion&&operating&&Number($('slider').value)<100)
+    t0=performance.now()-10*motion.period_s*Number($('slider').value);
+  else setStage(data.steps.length);
+  cycle=true;operating=true;$('cycle').textContent='暂停';request();
+};
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
+canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];request()};
+addEventListener('resize',request);setStage(1);
+if(fitting)fitting.mount();
+</script></html>

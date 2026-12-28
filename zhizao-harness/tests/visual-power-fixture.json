@@ -1,0 +1,12 @@
+{
+  "query": "USB电源适配器 5V 2A USB-A",
+  "link": "https://item.jd.com/3127.html",
+  "title": "USB电源适配器 双档款 USB-A",
+  "selected": "双档款 USB-A",
+  "options": ["双档款 USB-A", "快充款 USB-C", "标准款 USB-A"],
+  "sections": [
+    {"heading": "双档款 USB-A", "lines": ["输出接口：USB-A母座", "额定输出：5V/1A、9V/2A", "过流保护：支持"]},
+    {"heading": "快充款 USB-C", "lines": ["输出接口：USB Type-C", "额定输出：5V/3A", "过流保护：支持"]},
+    {"heading": "标准款 USB-A", "lines": ["输出接口：USB-A母座", "额定输出：5V/2A", "过流保护：支持"]}
+  ]
+}

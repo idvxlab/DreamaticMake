@@ -1,0 +1,73 @@
+{
+  "kind": "recipe",
+  "note": "台式可调速风扇试装设计。按厂家外廓容纳两个采购件，打印上下壳。连接器高度、线束出线方向及防护开口仍须用实物确认。",
+  "recipe": {
+    "name": "带独立 PWM 调速器的桌面风扇盒",
+    "min_wall": 1.2,
+    "parts": [
+      {
+        "id": "tray", "name": "进风底座", "mode": "print", "shape": "box",
+        "offset": [0,0,0], "size": [112,56,26], "spec": "原型设计，PETG。底座朝下。风扇坐在 14 mm 高台肩上。",
+        "cuts": [
+          {"shape":"box","offset":[4,6,14],"size":[40.8,40.8,13]},
+          {"shape":"box","offset":[6,9,3],"size":[36.8,34.8,12]},
+          {"shape":"box","offset":[7,-1,4],"size":[35,12,8]},
+          {"shape":"box","offset":[7,42,4],"size":[35,15,8]},
+          {"shape":"box","offset":[54,11,3],"size":[49.2,26.2,24]},
+          {"shape":"box","offset":[100,17,7],"size":[13,15,20]},
+          {"shape":"box","offset":[41,17,8],"size":[15,14,19]}
+        ],
+        "holes": [
+          {"axis":"z","at":[3,3],"diameter":3.4}, {"axis":"z","at":[109,3],"diameter":3.4},
+          {"axis":"z","at":[3,53],"diameter":3.4}, {"axis":"z","at":[109,53],"diameter":3.4}
+        ]
+      },
+      {
+        "id": "fan_pwm", "name": "Noctua NF-A4x10 5V PWM", "mode":"buy","shape":"box",
+        "parent":"tray","offset":[4.4,6.4,14],"size":[40,40,12],
+        "spec":"厂家带减震垫包络 40×40×12 mm，中心距 32×32 mm，5 V 四针。CAD 使用整块占位体。",
+        "source":"https://www.noctua.at/en/products/nf-a4x10-5v-pwm/specifications"
+      },
+      {
+        "id": "dial","name":"Noctua NA-FC1","mode":"buy","shape":"box",
+        "parent":"tray","offset":[54.6,11.6,3],"size":[48,25,21],
+        "spec":"厂家标注 21×25×48 mm，5–12 V，兼容该 5 V PWM 风扇。设计假设旋钮上置，两端沿 X 接线，线缆插头需实测。",
+        "source":"https://www.noctua.at/en/products/na-fc1/specifications"
+      },
+      {
+        "id":"guard","name":"带护栅与旋钮开窗的上盖","mode":"print","shape":"box",
+        "parent":"tray","offset":[0,0,26],"size":[112,56,3],
+        "spec":"原型设计，PETG。平放打印；长槽之间保留 1.6 mm 肋条。盖板压住风扇外框。",
+        "cuts":[
+          {"shape":"box","offset":[52,9,-1],"size":[54,30,5]},
+          {"shape":"box","offset":[9,10,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,13.6,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,17.2,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,20.8,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,24.4,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,28,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,31.6,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,35.2,-1],"size":[31,2,5]},
+          {"shape":"box","offset":[9,38.8,-1],"size":[31,2,5]}
+        ],
+        "holes":[
+          {"axis":"z","at":[3,3],"diameter":3.4}, {"axis":"z","at":[109,3],"diameter":3.4},
+          {"axis":"z","at":[3,53],"diameter":3.4}, {"axis":"z","at":[109,53],"diameter":3.4}
+        ]
+      }
+    ],
+    "materials": [
+      {"id":"screws","name":"M3×35 盘头机螺钉","qty":4,"spec":"设计选型。总夹持厚 29 mm，试装核实旋合余量及底部净空。"},
+      {"id":"nuts","name":"M3 六角螺母","qty":4,"spec":"设计选型，与螺钉实配。"},
+      {"id":"feet","name":"自粘橡胶脚垫","qty":4,"spec":"设计选型，高度至少 8 mm，放在平整底面并让开螺母。"},
+      {"id":"usb","name":"稳压 5 V USB-A 电源","qty":1,"spec":"配风扇随附 USB 适配线，核对 NA-FC1 进出线方向。"}
+    ],
+    "steps":[
+      {"title":"打印并清理底座","instruction":"切片 tray.stl，底面贴床。清理侧面进风道支撑。用卡尺检查风扇台肩距底面 14 mm，以及两个放置槽和插头通道能容纳实物。","parts":["tray"]},
+      {"title":"放入风扇","instruction":"断电，将风扇放入左槽，出风侧朝上。把导线引入两槽之间的通道，手轻转叶轮检查无刮碰。","parts":["fan_pwm"]},
+      {"title":"放入调速器并理线","instruction":"先在盒外接好 NA-FC1 的四针输入线和风扇输出线，核实输入／输出端与实物方向对应。再将调速器旋钮朝上放入右槽，USB 输入线从侧口引出，预留线束弯曲空间。","parts":["dial","fan_pwm"]},
+      {"title":"打印并固定护盖","instruction":"以 guard.stl 的大平面贴床打印，清理栅格并去毛刺。调速器和插头能顺畅操作后合盖，四角从上穿入 M3×35 螺钉，底部用 M3 螺母轻拧。贴脚垫确保螺纹端不触桌面。","parts":["guard","screws","nuts","feet"]},
+      {"title":"验证操作与风量","instruction":"确认栅格牢固、侧面进气无阻、线束远离叶轮后，使用随附 USB 适配线连接 5 V 电源。慢速起转，调节旋钮，确认无擦碰、无异常振动，记录风量是否满足实际需求。","parts":["dial","fan_pwm","usb"]}
+    ]
+  }
+}

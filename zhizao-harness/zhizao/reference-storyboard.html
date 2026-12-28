@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voron A/B 驱动装配图解</title>
+<style>
+body{max-width:68rem;margin:auto;padding:1.25rem;background:#f7f7f5;color:#212426;font:16px/1.5 system-ui,sans-serif}
+h1{margin:0;font-size:clamp(1.4rem,4vw,2rem)}p{margin:.35rem 0 .8rem}a{color:#9c251a}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+button{font:inherit;padding:.4rem .8rem;cursor:pointer;border:1px solid #767676;border-radius:.25rem;background:white;color:#202020}
+[aria-pressed=true]{background:#982119;color:white}button:disabled{cursor:default;opacity:.45}
+select{font:inherit;padding:.4rem;max-width:100%}
+figure{margin:.9rem 0}img{display:block;max-width:100%;max-height:75vh;object-fit:contain;background:#fff;border:1px solid #ddd}
+figcaption{padding:.3rem 0}
+</style>
+<main><h1>Voron A/B 驱动装配图解</h1>
+<p>依次查看 Voron V0.2r1 官方装配手册第 69–81 页的原图。每帧保留该页的螺钉指引、零件方向和检查说明。</p>
+<div class="controls"><button id="prev">上一步</button><button id="play" aria-pressed="false">播放图解</button>
+<button id="next">下一步</button><label>步骤 <select id="select"></select></label></div>
+<figure><img id="diagram" src="drive-pages/page-069.png" alt="A 驱动嵌件">
+<figcaption><span id="caption"></span> · <a id="source" href="__MANUAL__#page=69">打开原手册此页</a></figcaption></figure>
+<a href="reference.html">返回整机装配图册</a></main>
+<script>
+const slides=__SLIDES__;
+const find=id=>document.getElementById(id);
+let position=0,timer=null;
+for(const [i,slide] of slides.entries()){
+  const option=document.createElement("option");option.value=i;option.textContent=(i+1)+". "+slide.title;
+  find("select").append(option);
+}
+function stop(){
+  clearInterval(timer);timer=null;find("play").textContent="播放图解";find("play").setAttribute("aria-pressed","false");
+}
+function show(i){
+  position=i;const s=slides[i];find("diagram").src=s.path;find("diagram").alt=s.title+"，手册第 "+s.page+" 页";
+  find("source").href="__MANUAL__#page="+s.page;find("caption").textContent=s.title+" · 原手册第 "+s.page+" 页";
+  find("select").value=i;find("prev").disabled=i===0;find("next").disabled=i===slides.length-1;
+  if(i===slides.length-1)stop();
+}
+find("prev").onclick=()=>{stop();show(position-1)};
+find("next").onclick=()=>{stop();show(position+1)};
+find("select").onchange=e=>{stop();show(Number(e.target.value))};
+find("play").onclick=()=>{
+  if(timer){stop();return}
+  if(position===slides.length-1)show(0);
+  find("play").textContent="暂停";find("play").setAttribute("aria-pressed","true");
+  timer=setInterval(()=>show(position+1),3500);
+};
+show(0);
+</script></html>

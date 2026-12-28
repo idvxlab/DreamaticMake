@@ -1,0 +1,483 @@
+{
+  "protocol": {
+    "manifest": "无冻结清单"
+  },
+  "mode": "离线合成夹具，非自主调用，非真实商品或制造结论",
+  "visibility": {
+    "plain": {
+      "input": "两只齿轮咬合后能顺畅转一圈吗",
+      "tools": [
+        "asset",
+        "assets",
+        "check",
+        "discover",
+        "fetch_step",
+        "measure",
+        "method",
+        "model_asset",
+        "select",
+        "trial"
+      ],
+      "methods": [
+        "assembly",
+        "verification"
+      ]
+    },
+    "matched": {
+      "input": "设计一个要打印的试件，比较淘宝方案，确认装配孔位，只查淘宝",
+      "tools": 21,
+      "methods": [
+        "alternatives",
+        "assembly",
+        "dfm",
+        "parametric",
+        "requirements",
+        "sourcing",
+        "verification"
+      ]
+    },
+    "query_all": 21,
+    "query_Chinese": 2,
+    "invoke_ungrouped": []
+  },
+  "method_reason": [
+    "模型主动加载",
+    "模型主动加载"
+  ],
+  "market": {
+    "raw_hits": 1,
+    "options": [
+      "短款",
+      "长款"
+    ],
+    "sku_verified": false,
+    "platform_omitted": "Taobao",
+    "first_request": [
+      "Taobao"
+    ],
+    "clarification_only": [
+      "JD",
+      "Taobao"
+    ],
+    "effective_after_clarification": [
+      "Taobao"
+    ],
+    "cache_items": 4,
+    "other_project": 0
+  },
+  "proxy_signals": {
+    "synthetic_report": {
+      "requirements": [
+        "尚未分类"
+      ],
+      "interfaces": {
+        "optics": {
+          "evidence": [
+            "示例"
+          ]
+        }
+      },
+      "measurements": {
+        "synthetic": true
+      },
+      "checks": [
+        {
+          "id": "mate/a",
+          "status": "pass"
+        },
+        {
+          "id": "mate/b",
+          "status": "fail"
+        },
+        {
+          "id": "voltage",
+          "status": "pending"
+        }
+      ]
+    },
+    "compare_status": "unknown",
+    "results": {
+      "alternatives": "证据不足",
+      "assembly": "有未通过项",
+      "dfm": "证据不足",
+      "parametric": "证据不足",
+      "requirements": "证据不足",
+      "sourcing": "证据不足",
+      "verification": "有未通过项"
+    }
+  },
+  "sources": {
+    "structured_catalogues": [
+      "Adafruit",
+      "Arduino",
+      "Pololu",
+      "Prusa Research",
+      "Waveshare",
+      "goBILDA"
+    ],
+    "unlisted_manual_approved": false
+  },
+  "assets": {
+    "document_width_mm": 17.0,
+    "body_size_mm": [
+      19.0,
+      10.0,
+      3.0
+    ],
+    "modeled_visible_elsewhere": false,
+    "imported_visible_elsewhere": true,
+    "binding": [
+      "optic"
+    ]
+  },
+  "geometry": {
+    "trial_size_mm": [
+      6.0,
+      6.0,
+      5.0
+    ],
+    "trial_published": false,
+    "readback": {
+      "a": "a",
+      "b": "b",
+      "clearance": 2.0,
+      "overlap": 0.0
+    },
+    "check_statuses": [
+      "pass",
+      "pass",
+      "pending"
+    ]
+  },
+  "operations": {
+    "discover": [
+      "ok",
+      "ok"
+    ],
+    "assets": [
+      "ok",
+      "ok",
+      "ok"
+    ],
+    "method": [
+      "ok"
+    ],
+    "web_search": [
+      "ok"
+    ],
+    "web_read": [
+      "ok"
+    ],
+    "market_search": [
+      "ok",
+      "ok"
+    ],
+    "market_read": [
+      "ok"
+    ],
+    "research_cache": [
+      "ok",
+      "no_match"
+    ],
+    "search": [
+      "ok"
+    ],
+    "read": [
+      "ok"
+    ],
+    "document": [
+      "ok"
+    ],
+    "remember": [
+      "ok"
+    ],
+    "knowledge": [
+      "ok"
+    ],
+    "compare": [
+      "ok"
+    ],
+    "model_asset": [
+      "ok"
+    ],
+    "asset": [
+      "ok"
+    ],
+    "fetch_step": [
+      "ok"
+    ],
+    "select": [
+      "ok"
+    ],
+    "trial": [
+      "ok",
+      "error"
+    ],
+    "measure": [
+      "ok"
+    ],
+    "check": [
+      "ok"
+    ]
+  },
+  "summaries": {
+    "discover": [
+      {
+        "title": "查找工具与方法",
+        "detail": "匹配 21 个工具、7 种方法",
+        "boundary": "列出能力，尚未执行。",
+        "label": "已列出",
+        "kind": "observed",
+        "tone": "ok"
+      },
+      {
+        "title": "查找工具与方法",
+        "detail": "匹配 2 个工具、2 种方法",
+        "boundary": "列出能力，尚未执行。",
+        "label": "已列出",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "assets": [
+      {
+        "title": "查找几何模型",
+        "detail": "未找到模型",
+        "boundary": "0 个可跨项目查阅。尚未核对实际配合。",
+        "label": "未找到",
+        "kind": "empty",
+        "tone": "wait"
+      },
+      {
+        "title": "查找几何模型",
+        "detail": "找到 2 个模型",
+        "boundary": "1 个可跨项目查阅。尚未核对实际配合。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      },
+      {
+        "title": "查找几何模型",
+        "detail": "找到 1 个模型",
+        "boundary": "1 个可跨项目查阅。尚未核对实际配合。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "method": [
+      {
+        "title": "加载专业方法",
+        "detail": "已加载装配规划，共 3 步",
+        "boundary": "方法产出见本轮证据，加载本身不代表检查通过。",
+        "label": "已加载",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "web_search": [
+      {
+        "title": "搜索公开网页",
+        "detail": "找到 1 条公开线索",
+        "boundary": "尚未核对原文和技术规格。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "web_read": [
+      {
+        "title": "阅读网页或手册",
+        "detail": "找到 33 个正文字符",
+        "boundary": "公开文本尚未核对，图中尺寸可能没有提取。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "market_search": [
+      {
+        "title": "搜索商品",
+        "detail": "找到 1 条商品候选",
+        "boundary": "标题仅用于初筛，款式、价格和接口待核对。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      },
+      {
+        "title": "搜索商品",
+        "detail": "找到 1 条商品候选",
+        "boundary": "标题仅用于初筛，款式、价格和接口待核对。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "market_read": [
+      {
+        "title": "查看商品款式",
+        "detail": "读到 1 条商品信息、2 个可见选项",
+        "boundary": "未核实所选款式、价格、库存与接口。",
+        "label": "待核对",
+        "kind": "partial",
+        "tone": "wait"
+      }
+    ],
+    "research_cache": [
+      {
+        "title": "查项目检索记录",
+        "detail": "找到 4 条项目记录",
+        "boundary": "其中 0 条需要重查。候选信息未核实。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      },
+      {
+        "title": "查项目检索记录",
+        "detail": "没有可用结果。可换关键词或核对来源。",
+        "boundary": "此操作未提供可采用的工程依据。",
+        "label": "未找到",
+        "kind": "empty",
+        "tone": "wait"
+      }
+    ],
+    "search": [
+      {
+        "title": "搜索已接入的厂商目录",
+        "detail": "找到 1 条厂商候选",
+        "boundary": "仅搜索已接入目录。3 个来源未能完成查询。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "read": [
+      {
+        "title": "提取厂商规格",
+        "detail": "资料含 1 个规格字段，0 个有冲突",
+        "boundary": "采用前核对型号、原文和版本时效。",
+        "label": "已读取",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "document": [
+      {
+        "title": "回看指定资料版本",
+        "detail": "资料含 1 个规格字段，0 个有冲突",
+        "boundary": "采用前核对型号、原文和版本时效。",
+        "label": "已读取",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "remember": [
+      {
+        "title": "保存资料依据",
+        "detail": "已保存 1 处原文位置",
+        "boundary": "关联指定版本，新版资料需重新核对。",
+        "label": "已保存",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "knowledge": [
+      {
+        "title": "查共享知识库",
+        "detail": "找到 1 份技术资料",
+        "boundary": "0 份需更新。采用前核对适用型号和版本。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "compare": [
+      {
+        "title": "对照规格",
+        "detail": "1 条对照中，0 项通过，0 项未通过，1 项待核对",
+        "boundary": "有 0 个不同版本可据当前资料判定。缺失、冲突和单位不一致均保留未知。",
+        "label": "需补证据",
+        "kind": "partial",
+        "tone": "wait"
+      }
+    ],
+    "model_asset": [
+      {
+        "title": "生成项目简模",
+        "detail": "局部外包尺寸 19 × 10 × 3 mm，1 个实体。资料标注的 17 mm 与三个外包尺寸均不符",
+        "boundary": "仅本项目可用。引用原文不能证明简模与实物一致。",
+        "label": "尺寸待核对",
+        "kind": "partial",
+        "tone": "wait"
+      }
+    ],
+    "asset": [
+      {
+        "title": "读取模型尺寸",
+        "detail": "局部外包尺寸 19 × 10 × 3 mm，1 个实体",
+        "boundary": "几何读回仅说明模型尺寸，实物公差及安装关系待核对。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "fetch_step": [
+      {
+        "title": "导入厂商 STEP",
+        "detail": "局部外包尺寸 19 × 10 × 3 mm，1 个实体",
+        "boundary": "几何读回仅说明模型尺寸，实物公差及安装关系待核对。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "select": [
+      {
+        "title": "将模型绑定到草稿",
+        "detail": "已将一个模型版本绑定到工作稿",
+        "boundary": "装配还需重建并检查。未修改已发布版本。",
+        "label": "已绑定",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "trial": [
+      {
+        "title": "独立试算零件",
+        "detail": "单个试件外包尺寸 6 × 6 × 5 mm",
+        "boundary": "未加入总装或发布，安装关系和实物待验。",
+        "label": "已试算",
+        "kind": "observed",
+        "tone": "ok"
+      },
+      {
+        "title": "独立试算零件",
+        "detail": "请核对输入内容、工具适用范围与所需资料。",
+        "boundary": "此操作未提供可采用的工程依据。",
+        "label": "未取得结果",
+        "kind": "invalid",
+        "tone": "fail"
+      }
+    ],
+    "measure": [
+      {
+        "title": "量测零件",
+        "detail": "已发布第 1 版。净距 2 mm，相交体积 0 mm³",
+        "boundary": "依据当前保存的静态几何，未验证动态间隙。",
+        "label": "有结果",
+        "kind": "observed",
+        "tone": "ok"
+      }
+    ],
+    "check": [
+      {
+        "title": "复核设计条件",
+        "detail": "2 项通过，0 项未通过，1 项待核对",
+        "boundary": "请核对未覆盖和待验证项。",
+        "label": "待核对",
+        "kind": "partial",
+        "tone": "wait"
+      }
+    ]
+  }
+}

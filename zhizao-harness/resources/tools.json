@@ -1,0 +1,221 @@
+{
+  "discover": {
+    "purpose": "按关键词发现可用工具和专业方法",
+    "group": "core",
+    "permission": "local",
+    "input": {
+      "query": "text?"
+    },
+    "output": "tools:list"
+  },
+  "method": {
+    "purpose": "加载一个专业方法并给出适用条件和验证标准",
+    "group": "core",
+    "permission": "local",
+    "input": {
+      "id": "id"
+    },
+    "output": "steps:list"
+  },
+  "knowledge": {
+    "purpose": "离线查找已存工程知识、规格和适用条件",
+    "group": "source",
+    "permission": "local",
+    "input": {
+      "query": "text"
+    },
+    "output": "knowledge:list"
+  },
+  "research_cache": {
+    "purpose": "离线查看本项目的搜索、网页和商品候选。query 查线索，version 回看完整记录，留空列最近记录。stale 需重查",
+    "group": "source",
+    "permission": "local",
+    "input": {"query":"text?","version":"hash?"},
+    "output": "status:text"
+  },
+  "web_search": {
+    "purpose": "通用互联网搜索，不限厂商。中英文公开关键词，engine 可选 auto、so 或 bing，结果仅是线索",
+    "group": "source",
+    "permission": "network",
+    "input": {"query":"text","engine":"text?","refresh":"bool?"},
+    "output": "status:text"
+  },
+  "web_read": {
+    "purpose": "读取公开 HTTPS 网页和 PDF 文本，含出处和相关链接。page 从 0 开始。电商另用 market_read，文本不自动成为已核实规格",
+    "group": "source",
+    "permission": "network",
+    "input": {"url":"url","page":"integer?","refresh":"bool?"},
+    "output": "status:text"
+  },
+  "market_search": {
+    "purpose": "单个平台的只读商品查询。国内整单先用 source 操作。省略 platform 时优先使用本轮允许的第一个渠道，无约束时默认 JD 京东。可选 Taobao 淘宝天猫、Amazon 美国站。京东和淘宝默认通过 CUA 在专用浏览器首页输入搜索词，遇登录或验证由本人处理。不把技术参考品牌或料号当作用户需求",
+    "group": "source",
+    "permission": "network",
+    "input": {"query":"text","platform":"text?","refresh":"bool?"},
+    "output": "status:text"
+  },
+  "market_read": {
+    "purpose": "只读京东、淘宝、天猫或美国亚马逊的商品详情链接。返回公开标题和可见款式，不能确认 SKU、接口规格、价格或库存",
+    "group": "source",
+    "permission": "network",
+    "input": {"url":"url","refresh":"bool?"},
+    "output": "status:text"
+  },
+  "search": {
+    "purpose": "查厂家技术参考。以简短英文品类词广搜厂商，inspect=1至10 时逐款查原文、尺寸和 STEP，limit 为展示数上限 20。可指定 publisher。新外购件先通过 source 按品类查大陆平台候选",
+    "group": "source",
+    "permission": "network",
+    "input": {
+      "query": "text",
+      "publisher": "text?",
+        "limit": "integer?",
+        "inspect": "integer?",
+      "refresh": "bool?"
+    },
+    "output": "results:list"
+  },
+  "read": {
+    "purpose": "从已适配厂商技术页提取有原文定位的字段。其他公开资料用 web_read",
+    "group": "source",
+    "permission": "network",
+    "input": {
+      "url": "url",
+      "refresh": "bool?"
+    },
+    "output": "status:text"
+  },
+  "document": {
+    "purpose": "读指定哈希的证据快照",
+    "group": "source",
+    "permission": "local",
+    "input": {
+      "version": "hash"
+    },
+    "output": "version:hash"
+  },
+  "remember": {
+    "purpose": "从原文位置保存有范围的证据。category 如 component、material、process",
+    "group": "source",
+    "permission": "cache",
+    "input": {
+      "version": "hash",
+      "locator": "text",
+      "category": "text?"
+    },
+    "output": "object"
+  },
+  "compare": {
+    "purpose": "对比锁版文档字段。criteria 可填 [{label,unit,op:min|max|eq,value,index:0}]，缺失或歧义为 unknown",
+    "group": "source",
+    "permission": "local",
+    "input": {
+      "versions": "hashes",
+      "criteria": "list?"
+    },
+    "output": "rows:list"
+  },
+  "assets": {
+    "purpose": "按名称检索可复用几何，空查询列出近期资产",
+    "group": "asset",
+    "permission": "local",
+    "input": {
+      "query": "text?"
+    },
+    "output": "assets:list"
+  },
+  "asset": {
+    "purpose": "获取单个几何版本、尺寸、局部坐标与特征，page 从 0 开始，长度 mm",
+    "group": "asset",
+    "permission": "local",
+    "input": {
+      "id": "hash",
+      "page": "integer?"
+    },
+    "output": "id:hash"
+  },
+  "fetch_step": {
+    "purpose": "从厂商链接导入 STEP。写明版本、适用范围和简化。若 reference_only 为真，模型为系列共用，仅可用 measure 试排，不能绑定具体款式。",
+    "group": "asset",
+    "permission": "network",
+    "input": {
+      "url": "url",
+      "name": "text",
+      "version": "text",
+      "applicability": "text",
+      "simplifications": "text",
+      "document": "hash?"
+    },
+    "output": "id:hash"
+  },
+  "model_asset": {
+    "purpose": "用受控 CQ 程序生成仅存于本项目的外购简模，长度 mm。document 为证据哈希，fields 为原文字段 id 数组，假设写进 simplifications。未引用长度时所有几何都按假设处理。若 unmatched_envelope_mm 非空，先核对外形及基准。字段引用无法证明安装适配。",
+    "group": "asset",
+    "permission": "cad",
+    "input": {
+      "name": "text",
+      "code": "program",
+      "document": "hash",
+      "fields": "list",
+      "applicability": "text",
+      "simplifications": "text"
+    },
+    "output": "id:hash"
+  },
+  "select": {
+    "purpose": "将资产绑定到工作稿零件作为工程参考，不能确认商品或供货。part 为稳定英文 ID，id 为几何哈希。用于分工前共享接口",
+    "group": "asset",
+    "permission": "project",
+    "input": {
+      "part": "id",
+      "id": "hash"
+    },
+    "output": "version:hash"
+  },
+  "measure": {
+    "purpose": "量测本版零件 a 或它与 b 的净距。传 candidate 为模型资产哈希可在原装配试放替换 a，默认按相近轴向和外侧平面估计。可同时传 rotation、offset 指定姿态，此时可加 probe=[xmin,ymin,zmin,xmax,ymax,zmax] 检查假设的长方体通道与换件后整机的静态相交。总装坐标 mm，体积 mm³。不修改项目。checked_draft 为真可传 draft=true 查已检查草稿。",
+    "group": "geometry",
+    "permission": "local",
+    "input": {
+      "a": "id",
+      "b": "id?",
+      "candidate": "hash?",
+      "probe": "list?",
+      "rotation": "list?",
+      "offset": "list?",
+      "draft": "bool?",
+      "page": "integer?"
+    },
+    "output": "object"
+  },
+  "check": {
+    "purpose": "按几何读回复核约束。默认已发布版，checked_draft 为真时可传 draft=true 查已检查草稿",
+    "group": "geometry",
+    "permission": "local",
+    "input": {
+      "draft": "bool?"
+    },
+    "output": "checks:list"
+  },
+  "shape_exchange": {
+    "purpose": "外观造型和内部装配联动。action=inspect 列出本版可改零件及提案，传 part 查孔位、截面和配合。export 加 part 导出局部毫米坐标的约束与 STEP 参考，format 为 obj 或 3dm。限 form: 外壳可改。style 加 part、profile=[底X倍率,底Y倍率,顶X倍率,顶Y倍率,扭转角度] 本地试形并复核。外部造型由操作者通过 interface shape 导入。review 加 proposal 编号复算，合格后取 code 用于原工程 build。此工具不发布。",
+    "group": "geometry",
+    "permission": "cad",
+    "input": {
+      "action": "id?",
+      "part": "id?",
+      "format": "text?",
+      "profile": "list?",
+      "proposal": "hash?"
+    },
+    "output": "object"
+  },
+  "trial": {
+    "purpose": "独立试算受控 CQ 程序，输出局部几何与特征，长度 mm，体积 mm³，不发布",
+    "group": "geometry",
+    "permission": "cad",
+    "input": {
+      "code": "program"
+    },
+    "output": "size:list"
+  }
+}

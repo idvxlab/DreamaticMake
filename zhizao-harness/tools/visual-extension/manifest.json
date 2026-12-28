@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "智造 · 只读选型",
+  "version": "0.2.10",
+  "minimum_chrome_version": "116",
+  "description": "从智造本机任务启动，仅在已指定的京东标签页中观察公开区域，查看商品和规格。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkGIX6OPMG+jtW2kvyCaLUEa8RjieJlil+Xl7JcY1nEk83qiX/ETHrQB9z1tTadNdlS6UCSQV2r+oSzxqn0XLiAWxs3VEaDpZpSSKa175vqq8/hvLbGntRHiP8MwaDaOYtD2p1fuo0NY7llQeAA/VUICklF1XY7nBqtIEWYKXCMjhuwsWg6bUpPm/gln557+zUdd7WBEHowA1t+PEotJRKV54YRXfs+U3uDWLdnDl004/+VLt0yS6VaN6RQnHQCRZec2p+cyikJ1mAApkLfBM3rS2y3Jjv4OsFCKau5aGEyZCFYwD/8ELdVT5WpNBpFPMrPUm+d8qLMak8LMl1QGihwIDAQAB",
+  "action": {
+    "default_title": "智造 · 只读选型 | 在任务启动页点击开始"
+  },
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://www.jd.com/*",
+    "https://search.jd.com/*",
+    "https://item.jd.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  }
+}

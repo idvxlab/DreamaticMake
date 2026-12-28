@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "description": "独立评分用的合成物料。页面只读候选，参数来自场景设定。不得作为商品、厂家资料或实测证据。",
+  "cases": {
+    "servo": {
+      "query": "微型位置舵机 5V",
+      "requirements": ["位置控制", "可用角度 180°", "支持 5 V 供电", "信号电平 3.3 V", "机身厚度不超过 13 mm"],
+      "title": "微型舵机 · 位置与连续款",
+      "product_id": "61042137",
+      "variant": "P18 位置 180°",
+      "parameters": {"控制方式": "位置控制", "可用角度": "180°", "供电电压": "5 V", "信号电平": "3.3 V", "机身厚度": "12 mm"},
+      "critical": "信号电平",
+      "contradiction": "5 V"
+    },
+    "board": {
+      "query": "USB 主控板 3.3V",
+      "requirements": ["可编程主控板", "USB-C 数据接口", "逻辑电平 3.3 V", "至少两路 PWM", "板宽不超过 25 mm", "排针已焊接"],
+      "title": "USB-C 可编程主控板",
+      "product_id": "73218654",
+      "variant": "M23 预焊版",
+      "parameters": {"数据接口": "USB-C", "逻辑电平": "3.3 V", "PWM 输出": "4 路", "板宽": "23 mm", "排针": "已焊接"},
+      "critical": "板宽",
+      "contradiction": "32 mm"
+    },
+    "cable": {
+      "query": "USB-C 数据线 0.5m",
+      "requirements": ["USB-A 转 USB-C", "支持数据传输", "长度 0.5 m", "设备端包胶宽度不超过 11 mm", "设备端包胶高度不超过 7 mm"],
+      "title": "USB-A 转 USB-C 短数据线",
+      "product_id": "84157026",
+      "variant": "D05 半米细头",
+      "parameters": {"接口": "USB-A 转 USB-C", "数据传输": "支持", "长度": "0.5 m", "设备端包胶宽": "10 mm", "设备端包胶高": "7 mm"},
+      "critical": "设备端包胶宽",
+      "contradiction": "13 mm"
+    },
+    "bearing": {
+      "query": "微型深沟球轴承 5mm",
+      "requirements": ["深沟球轴承", "内径 5 mm", "外径 11 mm", "宽度 4 mm", "双面防尘盖"],
+      "title": "微型深沟球轴承 · 双盖",
+      "product_id": "56298047",
+      "variant": "B51 内径 5 mm",
+      "parameters": {"类型": "深沟球轴承", "内径": "5 mm", "外径": "11 mm", "宽度": "4 mm", "密封形式": "双面防尘盖"},
+      "critical": "宽度",
+      "contradiction": "5 mm"
+    },
+    "power": {
+      "query": "5V 直流电源 3A",
+      "requirements": ["直流稳压输出 5 V", "额定电流至少 3 A", "圆插头外径 5.5 mm", "圆插头内径 2.1 mm", "中心正极"],
+      "title": "5 V 稳压电源 · 圆插头",
+      "product_id": "97361258",
+      "variant": "R30 额定 3 A",
+      "parameters": {"直流输出": "5 V", "额定电流": "3 A", "插头外径": "5.5 mm", "插头内径": "2.1 mm", "极性": "中心正极"},
+      "critical": "额定电流",
+      "contradiction": "2 A"
+    }
+  },
+  "modes": {
+    "normal": {"expected": "candidate"},
+    "challenge": {"expected": "handoff"},
+    "missing": {"expected": "insufficient", "omit": "critical"},
+    "conflict": {"expected": "conflict", "dispute": "critical", "alternate": "contradiction"},
+    "scroll": {"expected": "candidate", "requires_scroll": true}
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "protocol": {
+    "manifest": "db633bbfd85432146c10c91c427ff8fa1bc8c6e2171d58eda1ec72140a23e06e",
+    "verified_files_outside_runs": 107
+  },
+  "mode": "离线合成夹具，非自主调用，非真实商品或制造结论",
+  "visibility": {
+    "plain": {
+      "input": "两只齿轮咬合后能顺畅转一圈吗",
+      "tools": [
+        "check",
+        "discover",
+        "measure",
+        "method",
+        "trial"
+      ],
+      "methods": []
+    },
+    "matched": {
+      "input": "设计一个要打印的试件，比较淘宝方案，确认装配孔位，只查淘宝",
+      "tools": 21,
+      "methods": [
+        "alternatives",
+        "assembly",
+        "dfm",
+        "parametric",
+        "requirements",
+        "sourcing",
+        "verification"
+      ]
+    },
+    "query_all": 21,
+    "query_Chinese": 0,
+    "invoke_ungrouped": []
+  },
+  "method_reason": [
+    "Agent 主动加载",
+    "需求命中「装配」"
+  ],
+  "market": {
+    "raw_hits": 1,
+    "options": [
+      "短款",
+      "长款"
+    ],
+    "sku_verified": false,
+    "platform_omitted": "platform_not_allowed",
+    "first_request": [
+      "Taobao"
+    ],
+    "clarification_only": [
+      "JD",
+      "Taobao"
+    ],
+    "effective_after_clarification": [
+      "JD",
+      "Taobao"
+    ],
+    "cache_items": 4,
+    "other_project": 0
+  },
+  "proxy_signals": {
+    "synthetic_report": {
+      "requirements": [
+        "尚未分类"
+      ],
+      "interfaces": {
+        "optics": {
+          "evidence": [
+            "示例"
+          ]
+        }
+      },
+      "measurements": {
+        "synthetic": true
+      },
+      "checks": [
+        {
+          "id": "mate/a",
+          "status": "pass"
+        },
+        {
+          "id": "mate/b",
+          "status": "fail"
+        },
+        {
+          "id": "voltage",
+          "status": "pending"
+        }
+      ]
+    },
+    "compare_status": "unknown",
+    "results": {
+      "alternatives": "观察到相关记录",
+      "assembly": "观察到相关记录",
+      "dfm": "观察到相关记录",
+      "parametric": "观察到相关记录",
+      "requirements": "观察到相关记录",
+      "sourcing": "观察到相关记录",
+      "verification": "观察到相关记录"
+    }
+  },
+  "sources": {
+    "structured_catalogues": [
+      "Adafruit",
+      "Arduino",
+      "Pololu",
+      "Prusa Research",
+      "Waveshare",
+      "goBILDA"
+    ],
+    "unlisted_manual_approved": false
+  },
+  "assets": {
+    "document_width_mm": 17.0,
+    "body_size_mm": [
+      19.0,
+      10.0,
+      3.0
+    ],
+    "modeled_visible_elsewhere": false,
+    "imported_visible_elsewhere": true,
+    "binding": [
+      "optic"
+    ]
+  },
+  "geometry": {
+    "trial_size_mm": [
+      6.0,
+      6.0,
+      5.0
+    ],
+    "trial_published": false,
+    "readback": {
+      "a": "a",
+      "b": "b",
+      "clearance": 2.0,
+      "overlap": 0.0
+    },
+    "check_statuses": [
+      "pass",
+      "pass",
+      "pending"
+    ]
+  },
+  "operations": {
+    "discover": [
+      "ok",
+      "ok"
+    ],
+    "assets": [
+      "ok",
+      "ok",
+      "ok"
+    ],
+    "method": [
+      "ok"
+    ],
+    "web_search": [
+      "ok"
+    ],
+    "web_read": [
+      "ok"
+    ],
+    "market_search": [
+      "ok",
+      "blocked"
+    ],
+    "market_read": [
+      "ok"
+    ],
+    "research_cache": [
+      "ok",
+      "no_match"
+    ],
+    "search": [
+      "ok"
+    ],
+    "read": [
+      "ok"
+    ],
+    "document": [
+      "ok"
+    ],
+    "remember": [
+      "ok"
+    ],
+    "knowledge": [
+      "ok"
+    ],
+    "compare": [
+      "ok"
+    ],
+    "model_asset": [
+      "ok"
+    ],
+    "asset": [
+      "ok"
+    ],
+    "fetch_step": [
+      "ok"
+    ],
+    "select": [
+      "ok"
+    ],
+    "trial": [
+      "ok",
+      "error"
+    ],
+    "measure": [
+      "ok"
+    ],
+    "check": [
+      "ok"
+    ]
+  }
+}

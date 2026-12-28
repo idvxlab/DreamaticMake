@@ -1,0 +1,41 @@
+{
+  "project": ".runs/jd-packaged-axis-x72andy4",
+  "delivery": "deliveries/r006-linear_axis-e3a267",
+  "source_receipt": "evaluations/jd-standard-part.json",
+  "evidence_replay": "Saved direct product-page observation supplied as prior survey evidence; network disabled.",
+  "part": "lock_nut",
+  "tool": "project.run -> source_bom -> report.render -> shopping",
+  "initial_qty": 2,
+  "already_owned": 0,
+  "estimate": {
+    "url": "https://item.jd.com/product/8r8l-A5C3u36Tgq83WjyTA.html",
+    "platform": "JD",
+    "variant": "M4",
+    "observed_at": "2026-12-02T16:28:52.205Z",
+    "source_title": "【TONGDIN985】东明 304不锈钢 尼龙锁紧螺母 DIN985 M4 （50支/袋)【行情 报价 价格 评测】-京东",
+    "source_text": "50支/袋",
+    "selected_sku_verified": false,
+    "units_per_pack": 50,
+    "piece_unit": "支",
+    "pack_unit": "袋",
+    "shortage": 2,
+    "bom_unit": "件",
+    "packs_needed": 1,
+    "surplus_units": 48,
+    "note": "若所选规格为 50 支/袋，尚缺 2 件，需 1 袋，余 48 件。"
+  },
+  "price": null,
+  "stock": null,
+  "network_calls": 0,
+  "verified": "verified",
+  "original_delivery_unmodified": true,
+  "browser": {
+    "viewport": [
+      420,
+      800
+    ],
+    "note_visible": true,
+    "link_matches_source": true,
+    "http_requests": 0
+  }
+}

@@ -1,5 +1,9 @@
 # Dreamatic Design Engine v2
 
+## 智造 Harness
+
+[智造 Harness 工作台](zhizao-harness/README.md) 是独立运行的 Windows 工程原型。从一句话开始生成参数化零件和装配，读回 STEP，按具体款式比选外购件，并把设计变更关联到试制和装配检查。进入 `zhizao-harness/` 查看[运行环境](zhizao-harness/README.md#在本机运行)、[架构与任务书](zhizao-harness/HARNESS_TASK.md)和[验收范围](zhizao-harness/evaluations/history.md)。下方 DreamaticMaker v3 保留自己的启动入口和运行环境。
+
 ## DreamaticMaker v3 application
 
 The application under `apps/` and `packages/` keeps six product agents and runs their conversations through

@@ -1,0 +1,3 @@
+# Windows UI Automation for the dedicated, read-only procurement window.
+comtypes==1.5.1 ; sys_platform == "win32"
+Pillow>=10.0

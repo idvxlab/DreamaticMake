@@ -1,0 +1,101 @@
+[
+  {
+    "id": "motor_kit",
+    "name": "28BYJ-48 5 V 电机＋ULN2003 驱动板",
+    "spec": "5 V 五线四相电机及配套驱动板各一，选驱动板＋5V电机。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "套",
+    "url": "https://ic-item.jd.com/10099946356822.html",
+    "jd_sku": "10099946356822",
+    "evidence": "详情已核对型号和销售选项"
+  },
+  {
+    "id": "uno",
+    "name": "Arduino UNO R3 原装板",
+    "spec": "ATmega328P，USB-B 方口，5 V 数字接口；选择官方原装开发板。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "块",
+    "url": "https://ic-item.jd.com/100069149757.html",
+    "jd_sku": "100069149757",
+    "evidence": "详情已核对型号和销售选项"
+  },
+  {
+    "id": "usb_b",
+    "name": "绿联 10328 USB 方口数据线",
+    "spec": "USB-A 公转 USB 2.0 Type-B 公，3 m，电脑端须有 USB-A 接口。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "条",
+    "url": "https://item.jd.com/product/2JaO4BWDB2uJZWBemL07IA.html",
+    "jd_sku": "2217890",
+    "evidence": "京东商品名称及货号已核对，桌面页曾受访问限制"
+  },
+  {
+    "id": "adapter",
+    "name": "山泽 CH5V2A 电源",
+    "spec": "固定输出 DC 5 V、2 A，5.5×2.5 mm。断开负载时在转接头端子实测极性。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "个",
+    "url": "https://item.jd.com/product/8HPsty1STSkoQ7cuDSPToA.html",
+    "jd_sku": "100215323340",
+    "evidence": "京东商品名称及货号已核对，桌面页曾受访问限制"
+  },
+  {
+    "id": "dc_socket",
+    "name": "TaoTimeClub DC5525 母头转螺钉端子",
+    "spec": "选择 5.5×2.5 mm 母头，与电源插头配合。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "个",
+    "url": "https://ic-item.jd.com/34006714700.html",
+    "jd_sku": "34006714700",
+    "evidence": "详情已核对型号和销售选项"
+  },
+  {
+    "id": "jumpers",
+    "name": "2.54 mm 杜邦线三款组合",
+    "spec": "选 20 cm、公对母＋母对母＋公对公，共120根。实际用4根公对母信号线和3根裁剪的供电/共地线。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "套",
+    "url": "https://ic-item.jd.com/10096925776105.html",
+    "jd_sku": "10096925776105",
+    "evidence": "详情已核对型号和销售选项"
+  },
+  {
+    "id": "screws",
+    "name": "固万基 M3×10 四组合螺钉",
+    "spec": "选 M3×10，每组含十字盘头螺钉、平垫、弹垫、六角螺母。装电机两个耳孔。",
+    "qty": 2,
+    "pack": 100,
+    "unit": "套",
+    "url": "https://item.jd.com/100362552362.html",
+    "jd_sku": "100362552362",
+    "evidence": "京东商品名称及货号已核对，桌面页曾受访问限制"
+  },
+  {
+    "id": "ties",
+    "name": "HAILE 2.5×100 mm 尼龙扎带",
+    "spec": "用两根分别固定驱动板和出线，一包100根。",
+    "qty": 2,
+    "pack": 100,
+    "unit": "根",
+    "url": "https://item.jd.com/2273198.html",
+    "jd_sku": "2273198",
+    "evidence": "京东商品名称及货号已核对，桌面页曾受访问限制"
+  },
+  {
+    "id": "filament",
+    "name": "得印 1.75 mm PETG 白色线材",
+    "spec": "打印底座、曲柄、滑块和绝缘托盘。家中已有足量兼容 PETG 可跳过。1 kg 是销售包装。",
+    "qty": 1,
+    "pack": 1,
+    "unit": "卷",
+    "url": "https://item.jd.com/100294232397.html",
+    "jd_sku": "100294232397",
+    "evidence": "京东商品名称及货号已核对，桌面页曾受访问限制"
+  }
+]

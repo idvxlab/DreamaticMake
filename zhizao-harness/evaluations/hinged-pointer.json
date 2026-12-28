@@ -1,0 +1,18 @@
+{
+  "kind": "recipe",
+  "note": "桌面上手推动的摆臂指针，查看它绕竖直轴从 -15° 到 90° 时和底板、销的关系。",
+  "recipe": {
+    "name":"桌面摆臂指针",
+    "parts":[
+      {"id":"base","name":"底板","shape":"box","mode":"print","size":[42,24,4],"offset":[0,0,0],"holes":[{"axis":"z","at":[10,12],"diameter":5.2}],"spec":"底面贴桌，转轴孔 Ø5.2 mm。"},
+      {"id":"arm","name":"摆臂","shape":"box","mode":"print","size":[40,12,3],"offset":[4,6,4],"holes":[{"axis":"z","at":[6,6],"diameter":5.5}],"spec":"下表面在底板上滑动，销孔 Ø5.5 mm。"},
+      {"id":"pin","name":"直销","shape":"cylinder","mode":"buy","size":[5,5,12],"offset":[7.5,9.5,0],"approach":[0,0,14],"spec":"Ø5×12 mm 光滑直销。试验中底板保持水平，手扶定位，结束后从上方取销。"}
+    ],
+    "joint":{"type":"revolute","fixed":"base","moving":"arm","origin":[10,12,0],"axis":[0,0,1],"min_deg":-15,"max_deg":90},
+    "steps":[
+      {"title":"放好底板","instruction":"打印底板和摆臂并清除孔口毛刺。将底板水平放在台面。","parts":["base"]},
+      {"title":"摆臂就位","instruction":"把摆臂平放在底板上，对齐两个孔。","parts":["arm"]},
+      {"title":"插销并试摆","instruction":"将直销从上方穿过两孔至台面。轻扶底板，手动在指定角度内转动摆臂；记录卡滞与游隙。试验终了取出直销。","parts":["pin"]}
+    ]
+  }
+}

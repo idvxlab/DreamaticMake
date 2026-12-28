@@ -1,0 +1,43 @@
+{
+  "source_project": ".runs/system-acceptance/slide",
+  "harness_version": "0.7.0",
+  "revision": 2,
+  "project_verification": "verified",
+  "zip": ".runs/system-acceptance/slide/exports/slide-r002-4f7a3bf17d2b.zip",
+  "bytes": 469482,
+  "zip_sha256": "e2721d58c726e2a1268ff0912f588ba4325cc8cc130308c96fc0a09efd1e01cb",
+  "source_manifest_sha256": "df588f39c85914baadfa3e2590181db16b38321591b0b8070ffcb7c84b318d25",
+  "reused": true,
+  "entry_count": 16,
+  "release_files_compared": 14,
+  "gif": "assembly-preview.gif",
+  "members": [
+    "assembly-preview.gif",
+    "assembly.html",
+    "assembly.step",
+    "base.step",
+    "base.stl",
+    "cad-result.json",
+    "guide.md",
+    "index.html",
+    "manifest.json",
+    "materials.json",
+    "materials.md",
+    "procurement.json",
+    "research.json",
+    "slider.step",
+    "slider.stl",
+    "采购清单.csv"
+  ],
+  "private_state_excluded": true,
+  "offline_chrome": {
+    "browser": "158.0.8127.89",
+    "network_offline": true,
+    "http_requests": 0,
+    "linked_files": 13,
+    "assembly_steps": 7,
+    "travel_canvas_changed": true,
+    "gif_decoded": true,
+    "page_errors": []
+  }
+}

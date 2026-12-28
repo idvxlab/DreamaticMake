@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<title>智造选型实验 · 本地离线商店</title>
+<style>
+body{font:18px/1.5 "Microsoft YaHei",sans-serif;padding:0;margin:0;color:#222}
+main{margin:45px 70px}button,input{font:inherit;padding:9px 17px;background:white;border:1px solid #aaa;cursor:pointer}
+input{width:340px}button[aria-pressed=true]{color:#b33108;border:3px solid #cb4310;background:#fff5ef;padding:7px 15px}
+article{display:inline-block;width:260px;margin-right:46px;cursor:pointer;vertical-align:top}
+section{margin-left:54%;margin-bottom:55px}h2{font-size:20px}nav{padding-left:28px}table{border-collapse:collapse;margin:16px 28px}
+td,th{border:1px solid #999;padding:16px 22px}
+</style>
+<main><h2>离线实验 · 轴承选型</h2><input aria-label="搜索"><button onclick="findParts()">搜索</button></main>
+<script>
+const main=document.querySelector('main'),base=location.pathname;
+const titles=['微型直线轴承 R6 R8 圆形直线导轨用 滚珠滑动轴承','滚珠直线轴承 R10 R12 大型直线导轨配套滑块'];
+function findParts(){
+  const q=document.querySelector('input').value;
+  if(!q)return;
+  history.pushState(null,'',base+'?q='+encodeURIComponent(q));
+  main.innerHTML='<h2>正在加载</h2>';
+  setTimeout(()=>{main.innerHTML='<div style="padding-top:115px">'+titles.map((s,i)=>'<article onclick="openPart('+i+')"><div>'+s+'</div><p>¥</p></article>').join('')+'</div>'},750);
+}
+function openPart(i){
+  if(i!==0){main.textContent='没有适合的项目';return}
+  history.pushState(null,'',base+'?product=1&skuId=6');
+  main.innerHTML='<section><h2>'+titles[i]+'</h2><button aria-pressed="true" onclick="switchPart(6)">R6 内径 6 mm</button> <button aria-pressed="false" onclick="switchPart(8)">R8 内径 8 mm</button><p id="state">款式 R6</p></section><nav><button onclick="specs()">商品详情</button> <button>商品评价</button></nav>';
+}
+function switchPart(size){
+  const state=document.getElementById('state');
+  state.textContent='款式参数更新中';
+  setTimeout(()=>{
+    for(const b of document.querySelectorAll('section button')) b.setAttribute('aria-pressed',b.textContent.startsWith('R'+size));
+    state.textContent='款式 R'+size;
+    history.replaceState(null,'',base+'?product=1&skuId='+size);
+  },1300);
+}
+function specs(){
+  const q=new URLSearchParams(location.search);q.set('specs','yes');history.replaceState(null,'',base+'?'+q);
+  document.querySelector('section').remove();
+  document.querySelector('main').style.margin="24px";
+  main.insertAdjacentHTML('beforeend','<table><tr><th>型号</th><th>R6</th><th>R8</th></tr><tr><td>内径</td><td>6 mm</td><td>8 mm</td></tr><tr><td>外径</td><td>12 mm</td><td>15 mm</td></tr><tr><td>长度</td><td>19 mm</td><td>24 mm</td></tr></table>');
+}
+</script>

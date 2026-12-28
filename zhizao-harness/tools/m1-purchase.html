@@ -1,0 +1,2725 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采购清单 · 智造工作台</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#1c3439;--muted:#536d72;--line:#d9e3e4;--soft:#f3f7f7;--teal:#087567}
+*{box-sizing:border-box}
+body,h1,h2,p,ol,ul{margin:0}
+body{font:14px/1.65 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;color:var(--ink);background:#eff4f4;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+button,a{font:inherit;color:var(--teal);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button{background:white;padding:7px 12px;border:1px solid #cadaDB;border-radius:8px;font-size:13px;min-height:36px}
+button:hover:not(:disabled){border-color:#6da69e;background:#f2fbf8}
+button:disabled{cursor:wait;opacity:.6}
+button:active:not(:disabled){transform:translateY(1px)}
+:focus-visible{outline:3px solid #4cb8aa88;outline-offset:3px}
+a:hover{text-decoration:underline}
+svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,.brand,.head,.title,.name,.keyword,.channel,.candidate,.section-title{display:flex;align-items:center;gap:10px}
+header{padding:0 22px;height:64px;justify-content:space-between;background:white;border-bottom:1px solid var(--line)}
+.brand{font-size:17px;letter-spacing:.3px;font-weight:600;white-space:nowrap}
+.mark{color:var(--teal);width:33px;height:33px;stroke:none}
+#back{font-size:13px;white-space:nowrap}
+main{width:min(1120px,calc(100% - 48px));margin:32px auto 44px}
+.head{justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
+.title{align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+h1{font-size:26px;letter-spacing:.5px;line-height:1.4}
+#title{font-size:16px;font-weight:500}
+#version,.number{font:13px/1.6 Consolas,monospace;letter-spacing:.3px;color:var(--muted)}
+#version{background:#dceae8;border-radius:5px;padding:3px 8px}
+#notice{display:flex;align-items:flex-start;gap:8px;margin:12px 0 16px;font-size:13px;color:var(--muted)}
+#notice svg{margin-top:3px;color:var(--teal)}
+#desktopHint{margin:0 0 14px;padding:10px 14px;background:#e0f4ed;color:#155e52;border-radius:9px;font-size:14px}
+#desktopBrowser,.desktop-resume select{max-width:100%;border:1px solid #78a9a0;border-radius:7px;padding:6px 10px;background:white;color:#164a44;font:inherit}
+#desktopBrowserHint{margin:6px 0 0}
+#desktopBatch{padding:17px 22px;margin:0 0 16px;background:#fff;border:1px solid #94c8be;border-radius:12px}
+#desktopBatch h2{font-size:17px}
+#desktopBatch p,#desktopBatch label{font-size:14px;color:#405b60;margin:5px 0}
+#desktopBatchActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+#desktopAuto,.desktop-resume input{accent-color:var(--teal);vertical-align:middle;margin:0 6px 2px 0}
+.desktop-resume{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;flex-basis:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.desktop-resume legend{padding:0 5px;color:#155e52;font-weight:600;font-size:14px}
+.desktop-resume small{flex-basis:100%;color:var(--muted)}
+#desktopBatch #desktopCurrent{font-weight:600;color:#085f54}
+#desktopJump{text-decoration:underline;text-underline-offset:3px;font-size:13px}
+#visualBatch .extension-mode{display:block;color:#486268;font-size:13px;font-weight:600;margin-bottom:3px}
+#visualBatch details.extension-guide{background:transparent;padding:0;margin:5px 0}
+#visualBatch details.extension-guide summary{font-size:13px;color:var(--teal);cursor:pointer}
+#batch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 18px;background:#fff;border:1px solid #c8dedb;border-radius:12px;padding:17px 23px;margin-bottom:18px}
+#batchTitle{font-size:16px}
+#instruction,#resumeHint,#studyHint{font-size:13px;color:var(--muted)}
+#instruction{grid-column:1;padding:0;margin:0;background:none}
+#instruction summary{font-size:12px;color:var(--muted)}
+#resumeHint{color:#83510f}
+#batchActions{grid-area:1/2/4/3;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:390px}
+#studyStats,#studyHint{grid-column:1/-1}
+#visualBatch{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+#visualBatch>div{flex:1 1 480px}
+#visualBatch p{font-size:13px;color:var(--muted);margin-top:3px}
+#visualBatch button{font-weight:600;background:#edf8f6;border-color:#aed6cf}
+#visualContinuousOption{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:14px;font-weight:600;cursor:pointer}
+#visualContinuousOption[hidden]{display:none}
+#visualContinuous{width:17px;height:17px;flex-shrink:0;margin:3px 0 0;accent-color:var(--teal)}
+#visualContinuousHint{display:block;color:var(--muted);font-size:13px;font-weight:400}
+#visualRecent{flex-basis:100%;padding:10px 14px;border-left:3px solid var(--teal);background:#f0f8f5;overflow-wrap:anywhere}
+#visualRecent strong{font-size:14px}
+#visualBatch[data-running="yes"] :is(#visualScope,#visualOrder,#visualContinuousOption){display:none}
+#legacySearch{display:contents}
+#otherSearch{font-size:13px;min-height:34px;justify-self:start;padding:3px 0;border:0;text-decoration:underline;text-underline-offset:3px}
+#visualStats{display:flex;flex-wrap:wrap;gap:4px 20px;grid-column:1/-1;font-size:13px;color:var(--muted)}
+#visualStats strong{font-size:15px;font-weight:600;color:#08695d;font-variant-numeric:tabular-nums}
+#batch[data-mode=visual]{grid-template-columns:minmax(0,1fr)}
+#batch[data-mode=visual] #visualBatch{grid-row:3;margin:4px 0 0;padding:12px 0 8px}
+#batch[data-mode=visual] #startVisualBatch{border-color:var(--teal);background:var(--teal);color:#fff;min-height:42px}
+#batch[data-mode=visual] #startVisualBatch:hover:not(:disabled){background:#075d53}
+#batch[data-mode=visual] #legacySearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 18px;
+  padding:14px;background:var(--soft);border-radius:9px}
+#batch[data-mode=visual] #live{grid-row:4}
+#visualTraceSlot{grid-column:1/-1;min-width:0}
+#batch[data-mode=visual] #visualTraceSlot{grid-row:5}
+#batch[data-mode=visual] #legacySearch #studyStats{margin-top:4px}
+#legacyTitle{font-size:13px;font-weight:600}
+#visualOnlineScope{padding:0;margin:6px 0;background:none}
+#visualOnlineQueries{margin:6px 0 0;padding:0;list-style:none;font-size:13px;overflow-wrap:anywhere}
+#visualOnlineQueries li+li{margin-top:4px}
+#purchaseCheck{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+#purchaseCheck>div{flex:1 1 480px;min-width:0}
+#checkScope{color:var(--muted);font-size:13px;margin-top:3px}
+#downloadCheck{min-height:42px;font-weight:600}
+#studyStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+#studyStats span{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+#studyStats strong{font-size:15px;color:var(--teal);font-variant-numeric:tabular-nums}
+.compare{margin-top:8px}
+.grid.item.reviewed{grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:start}
+.reviewed>.compare{align-self:center;margin:0}
+.reviewed .name h2{font-size:17px}
+.study{grid-column:1/-1;min-width:0;font-size:13px}
+.study .requirements,.study .conclusion,.study .choiceTitle{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.study .requirements{color:#435e62;margin-bottom:10px}
+.study .requirements span{display:inline-block;background:#f0f5f5;border-radius:4px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.study .requirements span.referenceOnly{color:var(--muted);border:1px dashed #bacdcd;background:white}
+.study .conclusion{padding:10px 13px;border-radius:8px;background:#f2f7f6}
+.study h3{font-size:14px;margin:0;font-weight:600;flex:1 1 66%}
+.study .badge{font-size:12px;font-weight:600;border-radius:4px;padding:2px 6px;color:#425e63;background:#e8eff0}
+.study [data-tone=pass]{color:#086354;background:#def3eb}
+.study [data-tone=fail]{color:#993e2b;background:#ffebe6}
+.study [data-tone=unknown]{color:#83510f;background:#fff1d6}
+.study .next{margin:7px 0;color:var(--muted)}
+.study .keygap{margin-top:7px;color:#83510f}
+.study .compareGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px;margin-top:11px}
+.study .option{min-width:0;border:1px solid var(--line);border-radius:9px;padding:13px 15px;display:flex;flex-direction:column;gap:6px}
+.study .choiceTitle strong{font-size:14px}
+.study h4{margin:0;font-size:14px;line-height:1.6}
+.study .option h4{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.study .variant{color:var(--muted)}
+.study .check{display:flex;align-items:baseline;gap:8px;border-top:1px solid #e8eeee;padding-top:5px}
+.study .check .badge{flex:none;margin-left:auto}
+.study .option .product{margin-top:auto;align-self:start;min-height:32px;padding:3px 9px}
+.study .proof{padding:7px 10px;background:white;border-radius:6px;margin-top:6px}
+.study .proof small{display:block;color:var(--muted);font-size:12px}
+.study .record{margin:10px 0 0}
+.study .record p{margin:5px 0}
+.study .record section{border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
+.study ul{padding-left:18px}
+.study .record details{padding:9px 0 0;margin:6px 0 0;background:none}
+.reviewed .searchRecord{margin:0;font-size:13px;background:none;padding:0 3px}
+.reviewed .searchRecord .keyword{margin:9px 0}
+.reviewed .searchRecord summary{color:var(--muted)}
+.reviewed .searchRecord .channels{display:flex;gap:7px 20px;flex-wrap:wrap}
+.reviewed .searchRecord .channel{margin:0}
+#batchActions button{padding:9px 14px}
+#batchActions .primary{background:var(--teal);color:white;border-color:var(--teal);font-weight:600}
+#batchActions .primary:hover:not(:disabled){background:#075d53}
+#live{grid-column:1/-1;margin-top:7px;display:flex;align-items:center;gap:10px;padding:9px 12px;color:var(--teal);background:#edf8f6;border-radius:7px}
+#live[data-state=error]{background:#fff0e8;color:#8e3a1a}
+#live[data-state=running]::before{content:"";width:11px;height:11px;border:2px solid #badcd6;border-top-color:currentColor;border-radius:50%;flex-shrink:0;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#live[data-state=running]::before{animation:none}}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 6px #20394006;overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.86fr) minmax(228px,.72fr);gap:22px;align-items:center;padding:19px 24px}
+.labels{background:#f7fafa;color:var(--muted);font-size:13px;font-weight:600;padding-block:12px;border-bottom:1px solid var(--line)}
+#items{padding:0;list-style:none}
+.item+.item{border-top:1px solid #e2eaea}
+.identity{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px}
+.number{color:#698184;padding-top:2px}
+.name{flex-wrap:wrap;gap:4px 9px;line-height:1.5}
+.name h2{font-size:15px;font-weight:600}
+.quantity{display:inline-block;color:#08695d;background:#e3f4ef;border-radius:5px;padding:2px 7px;font-size:12px;font-weight:600}
+.detail,#notes,.message{font-size:13px;color:var(--muted)}
+.detail{margin-top:6px}
+.identity .criteria{font-size:13px;color:var(--ink);margin-top:6px}
+.identity details{margin-top:5px;padding:0;background:none}
+.reference{margin-top:6px;color:#805115;font-size:13px}
+.keyword{justify-content:space-between;background:var(--soft);border-radius:8px;padding:6px 6px 6px 12px;gap:8px;font-size:13px}
+.query{user-select:all;white-space:pre-wrap}
+.copy{flex:none;padding:6px;min-height:32px;border-color:transparent;background:none}
+.copy svg{width:17px;height:17px}
+.channel{flex-wrap:wrap;gap:6px 10px}
+.channel+.channel{margin-top:8px}
+.market{min-height:30px;padding:2px 0;color:var(--muted);background:transparent;border-color:transparent;font-size:12px;gap:4px}
+.market svg{width:13px;height:13px}
+.status{font-size:13px;color:var(--muted)}
+.status.attention{color:#915107}
+details{grid-column:1/-1;background:#f6f9f9;padding:9px 14px;border-radius:8px;margin-top:-7px}
+summary{cursor:pointer;color:var(--teal);font-size:13px;font-weight:500}
+.candidate{font-size:13px;padding-top:10px;gap:12px}
+.candidate+.candidate{border-top:1px solid var(--line);margin-top:9px}
+.candidate button{margin-left:auto;flex:none;min-height:32px;padding:5px 9px}
+.candidate small{display:block;color:#83510f;font-size:12px}
+.message{grid-column:1/-1;margin-top:-10px;padding:8px 12px;border-radius:7px;color:#08695d;background:#e7f6f1}
+.message.error{color:#923817;background:#fff0e8}
+.visual-review{grid-column:1/-1;min-width:0;font-size:13px;color:var(--muted)}
+.visual-actions,.visual-link,.visual-byline{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.visual-actions .compare,.visual-actions details{margin:0}
+.visual-actions>.compare{background:#edf8f6;border-color:#aed6cf;font-weight:600}
+.visual-actions>details{padding:6px 0;background:none;min-width:0}
+.visual-actions>details[open]{flex-basis:100%;padding:10px 12px;background:#f6f9f9}
+.visual-actions>p{flex-basis:100%;color:#165e53}
+.visual-actions .scope{font-size:12px}
+.visual-review [role=status]:empty{display:none}
+.visual-trace{margin:0;padding:4px 0;background:none;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.visual-trace[open]{background:var(--soft);padding:9px 12px}
+.visual-trace p{margin:4px 0;color:var(--muted);font-size:12px}
+.visual-trace ol{list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto;overscroll-behavior:contain;color:var(--ink);font-variant-numeric:tabular-nums}
+.visual-trace li{padding:5px 0;border-top:1px solid var(--line)}
+.visual-evidence{margin-top:10px;border:1px solid var(--line);border-radius:9px;padding:12px 14px;color:var(--ink)}
+.visual-evidence .check{margin-top:7px}
+.visual-evidence .visual-byline{margin:4px 0}
+.visual-technical{margin:7px 0}
+.visual-technical .proof{padding:10px 12px}
+.visual-technical .check{flex-wrap:wrap}
+.visual-evidence details{margin-top:8px}
+.visual-evidence details p{margin-top:5px}
+.visual-evidence .visual-link{margin-top:8px;color:var(--muted)}
+.visual-link span{user-select:all}
+.visual-link button{padding:4px 8px;min-height:30px}
+.visual-evidence small{display:block;color:var(--muted);font-size:12px}
+.visual-history{margin-top:10px;border-left:3px solid #b89358;background:#fbf8f1;padding:9px 12px;overflow-wrap:anywhere}
+.visual-history p{margin:4px 0}
+.visual-history details{margin-top:6px}
+.visual-history summary{cursor:pointer;color:#715221;font-weight:600}
+.visual-history ul{margin:6px 0;padding-left:20px}
+.visual-excerpt{margin-top:10px;padding:12px 14px;border-left:3px solid #7995aa;background:#f3f7fb;color:#314e60;overflow-wrap:anywhere}
+.visual-excerpt .visual-byline{justify-content:space-between}
+.visual-excerpt small{color:#506979;font-size:12px}
+.visual-excerpt p{margin:4px 0}
+.visual-excerpt ul{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;padding:0;list-style:none;color:var(--ink)}
+.visual-excerpt li{min-width:0;background:white;padding:4px 8px;border-radius:4px}
+.visual-excerpt .visual-link{font-size:12px;margin-top:6px}
+.visual-trial{min-width:0;font-size:13px;color:var(--muted)}
+.visual-trial summary{cursor:pointer;font-weight:600;color:#176659}
+.visual-trial p,.visual-trial ul{margin:8px 0;overflow-wrap:anywhere}
+.visual-trial button{margin:4px 0;padding:6px 12px;min-height:34px}
+.visual-trial [role=status]{color:#165e53}
+.desktop-actions,.desktop-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:9px 0 3px}
+.desktop-actions .desktop-select{margin:0;background:var(--teal);border-color:var(--teal);font-weight:600;color:white}
+.desktop-actions .desktop-select:hover:not(:disabled){background:#075f55}
+.desktop-panel{grid-column:1/-1;min-width:0;padding:13px 16px;background:#f1f8f6;border-left:3px solid var(--teal);border-radius:6px;font-size:13px}
+.desktop-panel[data-warn=true]{background:#fff8ed;border-color:#b87c26}
+.desktop-panel p{margin:4px 0}
+.desktop-panel .desktop-variant{font-size:16px;font-weight:600;line-height:1.45;margin:6px 0;color:#124b41}
+.desktop-panel details{padding:7px 0 0;margin:0;background:none}
+.desktop-panel summary{cursor:pointer;color:#176659}
+.desktop-panel ol{padding-left:24px}
+.desktop-panel .secondary{color:var(--muted)}
+.desktop-panel input{font:inherit;min-width:min(240px,100%);padding:7px 9px;border:1px solid #c8d9d7;border-radius:6px;flex:1}
+.desktop-panel .report{color:#96441c}
+.desktop-panel .visual-link{margin:6px 0}
+.option-reference{margin:10px 0;padding:10px 12px;border:1px solid #dacfb5;border-radius:8px;background:#fffcf4;color:#57431f}
+.option-reference p{overflow-wrap:anywhere}
+#notes{padding:17px 4px 0}
+.section-title{font-size:14px;color:var(--ink);font-weight:600;gap:6px}
+#notes ul{padding:6px 0 0 21px}
+#notes li+li{margin-top:4px}
+#feedback{padding:24px;color:var(--muted)}
+#retry,#latest{margin:0 24px 24px}
+@media(max-width:900px){
+  main{width:calc(100% - 32px);margin-top:22px}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(213px,.58fr);gap:12px 24px;padding:18px}
+  .labels{display:none}
+  .channels{grid-column:2;grid-row:1/3;align-self:center}
+  .keyword{margin-left:27px}
+  details,.message{margin-top:0}
+}
+@media(max-width:650px){
+  header{height:56px;padding:0 14px}
+  .brand{font-size:15px;gap:6px}
+  .mark{width:28px;height:28px}
+  main{width:calc(100% - 24px);margin:20px auto 32px}
+  .head,.title{display:block}
+  h1{font-size:22px}
+  #title{display:block;margin:3px 0 6px;font-size:15px}
+  #version{font-size:12px}
+  #notice{margin:13px 0 15px}
+  #batch{grid-template-columns:1fr;padding:15px}
+  #batchActions{grid-area:auto;justify-content:flex-start;margin-top:6px}
+  #batchActions button{flex:auto}
+  #batch[data-mode=visual] #legacySearch{grid-template-columns:minmax(0,1fr)}
+  #batch[data-mode=visual] #visualBatch button{width:100%;min-height:44px}
+  #downloadCheck{width:100%;min-height:44px}
+  #studyStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compare{grid-column:1/-1;width:100%}
+  .grid.item.reviewed{gap:10px 6px}
+  .reviewed>.compare{grid-column:2;width:auto;padding:5px 8px}
+  .reviewed .name h2{font-size:15px}
+  .study .option{padding:10px}
+  .visual-evidence{padding:10px}
+  .visual-actions>.compare{width:auto}
+  .visual-evidence .check{flex-wrap:wrap;gap:4px}
+  .visual-evidence .check .badge{margin-left:0}
+  .visual-link{gap:3px 6px}
+  .study .compareGrid{gap:8px}
+  .study .requirements{gap:4px 6px}
+  .study .conclusion{padding:9px}
+  .study .conclusion h3{flex-basis:100%}
+  .panel{background:none;border:0;box-shadow:none;overflow:visible}
+  .grid.item,#feedback{background:white;border:1px solid var(--line);border-radius:12px;padding:15px}
+  .grid.item{grid-template-columns:minmax(0,1fr);gap:12px}
+  .item+.item{margin-top:12px}
+  .identity{display:block}
+  .number{display:none}
+  .keyword{margin:0}
+  .channels{grid-column:1;grid-row:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:10px}
+  .channel{gap:3px;justify-content:center;align-content:start}
+  .channel+.channel{margin:0}
+  .market{min-height:34px;padding:4px 6px;justify-content:center}
+  .status{display:block;text-align:center;width:100%}
+  .candidate{display:grid;gap:6px}
+  .candidate button{margin:0;justify-self:start}
+  #retry,#latest{margin:12px 14px 0 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 10.5V26L18 34 3 26V10.5Z" fill="currentColor"/><path d="M9 13 18 8 27 13 18 18ZM9 18 18 23 27 18M9 23 18 28 27 23" stroke="white" stroke-width="1.8"/></svg>智造工作台</div>
+  <a id="back" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h14"/></svg>返回工作台</a>
+</header>
+<main>
+  <div class="head">
+    <div class="title"><h1>采购清单</h1><span id="title"></span></div>
+    <span id="version" hidden></span>
+  </div>
+  <p id="notice" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.2"/></svg><span>只读检索，不会下单。遇到登录或验证时，请本人在原商城窗口处理。</span></p>
+  <div id="desktopHint" hidden>
+    <label for="desktopBrowser">单件和新整单的选型窗口</label>
+    <select id="desktopBrowser" aria-describedby="desktopBrowserHint">
+      <option value="edge" selected>使用我已打开的 Edge</option>
+      <option value="chrome">使用我已打开的 Chrome</option>
+      <option value="dedicated">新开采购专用窗口</option>
+    </select>
+    <p id="desktopBrowserHint"></p>
+  </div>
+  <section id="desktopBatch" hidden aria-labelledby="desktopTitle">
+    <h2 id="desktopTitle">AI 整单选型 · 本机窗口</h2>
+    <p id="desktopSummary"></p>
+    <div id="desktopBatchActions"></div>
+    <label id="desktopAutoLabel"><input type="checkbox" id="desktopAuto" checked>新整单选完后复核设计，检查通过后发布新版。使用已打开的浏览器时，可在同一商城补查新版待选物料，最多复核两轮。取消勾选则仅比选。</label>
+    <p id="desktopCurrent" role="status" hidden></p>
+    <a id="desktopJump" hidden>查看当前物料、暂停或取消</a>
+    <p id="desktopDesign" role="status" hidden></p>
+  </section>
+  <section id="batch" hidden aria-labelledby="batchTitle">
+    <h2 id="batchTitle"></h2>
+    <div id="visualStats" hidden aria-label="京东逐项选型进度"></div>
+    <button type="button" id="otherSearch" hidden aria-expanded="false" aria-controls="legacySearch">其他检索方式与换站</button>
+    <div id="legacySearch">
+    <p id="legacyTitle" hidden>传统检索与选型 · 进度单独统计</p>
+    <p id="resumeHint" hidden></p>
+    <details id="instruction"><summary>查看整单重查范围</summary><span id="request"></span></details>
+    <div id="batchActions">
+      <button type="button" id="resumePurchase" class="primary" aria-describedby="resumeHint" hidden>继续未完成检索</button>
+      <button type="button" id="studyAll" aria-describedby="studyHint" hidden>整单选型</button>
+      <button type="button" id="onlineTaobao" aria-describedby="studyHint" hidden>淘宝整单选型</button>
+      <button type="button" id="onlineJD" aria-describedby="studyHint" hidden>京东整单选型</button>
+      <button type="button" id="switchMarket" aria-describedby="switchHint" hidden></button>
+      <button type="button" id="searchAll" aria-describedby="instruction">整单重新检索</button>
+      <button type="button" id="pausePurchase" hidden>暂停采购</button>
+    </div>
+    <p id="switchHint" hidden>换站后保留整单规格，原平台记录单独存档。系统会在新平台重新核实商品。</p>
+    <div id="studyStats" aria-label="按物料统计的选型进度" hidden></div>
+    <p id="studyHint" hidden></p>
+    </div>
+    <div id="visualBatch" hidden>
+      <div>
+        <span class="extension-mode">其他方式 · 京东逐项选型需要浏览器扩展</span>
+        <strong id="visualCount"></strong>
+        <p id="visualActing" hidden></p>
+        <p id="visualOnlineHint" hidden>仅在京东联网检索下列物料。将新建采购工作单，保留原版设计和离线清单，不会下单。</p>
+        <details id="visualOnlineScope" hidden>
+          <summary>核对本次联网物料和检索词</summary>
+          <ol id="visualOnlineQueries"></ol>
+        </details>
+        <details class="extension-guide"><summary>扩展的使用说明与续查顺序</summary>
+        <p id="visualScope">逐项选型支持由模型看页面截图决定下一步，扩展执行点击和滚动。收到操作记录后，可展开查看每步的决策来源。整单选型和继续未完成检索按预设流程运行。请在专用窗口核对清单，点「智造 · 只读选型」扩展。系统在原采购专用标签页按顺序只读查看商品，默认每轮最长 20 分钟。遇到登录或验证，请本人处理。仅保存候选款式和商家原文，工程接口尚未核实。</p>
+        <p id="visualOrder">使用 0.2.9 或新版扩展，保存商品页摘录后，系统可在同一行继续查找其他商品。摘录和候选分开展示，这行只计一次。0.2.10 起支持同屏比较标明测速电压的舵机空载速度。停止、刷新或关闭采购页会中断本轮。续查时先查新物料和超过 24 小时的过期记录，再为规格不符的物料找其他款式，最后重试近期没有结果的行。已指定的款式不会自动替换。其他历史选款可在本轮查完后按需更新。</p>
+        </details>
+        <label id="visualContinuousOption" hidden>
+          <input type="checkbox" id="visualContinuous" autocomplete="off" aria-describedby="visualContinuousHint">
+          <span><span id="visualContinuousLabel"></span>
+            <span id="visualContinuousHint">仅本批有效，每项最多 20 分钟。15 分钟后，候选转入历史，商品页摘录停止展示。购买前需要重查。自动跳过持续空白的详情页需使用 0.2.6 或新版扩展。核对单款详情需 0.2.7 或新版。跨屏读取单款和区分多款重复标题需 0.2.8 或新版。</span>
+          </span>
+        </label>
+      </div>
+      <button type="button" id="startVisualBatch" aria-describedby="visualCount visualOnlineHint visualScope visualOrder">京东逐项选型</button>
+      <button type="button" id="stopVisualBatch" hidden>停止逐项选型</button>
+      <section id="visualRecent" hidden aria-live="polite"></section>
+    </div>
+    <div id="purchaseCheck" hidden>
+      <div>
+        <strong id="checkSummary"></strong>
+        <p id="checkScope"></p>
+      </div>
+      <button type="button" id="downloadCheck" aria-describedby="checkSummary checkScope">下载采购核对单</button>
+    </div>
+    <p id="live" role="status" hidden></p>
+    <div id="visualTraceSlot" hidden></div>
+  </section>
+  <section class="panel" aria-label="采购明细">
+    <p id="feedback" role="status">正在读取本项目的采购清单…</p>
+    <a id="latest" hidden>查看本版本最新清单 →</a>
+    <button type="button" id="retry" hidden>重新加载</button>
+    <div class="grid labels" id="labels" hidden aria-hidden="true">
+      <span id="count">物料与数量</span><span>搜索词</span><span>检索结果与备用入口</span>
+    </div>
+    <ol id="items"></ol>
+  </section>
+  <section id="notes" hidden><h2 class="section-title">采购说明</h2><ul></ul></section>
+</main>
+<script nonce="__M1_TOKEN__">
+'use strict';
+const $ = id => document.getElementById(id);
+const token = '__M1_TOKEN__';
+const params = new URLSearchParams(location.search);
+const project = params.get('project');
+let requested = params.get('r');
+const platforms = {JD:'京东',Taobao:'淘宝'};
+const statuses = {not_searched:'尚未检索',site_challenge:'上次遇到验证',sign_in_requested:'上次需登录',
+  page_interrupted:'上次页面异常或受限',
+  site_page_error:'平台提示页面异常，请先检查原窗口',
+  account_abnormal:'账号异常，本轮已停止，请本人在商城核实',
+  restricted:'平台限制访问，本轮已停止，不会自动重试',
+  site_throttled:'平台限制访问频率，请等待站点恢复',
+  listing_timeout:'上次等待商品列表超时，可继续检索',
+  no_extractable_listing:'未提取到可核实的候选商品',
+  cua_unavailable:'暂时无法识别页面',cua_stopped:'未能确认页面目标，已停止',
+  cua_target_changed:'页面目标变化，待续查',
+  project_profile_in_use:'专用窗口被占用，请关闭旧采购窗口后重查',
+  unavailable:'暂未读到结果',no_match:'未找到匹配项',candidates:'有候选，待核实',deferred:'上次跳过，待续查'};
+const el = (tag, value, css) => {
+  const node = document.createElement(tag);
+  if (value != null) node.textContent = value;
+  if (css) node.className = css;
+  return node;
+};
+function icon(d) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  svg.setAttribute('viewBox','0 0 20 20');
+  svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',d);
+  svg.append(path);
+  return svg;
+}
+// A running older service can serve this newer HTML. Preserve local viewing,
+// cancellation and feedback, but don't dispatch searches without its guards.
+let legacyDesktop=false;
+const legacyNotice='工作台服务仍为旧版，未启用新版选型保护。请从新版工作台打开本单，当前页面仅查看进度或停止任务。';
+async function api(action, options={}, signal) {
+  if(legacyDesktop && (action==='ask' || action.startsWith('purchase_')) &&
+      !['purchase_pause','purchase_cancel'].includes(action) &&
+      !(action==='purchase_desktop_control' && ['cancel','pause','account_abnormal'].includes(options.command)))
+    throw new Error(legacyNotice);
+  const res = await fetch('/api',{method:'POST',redirect:'error',signal:signal??(['ask','purchase_resume','purchase_study','purchase_switch'].includes(action)?undefined:AbortSignal.timeout(20000)),
+    headers:{'content-type':'application/json','x-m1-token':token},
+    body:JSON.stringify({project,action,...options})});
+  const data = await res.json();
+  if (res.status===403) throw new Error('本机会话已失效，请刷新此页。');
+  if (!res.ok || data.status==='error') throw new Error(data.message || '请求失败，请返回工作台核对项目。');
+  if(action==='status' && data.purchase){
+    legacyDesktop=data.desktop_protocol!==2 && !!(data.desktop || data.desktop_rows || data.desktop_batches ||
+      data.desktop_online_rows || data.desktop_history);
+    if(legacyDesktop){
+      delete data.desktop_rows;
+      delete data.desktop_batches;
+      delete data.desktop_online_rows;
+    }
+  }
+  return data;
+}
+function errorMessage(e) {
+  return e instanceof TypeError || ['SyntaxError','TimeoutError'].includes(e.name)
+    ? '未收到本机工作台的响应，请检查服务是否仍在运行。' : e.message;
+}
+let opening=false, searching=false, pausing=false, shownId, expiryTimer, purchaseRunId;
+const updates=typeof BroadcastChannel==='function' ? new BroadcastChannel('m1-purchase') : null;
+function studyStats(task) {
+  const study=task?.study, stats=$('studyStats');
+  stats.hidden=$('studyHint').hidden=!study;
+  if (!study) return;
+  $('studyHint').textContent=Number.isInteger(study.unresolved) && study.unresolved>0
+    ? '自动复核 · '+study.unresolved+' 项存在差异或缺少依据。'
+    : '按物料统计。搜索、查阅详情与工程接口核实分别记录。';
+  stats.replaceChildren();
+  for (const [title,count] of [['已搜索',task.completed],['已初筛',study.screened],['已查详情',study.read],['工程接口已核实',study.verified]]) {
+    const metric=el('span',title);
+    metric.append(el('strong',(Number.isInteger(count)?count:'—')+' / '+task.total));
+    stats.append(metric);
+  }
+}
+// A requirement is a design input. Only the engine can decide that it was met.
+const dimensionPattern=/尺寸|长度|长宽|宽度|高度|厚度|直径|孔径|内径|外径|间距|孔距|间隙|行程|轴径|开孔|包络|[ΦφØ∅]|\d\s*(?:mm|cm|毫米|厘米)/i;
+function priority(check) {
+  return (dimensionPattern.test(check.label)?0:4)+(check.hard===true?0:1);
+}
+function orderedChecks(rows) {
+  return (rows || []).filter(v=>v?.label).slice().sort((a,b)=>priority(a)-priority(b));
+}
+function badge(text,tone) {
+  const label=el('span',text,'badge');
+  label.dataset.tone=tone || '';
+  return label;
+}
+function line(parent,label,value) {
+  if (value) parent.append(el('p',label+' · '+value));
+}
+function localTime(value) {
+  const date=new Date(value);
+  return value && Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN',{hour12:false}) : '';
+}
+function checkStatus(value) {
+  return value==='pass'?'符合':value==='fail'?'不符':'缺依据';
+}
+function studyRecord(item,checks) {
+  const study=item.study, report=study.review || {}, body=el('details',null,'record');
+  body.append(el('summary','复核记录与原始证据'));
+  const context=[Object.hasOwn(platforms,study.platform) && platforms[study.platform],
+    Number.isInteger(study.revision) && 'r'+String(study.revision).padStart(3,'0'),
+    study.part && '零件 '+study.part,localTime(study.observed_at)].filter(Boolean);
+  if (context.length) body.append(el('p',context.join(' · '),'detail'));
+  line(body,'实际检索词',study.search_query);
+  line(body,'设计要求',item.detail);
+  line(body,'设计参考',item.reference);
+  if (study.stage==='historical') line(body,'历史复核结论',report.summary);
+  line(body,'整机尺寸（仅供布局参考）',report.envelope?.join('、'));
+  for (const req of checks) line(body,req.hard?'必须满足':'参考约束',[req.label,req.source].filter(Boolean).join(' · '));
+  if (study.opened_from_image) body.append(el('p','已点击商品主图，核对详情页的商品编号后保存链接。'));
+  if (report.actions?.length) {
+    body.append(el('strong','系统已执行'));
+    const steps=el('ul');
+    for (const action of report.actions) steps.append(el('li',action));
+    body.append(steps);
+  }
+  line(body,'复核缺口',report.gaps?.join('、'));
+  line(body,'详情记录',study.message);
+  line(body,'初步比较',study.recommendation);
+  line(body,'需复查的设计',study.impact?.join('、'));
+  for (const [i,c] of (study.choices || []).entries()) {
+    const info=el('section'), d=c.detail;
+    info.append(el('h4','候选 '+(i+1)+' · '+(c.title || '商品标题未记录')));
+    if (study.stage==='historical') line(info,'历史复核结论',c.review?.summary);
+    line(info,'初筛依据',c.reason);
+    if (study.stage==='read' && !study.screen_stale && !study.offer_stale && !d?.stale &&
+        c.review?.technical?.status!=='conflict' && c.review?.reservation_check!=='source_conflict' &&
+        visualText(c.review?.sheet_check?.summary,400))
+      line(info,'原片与裁切',c.review.sheet_check.summary);
+    if (Array.isArray(c.review?.design_reviews)) {
+      for (const v of c.review.design_reviews.slice(0,3))
+        if (visualText(v?.summary,400)) line(info,v.status==='resize'?'比较换款与改版':'按本版复核',v.summary);
+    }
+    for (const check of orderedChecks(c.review?.checks)) {
+      line(info,checkStatus(check.status),[check.label,check.evidence,check.source].filter(Boolean).join(' · '));
+    }
+    line(info,'复核缺口',c.review?.gaps?.join('、'));
+    if (d) {
+      line(info,'读取时间',localTime(d.observed_at));
+      line(info,'详情判断',d.reason);
+      line(info,'选中款式',d.selected);
+      if (!study.offer_stale && !c.detail?.offer_stale && c.review?.package) line(info,'包装依据',c.review.package.source);
+      const sku=d.sku_review;
+      if (sku) {
+        line(info,'款式确认',({confirmed:'页面已确认',single:'单款商品',unavailable:'未找到可选款式',
+          unconfirmed:'未确认选中',failed:'页面未能完成加载',loading:'仍在加载'})[sku.status] || '暂未确认');
+        for (const [index,group] of (sku.groups || []).entries()) {
+          const action=({clicked:'系统点选后已回读',kept:'沿用并核对页面原选项'})[sku.actions?.[index]];
+          line(info,group.name || '规格',(group.selected || '未确认')+(action?' · '+action:''));
+        }
+        for (const seen of sku.observations || []) line(info,'页面观察',seen.reason);
+      }
+      line(info,'可见款式',d.options?.join('、'));
+      if (d.section && d.section.variant===d.selected && d.section.rows===d.parameters?.length) {
+        const source=el('details');
+        source.append(el('summary','查看商家「'+d.section.heading+'」分段原文（'+d.section.rows+' 行）'));
+        source.append(el('p','该分段对应页面选中的款式。商家标注仍需用对应型号的厂家资料或实测复核。'));
+        const rows=el('ol');
+        for (const text of d.parameters) rows.append(el('li',text));
+        source.append(rows);
+        info.append(source);
+      }
+      if (d.selection?.requested) line(info,'尝试查看',[d.selection.requested,d.selection.reason].filter(Boolean).join(' · '));
+      line(info,'仍需核对',d.unknown?.join('、'));
+      line(info,'设计影响',d.impact?.join('、'));
+      if (d.images?.length) info.append(el('p','图号对应本次读取的详情图片，清单未保存原图。'));
+      if (!d.fields?.length) info.append(el('p','没有可追溯的参数记录。'));
+      for (const field of d.fields || []) {
+        const proof=el('div',null,'proof');
+        proof.append(el('strong',[field.name,field.value,field.unit].filter(v=>v!=null && v!=='').join(' ')));
+        proof.append(el('small',(field.variant?'款式 · '+field.variant:'适用款式待核对')+'　'+(field.source || '出处待核对')));
+        if (field.quote) proof.append(el('p','「'+field.quote+'」'));
+        info.append(proof);
+      }
+    }
+    body.append(info);
+  }
+  if (study.rejected?.length) {
+    const fold=el('details'), list=el('ul');
+    fold.append(el('summary','查看 '+study.rejected.length+' 个未入选商品及原因'));
+    for (const c of study.rejected) list.append(el('li',[c.title,c.reason].filter(Boolean).join(' · ')));
+    fold.append(list);
+    body.append(fold);
+  }
+  return body;
+}
+function materialReview(item,openButton) {
+  const study=item.study, report=study.review || {}, review=el('section',null,'study');
+  const requirements=orderedChecks(report.requirements);
+  const historical=study.stage==='historical';
+  const keyRequirements=historical?[]:requirements.slice(0,5);
+  if (keyRequirements.length) {
+    const limits=el('div',null,'requirements');
+    limits.append(el('strong','设计约束'));
+    for (const r of keyRequirements) {
+      limits.append(el('span',(r.hard?'':'参考 · ')+r.label,r.hard?'':'referenceOnly'));
+    }
+    if (requirements.length>keyRequirements.length)
+      limits.append(el('small','另有 '+(requirements.length-keyRequirements.length)+' 项，详见复核记录'));
+    review.append(limits);
+    if (item.detail) {
+      const advice=el('details');
+      advice.append(el('summary','设计说明（按实际款式复核）'),el('p',item.detail,'detail'));
+      review.append(advice);
+    }
+  } else if (item.detail) {
+    line(review,'设计说明（按实际款式复核）',item.detail);
+  }
+  if (!historical && report.envelope?.length) {
+    const limits=report.envelope.slice(0,3).join('、');
+    review.append(el('p','整机尺寸（仅供布局参考） · '+limits+(report.envelope.length>3?' 等':''),'detail'));
+  }
+  const state=historical?'historical':report.status==='mismatch'?'mismatch':
+    study.verified===true?'verified':report.status==='blocked'?'blocked':study.stage==='no_match'?'no_match':'pending';
+  const [label,tone]={historical:['历史选型','unknown'],verified:['接口已核实','pass'],mismatch:['不符合要求','fail'],
+    blocked:['缺少依据','unknown'],no_match:['未找到合适商品','unknown'],pending:['待核实','unknown']}[state];
+  const conclusion=el('div',null,'conclusion');
+  conclusion.append(badge(label,tone));
+  const summary=historical?'本次没有新的选型结论，以下为历史记录。':
+    report.summary || study.message || study.recommendation || (study.verified===true?'已核对本次工程接口。':'尚无足够依据确认适用性。');
+  conclusion.append(el('h3',summary));
+  review.append(conclusion);
+  if(!historical && study.offer_stale)
+    review.append(el('p','保留本次工程比选。购买前须重新核对所选款式、包装、价格和库存。','keygap'));
+  const choices=study.choices || [];
+  const gap=report.gaps?.[0] || choices.find(c=>c.review?.gaps?.length)?.review.gaps[0] ||
+    choices.find(c=>c.detail?.unknown?.length)?.detail.unknown[0];
+  const allUnbound=state==='blocked' && choices.length>0 && choices.every(c=>c.detail && !c.detail.selected);
+  if (allUnbound)
+    review.append(el('p','商品页没有确认具体款式，以下参数只能用于初步比较。','keygap'));
+  else if (!historical && state!=='verified' && gap && !summary.includes(gap))
+    review.append(el('p',(state==='mismatch'?'关键差异':'主要缺口')+' · '+gap,'keygap'));
+  if (!historical && report.next && report.next!==summary && report.next!==gap)
+    review.append(el('p','下一步 · '+report.next,'next'));
+  const grid=el('div',null,'compareGrid');
+  for (const [i,choice] of choices.entries()) {
+    const block=el('article',null,'option'), d=choice.detail, result=choice.review || {};
+    const title=el('div',null,'choiceTitle');
+    const verdict=historical?['历史记录','']:result.status==='mismatch'?['不符','fail']:
+      result.status==='verified' && study.verified===true?['符合要求','pass']:
+      result.status==='blocked'?['证据不足','unknown']:result.status==='pending'?['待核实','unknown']:
+      d?.verdict==='reject'?['初步排除','fail']:d?['待核实','unknown']:['仅初筛',''];
+    title.append(el('strong','候选 '+(i+1)));
+    if (!(allUnbound && result.status==='blocked')) title.append(badge(...verdict));
+    block.append(title,el('h4',choice.title || '商品标题未记录'));
+    if (d && !allUnbound) block.append(el('span',d.selected?'页面所选款式 · '+d.selected:'当前款式未确认','variant'));
+    const pack=result.package;
+    if (!historical && !study.offer_stale && !d?.offer_stale && !d?.stale && pack && pack.evidence_version===d?.version && pack.variant===d.selected &&
+        ['verified','blocked'].includes(result.status)) {
+      const unit=pack.piece_unit, bundle=pack.pack_unit;
+      block.append(el('p',(result.status==='verified'?'':'仅按此款估算 · ')+
+        '每'+bundle+' '+pack.units_per_pack+' '+unit+'，需 '+pack.pack_count+' '+bundle+'，余 '+pack.surplus_units+' '+unit));
+    }
+    const checks=historical?[]:orderedChecks(result.checks);
+    if (checks.length && !allUnbound) {
+      const known=checks.filter(c=>['pass','fail'].includes(c.status)).length;
+      block.append(el('small','系统复核 · '+known+' / '+checks.length+' 项约束有明确结论','variant'));
+    }
+    if (!historical && result.summary && result.summary!==summary) block.append(el('p',result.summary));
+    else if (!checks.length && !result.summary && !historical && d?.reason) block.append(el('p',d.reason));
+    if (!historical && !study.offer_stale && !d?.stale && !d?.offer_stale &&
+        result.status==='blocked' && result.catalog_hint) block.append(el('p',result.catalog_hint));
+    for (const check of checks.filter(c=>c.status!=='unknown').slice(0,3)) {
+      const summary=el('div',null,'check');
+      summary.append(el('span','要求 · '+check.label),badge(checkStatus(check.status),['pass','fail'].includes(check.status)?check.status:'unknown'));
+      block.append(summary);
+    }
+    // Resolve only receipt-backed destinations. Neither the review nor its text can create a navigation.
+    for (const channel of item.channels) {
+      if (!choice.url || !Object.hasOwn(platforms,channel.platform)) continue;
+      const index=channel.candidates?.findIndex(c=>c.url===choice.url);
+      if (index>=0) { block.append(openButton(channel.platform,index)); break; }
+    }
+    grid.append(block);
+  }
+  if (choices.length) review.append(grid);
+  review.append(studyRecord(item,requirements));
+  return review;
+}
+// Visual candidates are independent of the order's screened and verified counts.
+// Only use public text, and never turn supplier fields into markup or navigation.
+function visualText(value,limit=240) {
+  return typeof value==='string' && value.length<=limit && !!value.trim() &&
+    !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value);
+}
+function visualLines(values,limit,size) {
+  return Array.isArray(values) && values.length<=limit && values.every(v=>visualText(v,size));
+}
+// A trace is a bounded snapshot from this search. Never reconstruct it
+// from a live prompt, raw extension events, product data or past runs.
+let visualTrace;
+function clearVisualTrace() {
+  visualTrace?.box?.remove();
+  visualTrace=undefined;
+  $('visualTraceSlot').hidden=true;
+}
+function beginVisualTrace(id,rows,index=null) {
+  clearVisualTrace();
+  visualTrace={id,rows:new Set(rows),index};
+}
+function mountVisualTrace() {
+  const t=visualTrace,slot=$('visualTraceSlot');
+  if (!t?.box || t.id!==shownId) return;
+  const actions=t.index===null?null:$('items').children[t.index]?.querySelector('.visual-actions');
+  const parent=actions || slot;
+  slot.hidden=parent!==slot;
+  if (t.box.parentElement!==parent) parent.append(t.box);
+}
+function readVisualTrace(p) {
+  const t=visualTrace, lines=p?.visual_trace;
+  if (!t || t.id!==shownId || p?.busy===false) return;
+  if (p.project!==undefined && p.project!==project || p.revision!==undefined && p.revision!==Number(requested) ||
+      p.purchase?.id!==undefined && p.purchase.id!==t.id || ['changed','error'].includes(p.status))
+    return clearVisualTrace();
+  if (!visualLines(lines,16,160) || !lines.length || !lines.every(text=>{
+    const row=/^第 ([1-9]\d*) 行 · (?:第 [1-9]\d* 步 · (?:模型看图 |决策来源未确认 · )|扩展 · |资料核对 · |开始本行检索|已保存(?:参数摘录|候选原文)).+$/u.exec(text);
+    return row && t.rows.has(Number(row[1])-1) &&
+      !/[<>{}\[\]@]|:\/\/|www\.|javascript:|data:|cookie|authorization|password|token|密码|账号[:：]/i.test(text.normalize('NFKC'));
+  })) return;
+  const key=lines.join('\n');
+  if (key===t.key) return;
+  if (!t.box) {
+    t.box=el('details',null,'visual-trace');
+    t.title=el('summary');
+    t.list=el('ol');
+    t.list.setAttribute('aria-label','近期操作，最新在前');
+    t.box.append(t.title,el('p','最新收到的记录在前。请按每步标注区分模型判断与扩展处理。商品能否使用请看物料复核。'),t.list);
+  }
+  t.key=key;
+  t.title.textContent='近期操作记录 · '+lines.length+' 条';
+  t.list.replaceChildren(...lines.slice().reverse().map(text=>el('li',text)));
+  mountVisualTrace();
+}
+function excerptMarker(v) {
+  return v?.single==='grid' || v?.excerpt===true || v?.item_number!==undefined;
+}
+function candidateText(value) {
+  return value?.status==='candidate' && !excerptMarker(value) &&
+    [value.product,value.variant,value.heading].every(s=>visualText(s,180)) &&
+    visualLines(value.quotes,32,180) && value.quotes.length>0;
+}
+// A store's item number and default option do not identify an engineering model.
+function excerptText(v) {
+  return v?.single==='grid' && v.review===undefined && visualText(v.variant,130) && ['商品详情','规格参数'].includes(v.heading) &&
+    typeof v.item_number==='string' && /^[0-9]{1,20}$/.test(v.item_number) &&
+    visualText(v.product,180) && v.product.endsWith(v.variant) && /[^\s:：|·/][\s:：|·/]+$/.test(v.product.slice(0,-v.variant.length)) &&
+    visualLines(v.quotes,30,180) && v.quotes.length>0 &&
+    v.quotes.every(s=>/^\p{Script=Han}+：\d+(?:\.\d+)? *[a-zA-Z转分·/]+$/u.test(s)) &&
+    new Set(v.quotes.map(s=>s.split('：')[0])).size===v.quotes.length &&
+    [v.product,...v.quotes].every(s=>!/购物车|加购|购买|下单|结算|优惠|价格|售价|折扣|库存|付款|支付|登录|扫码|手机号|联系人|银行卡|javascript:|data:|www\.|:\/\/|[¥￥$@<>]/i.test(s.normalize('NFKC').replace(/\s/g,'')));
+}
+function excerptUntil(v) {
+  if (v?.status!=='excerpt' || !excerptText(v) || typeof v.version!=='string' || !/^[a-f0-9]{64}$/.test(v.version) ||
+      v.link!=='https://item.jd.com/'+v.item_number+'.html' ||
+      ![v.observed_at,v.expires_at].every(t=>typeof t==='string' &&
+        /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(t))) return 0;
+  const from=Date.parse(v.observed_at), until=Date.parse(v.expires_at), now=Date.now();
+  return from<=now && now<until && until<=from+900000 ? until : 0;
+}
+function visualExcerpt(v,until,trial=false) {
+  const block=el('section',null,'visual-excerpt'), title=el('div',null,'visual-byline'), list=el('ul');
+  block.dataset.expires=String(until);
+  if (!trial) block.dataset.version=v.version;
+  title.append(el('strong','京东商品页摘录 · 未核实'),el('small',trial?'仅本页试查，未保存':
+    localTime(v.observed_at)+' 读取 · '+localTime(v.expires_at)+' 到期'));
+  for (const line of v.quotes) list.append(el('li',line));
+  block.append(title,el('p',v.product),el('small',v.heading+' · 京东商品编号 '+v.item_number),list,
+    el('p','“'+v.variant+'”是页面选项，具体型号尚未确认。摘录不计入候选，不用于判断适配，也不能补充其他商品的参数。'));
+  if (v.quotes.some(s=>/额定电流|rated\s*current/i.test(s)))
+    block.append(el('p','额定电流不能代替峰值电流，启动和堵转电流仍需单独核实。'));
+  if (!trial) block.append(copyAddress(v.link,'复制商品页链接',until));
+  return block;
+}
+function visualUntil(value) {
+  if (!candidateText(value) || value.retained!==true ||
+      value.version!=null && (typeof value.version!=='string' || !/^[a-f0-9]{64}$/.test(value.version)) ||
+      typeof value.link!=='string' || !/^https:\/\/item\.jd\.com\/(?:[0-9]{1,20}|product\/[A-Za-z0-9_-]{22})\.html$/.test(value.link)) return 0;
+  if (![value.observed_at,value.expires_at].every(t=>typeof t==='string' &&
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(t))) return 0;
+  const from=Date.parse(value.observed_at), until=Date.parse(value.expires_at), now=Date.now();
+  const r=value.review;
+  if (!(from<=now && now<until) || !['blocked','mismatch'].includes(r?.status) || !visualText(r.summary,650) ||
+      !visualLines(r.gaps,96,400) || !visualLines(r.notes??[],48,400) ||
+      !Array.isArray(r.checks) || r.checks.length>96 ||
+      !r.checks.every(c=>visualText(c?.label) && typeof c.hard==='boolean' &&
+        ['fail','unknown'].includes(c.status) && visualLines(c.quotes??[],32,180) &&
+        (c.quotes??[]).every(q=>value.quotes.includes(q)))) return 0;
+  return until;
+}
+function historyUntil(item) {
+  const h=item?.visual_history;
+  if (item?.visual_review || h?.status!=='history' || excerptMarker(h) || typeof h.version!=='string' || !/^[a-f0-9]{64}$/.test(h.version) ||
+      typeof h.retry_allowed!=='boolean' || !visualLines(h.conflicts,8,240) ||
+      !visualLines(h.quotes,32,180) || !h.quotes.length || h.link!==undefined || h.price!==undefined ||
+      ![h.product,h.variant,h.heading,...h.quotes].every(s=>visualText(s,180) &&
+        !/价格|原价|单价|报价|售价|到手价|折扣|库存|购物车|付款|登录|扫码|javascript:|data:|www\.|:\/\/|[¥￥$@<>]|\b(?:order|price|checkout)\b/i.test(s.normalize('NFKC').replaceAll(' ',''))) ||
+      ![h.observed_at,h.expires_at].every(s=>typeof s==='string' &&
+        /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s))) return 0;
+  const from=Date.parse(h.observed_at), until=Date.parse(h.expires_at), now=Date.now();
+  return from+900000<=now && now<until && until<=from+86400000 &&
+    (item.visual_refresh_due===undefined || Date.parse(item.visual_refresh_due)===from) ? until : 0;
+}
+function visualHistory(item,until) {
+  const h=item.visual_history;
+  const block=el('section',null,'visual-history'), details=el('details');
+  block.dataset.expires=String(until);
+  details.dataset.history=h.version;
+  block.append(el('strong','京东历史选款 · 已过期'),
+    el('p','上次查看于 '+localTime(h.observed_at)+'。仅供回顾，不计入当前候选，也不能作为设计或购买依据。'));
+  if (h.conflicts.length) block.append(el('p',h.retry_allowed?
+    '上次选款存在规格冲突，可继续查找其他款式。':'上次选款存在规格冲突。已指定款式，不自动替换。'));
+  const list=el('ul');
+  for (const quote of h.quotes) list.append(el('li',quote));
+  details.append(el('summary','查看上次选款和商家原文 · '+h.quotes.length+' 条参数'),
+    el('p',h.product),el('p','当时选中的款式 · '+h.variant),el('p','参数分段 · '+h.heading),list);
+  block.append(details);
+  return block;
+}
+// These are copy-only public documents. Check both the publisher and the
+// canonical path so a returned label cannot disguise an unrelated address.
+const technicalSites={
+  Panasonic:/^industrial\.panasonic\.com\/ww\/products\/pt\/aluminum-cap-lead\/models\/E[CE][A-Z]{1,4}[0-9][A-Z][A-Z]{0,3}[0-9][0-9R][0-9][A-Z0-9]{0,3}$/,
+    DFRobot:/^www\.dfrobot\.com(?:\/product-|\.cn\/goods-)[1-9]\d{0,6}\.html$/i,
+  Adafruit:/^(?:www\.adafruit\.com\/product\/\d{1,7}|cdn-shop\.adafruit\.com\/(?:datasheets|product-files)\/[\w./+-]+\.pdf)$/i,
+  Pololu:/^www\.pololu\.com\/(?:product\/\d{1,7}(?:\/specs|\/resources)?|file\/[a-z0-9]+\/[\w.+-]+\.pdf)$/i,
+  goBILDA:/^www\.gobilda\.com\/(?:[a-z0-9]+(?:-[a-z0-9]+){2,}\/|content\/spec_sheets\/[\w.-]+\.pdf)$/i,
+  Waveshare:/^www\.waveshare\.com\/[a-z0-9._-]+\.htm$/i,
+  'Prusa Research':/^help\.prusa3d\.com\/article\/[a-z0-9_-]+_\d+$/i,
+  Arduino:/^raw\.githubusercontent\.com\/arduino\/docs-content\/(?:main|[a-f0-9]{40})\/content\/hardware\/[\w-]+\/boards\/[\w-]+\/tech-specs\.yml$/i
+};
+function technicalDocument(doc) {
+  const url=doc?.url;
+  return visualText(doc?.publisher,60) && Object.hasOwn(technicalSites,doc.publisher) &&
+    visualText(url,380) && /^https:\/\/[a-z0-9.-]+\/[\w./+-]+$/.test(url) &&
+    !/(?:\.\.|\/\/|\/\.\/)/.test(url.slice(8)) && technicalSites[doc.publisher].test(url.slice(8)) &&
+    visualText(doc.model,120) && visualText(doc.summary,400) && ['matched','lead','conflict'].includes(doc.status) &&
+    Array.isArray(doc.checks) && doc.checks.length<=24 && doc.checks.every(c=>
+      visualText(c?.label,400) && ['pass','fail','unknown'].includes(c.status) &&
+      [c.evidence,c.source].every(s=>s==='' || visualText(s,600)));
+}
+function copyAddress(url,label,until) {
+  const link=el('div',null,'visual-link'), address=el('span',url), copy=el('button',label);
+  copy.type='button';
+  copy.onclick=async event=>{
+    if (!event.isTrusted || !link.isConnected || Date.now()>=until) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      copy.textContent='链接已复制';
+    } catch {
+      const selection=window.getSelection(), range=document.createRange();
+      range.selectNodeContents(address);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent='已选中，请手动复制';
+    }
+  };
+  link.append(address,copy);
+  return link;
+}
+function technicalEvidence(data,until) {
+  const labels={matched:'型号对应',lead:'货号待确认',conflict:'资料有冲突',
+    restricted:'检索范围受限',unavailable:'暂时无法核查',unresolved:'资料不足'};
+  if (typeof data?.status!=='string' || !Object.hasOwn(labels,data.status) || !visualText(data.summary,400) ||
+      !Array.isArray(data.documents) || data.documents.length>3 || !data.documents.every(technicalDocument) ||
+      ['matched','lead'].includes(data.status) && !data.documents.some(doc=>doc.status===data.status)) return null;
+  const section=el('section',null,'visual-technical'), heading=el('div',null,'visual-byline');
+  heading.append(badge('厂家资料 · '+labels[data.status],data.status==='conflict'?'fail':''),
+    el('span',data.summary));
+  section.append(heading);
+  if (!data.documents.length) return section;
+  const details=el('details');
+  details.append(el('summary','查看厂家资料与规格对照 · '+data.documents.length+' 份'));
+  for (const doc of data.documents) {
+    const proof=el('section',null,'proof'), title=el('div',null,'choiceTitle');
+    title.append(el('strong',doc.publisher+' · '+doc.model),badge(labels[doc.status],doc.status==='conflict'?'fail':''));
+    proof.append(title);
+    if (data.documents.length!==1 || !data.summary.endsWith(doc.summary)) proof.append(el('p',doc.summary));
+    for (const c of orderedChecks(doc.checks).sort((a,b)=>Number(b.status==='fail')-Number(a.status==='fail'))) {
+      const check=el('div',null,'check');
+      check.append(el('strong',c.label),badge(checkStatus(c.status),c.status));
+      proof.append(check);
+      if (c.evidence) proof.append(el('p',c.evidence));
+      if (c.source) proof.append(el('small',c.source.replace(/specifications row (\d+)$/,'规格表第 $1 行')));
+    }
+    proof.append(copyAddress(doc.url,'复制厂家链接',until));
+    details.append(proof);
+  }
+  section.append(details);
+  return section;
+}
+function visualEvidence(value,until,item) {
+  const block=el('section',null,'study visual-evidence');
+  block.dataset.expires=String(until);
+  if (value.version) block.dataset.version=value.version;
+  const r=value.review, mismatch=r.status==='mismatch';
+  const title=el('div',null,'choiceTitle');
+  title.append(el('strong','京东视觉候选 · '+value.variant),
+               badge(mismatch?'规格不符':'接口待核实',mismatch?'fail':'unknown'));
+  const technical=technicalEvidence(r.technical,until);
+  const merchantConflict=r.checks.some(c=>c.status==='fail');
+  block.append(title,el('p',value.product,'variant'));
+  if (mismatch) {
+    const action=value.retry_allowed===false?'已指定款式，系统不会自动替换。':
+      item.study?.review?.status==='verified'?'保留已核实的正式选型。':'续查时会继续找其他款式。';
+    block.append(el('p','这款规格不符，暂不采用。'+action,'keygap'));
+  }
+  if (Array.isArray(value.excluded)) {
+    // Only repeat labels from this line's engineering requirements. The
+    // preliminary pass has no authenticated product name, link or quotation.
+    const labels=new Set([...(Array.isArray(item.criteria)?item.criteria:[]),
+      ...r.checks.filter(c=>c.hard).map(c=>c.label)]);
+    const reasons=new Set();
+    for (const prior of value.excluded.slice(0,8)) {
+      if (typeof prior?.different_product!=='boolean' || !visualLines(prior.conflicts,8,240) ||
+          !prior.conflicts.length || !prior.conflicts.every(label=>labels.has(label))) continue;
+      reasons.add('初筛时发现不满足「'+prior.conflicts.slice(0,3).join('、')+'」，已查看其他'+
+        (prior.different_product?'商品':'款式')+'。');
+    }
+    for (const reason of reasons) block.append(el('p',reason,'visual-byline'));
+  }
+  if ((merchantConflict || !technical) && r.summary!==r.sheet_check?.summary)
+    block.append(el('p',r.summary,'visual-byline'));
+  const layout=r.layout_review, placement=layout?.status;
+  const matched=technical && r.technical.status==='matched' &&
+    r.technical.documents.filter(d=>d.same_variant===true).length===1 &&
+    r.technical.documents.some(d=>d.same_variant===true && d.status==='matched');
+  if (matched && !mismatch && !merchantConflict && layout?.basis==='manufacturer' &&
+      ['reorient','oversize','within_reservation','orientation_check'].includes(placement) &&
+      r.reservation_check!=='source_conflict' && visualText(r.layout_note,400)) {
+    const title=placement==='reorient'?'先试着换个方向':placement==='oversize'?'比较换件和调整布局':'安装方向与预留空间';
+    block.append(el('strong',title),el('p',r.layout_note,['oversize','reorient'].includes(placement)?'keygap':'visual-byline'));
+  } else if (r.reservation_check==='oversize')
+    block.append(el('p','按当前外形尺寸，沿三个轴换向都放不进预留空间。请先核对尺寸图，再比较换件和调整布局。','keygap'));
+  else if (r.reservation_check==='orientation_check')
+    block.append(el('p','外形尺寸有机会放进预留空间。安装方向、出线和运动间隙仍需复核。','visual-byline'));
+  else if (r.reservation_check==='source_conflict' && !technical)
+    block.append(el('p','外形尺寸资料有分歧，暂缓调整布局。','keygap'));
+  if (visualText(r.power_check,400)) block.append(el('p',r.power_check,'keygap'));
+  const stock=r.sheet_check;
+  if (r.technical?.status!=='conflict' && r.reservation_check!=='source_conflict' &&
+      ['nominal_fit','mismatch','unknown','design_conflict'].includes(stock?.status) && visualText(stock.summary,400))
+    block.append(el('strong','原片与裁切'),el('p',stock.summary,stock.status==='nominal_fit'?'visual-byline':'keygap'));
+  if (Array.isArray(r.design_reviews)) {
+    for (const review of r.design_reviews.slice(0,3)) {
+      if (!['panel','control','body','plug'].includes(review?.area) ||
+          !['resize','check'].includes(review.status) || !visualText(review.summary,400)) continue;
+      const title=review.status==='resize'?'比较换款与改版':'按本版复核';
+      const area={panel:'安装孔与面板',control:'接线与控制',body:'本体与预留空间',plug:'板端插头与直插通道'}[review.area];
+      block.append(el('strong',area+' · '+title),
+        el('p',review.summary,review.status==='resize'?'keygap':'visual-byline'));
+    }
+  }
+  const gaps=[...new Set(r.gaps)];
+  if (gaps.length) block.append(el('p','还需核对 · '+gaps.slice(0,3).join('、')+
+    (gaps.length>3?' 等 '+gaps.length+' 项':''),'keygap'));
+  if (technical) block.append(technical);
+  const checks=orderedChecks(r.checks).sort((a,b)=>Number(b.status==='fail')-Number(a.status==='fail'));
+  const details=el('details');
+  details.append(el('summary','查看商家原文与条件对照 · '+value.quotes.length+' 条参数'));
+  details.append(el('small','这里只核对所选款式的文字参数。商品附图中的尺寸还需另行核实。'));
+  if (technical) {
+    details.append(el('small','以下仅对照商家页面。厂家核查结果见上方。'));
+    if (!merchantConflict) details.append(el('p',r.summary));
+  }
+  for (const c of checks) {
+    const check=el('div',null,'check');
+    check.append(el('strong',(c.hard?'':'参考 · ')+c.label),badge(checkStatus(c.status),c.status));
+    details.append(check);
+    const source=[c.source,c.evidence].filter(s=>visualText(s,400)).join(' · ');
+    if (source) details.append(el('p',source));
+    if (c.quotes?.length) details.append(el('small','商家原文 · '+c.quotes.join('、')));
+  }
+  if (gaps.length>3) details.append(el('p','其余待核项 · '+gaps.slice(3).join('、')));
+  for (const note of r.notes??[]) if (note!==stock?.summary) details.append(el('p',note));
+  const quotes=el('ul');
+  for (const text of value.quotes) quotes.append(el('li',text));
+  details.append(el('p','参数分段 · '+value.heading),quotes);
+  block.append(el('small','尚未确认适配。商品页读取于 '+localTime(value.observed_at)+
+    '，'+localTime(value.expires_at)+' 到期。'),copyAddress(value.link,'复制京东链接',until),details);
+  return block;
+}
+function visualTrial(sheet,item,index,enabled) {
+  const panel=el('section',null,'visual-review');
+  const until=visualUntil(item.visual_review), historyExpiry=historyUntil(item);
+  if (until) panel.append(visualEvidence(item.visual_review,until,item));
+  else if (historyExpiry) panel.append(visualHistory(item,historyExpiry));
+  const excerptExpiry=excerptUntil(item.visual_excerpt);
+  if (excerptExpiry) panel.append(visualExcerpt(item.visual_excerpt,excerptExpiry));
+  if (visualEmptyAt(item)) panel.append(el('p','上次按本行检索词没有找到商品。批量续查时会先查其他物料，也可单独重试。','visual-byline'));
+  if (!enabled) return panel.childElementCount?panel:null;
+  const actions=el('div',null,'visual-actions'), box=el('details',null,'visual-trial');
+  const save=el('button','京东视觉选型并复核','compare'), trial=el('button','启动京东试查','compare');
+  const notice=el('p'), testNote=el('p'), sample=el('div');
+  for (const button of [save,trial]) button.type='button';
+  for (const note of [notice,testNote]) note.setAttribute('role','status');
+  box.append(el('summary','只试查，不保存'),el('p','需在采购专用浏览器中启用「智造 · 只读选型」扩展。试查仅展示当前款式的商家原文，不另行检索厂家资料。'),
+             trial,testNote,sample);
+  const scope=el('span','使用「智造 · 只读选型」扩展，选款后按本轮检索范围核查厂家公开资料。','scope');
+  scope.id='visual-scope-'+index;
+  save.setAttribute('aria-describedby',scope.id);
+  actions.append(el('span','其他方式 · 需要扩展','scope'),save,box,scope,notice);
+  panel.prepend(actions);
+  let controller;
+  async function start(event,retain) {
+    if (!event.isTrusted) return;
+    if (controller) { controller.abort(); return; }
+    if (opening || searching) return;
+    opening=true;
+    beginVisualTrace(sheet.id,[index],index);
+    $('startVisualBatch').disabled=true;
+    $('downloadCheck').disabled=true;
+    const active=controller=new AbortController();
+    const [button,other,note]=retain?[save,trial,notice]:[trial,save,testNote];
+    const title=button.textContent;
+    other.disabled=true;
+    button.textContent=retain?'停止本次选型':'停止本次试查';
+    sample.replaceChildren();
+    testNote.textContent=notice.textContent='';
+    note.textContent='正在打开专用窗口，请在启动页点击「智造 · 只读选型」扩展。';
+    let timer;
+    async function poll() {
+      try {
+        const p=await api('progress');
+        if (active===controller && !active.signal.aborted) {
+          if (visualText(p.visual_step,600)) note.textContent=p.visual_step;
+          readVisualTrace(p);
+        }
+      } catch {}
+      if (active===controller) timer=setTimeout(poll,1200);
+    }
+    timer=setTimeout(poll,650);
+    try {
+      const answer=await api('purchase_visual',{revision:sheet.revision,id:sheet.id,item:index,...(retain?{retain:true}:{})},active.signal);
+      const excerpt=excerptMarker(answer);
+      if (retain && answer.retained===true) {
+        clearTimeout(timer);
+        controller=null;
+        button.disabled=true;
+        // Each receipt supersedes only the older observation of its own kind.
+        if (excerpt) panel.querySelector('.visual-excerpt')?.remove();
+        else {
+          panel.querySelector('.visual-evidence')?.remove();
+          panel.querySelector('.visual-history')?.remove();
+        }
+        note.textContent='正在核对本版采购记录…';
+        const state=await api('status');
+        const latest=checkedSheet(state,sheet.id), row=latest.items[index], saved=row?.visual_review;
+        if (shownId!==sheet.id || !panel.isConnected) return;
+        render(state,latest);
+        updates?.postMessage({project,revision:sheet.revision});
+        if (excerpt) {
+          const v=row?.visual_excerpt;
+          const match=answer.excerpt===true && answer.status==='candidate' && excerptUntil(v) &&
+            row.name===item.name && ['version','link','observed_at','expires_at','item_number','single','variant','heading','product']
+              .every(k=>v[k]===answer[k]) && JSON.stringify(v.quotes)===JSON.stringify(answer.quotes);
+          live(match?'已保存京东商品页摘录，15 分钟内可查看。本次摘录未确认型号，不影响已有选款。':
+            '摘录已更新或到期，请以本行当前记录为准。','done');
+        } else if (!visualUntil(saved) || !visualUntil(answer) || saved.variant!==answer.variant ||
+            saved.link!==answer.link || saved.version!==answer.version || saved.observed_at!==answer.observed_at)
+          live('候选记录已更新或到期，请以当前物料下的记录为准。','done');
+      } else if (excerpt) {
+        if (retain) box.open=true;
+        notice.textContent=testNote.textContent='';
+        if (answer.status==='candidate' && answer.excerpt===true && excerptText(answer)) {
+          sample.append(visualExcerpt(answer,Date.now()+900000,true));
+          watchExcerpts();
+        } else testNote.textContent='未能核对本次摘录，未保存。';
+      } else if (candidateText(answer)) {
+        if (retain) box.open=true;
+        testNote.textContent='已读到「'+answer.variant+'」的商家原文，接口待核实。仅本页展示，未保存。';
+        sample.append(el('strong',answer.product));
+        const lines=el('ul');
+        for (const text of answer.quotes) lines.append(el('li',text));
+        sample.append(lines);
+        if (retain) notice.textContent='';
+      } else note.textContent=visualText(answer.message,600)?answer.message:'本次未获得可核对的参数。';
+    } catch(e) {
+      note.textContent=active.signal.aborted?(retain?'已停止本次选型。请刷新查看最新记录。':'已停止本次试查，清单未变。'):
+        (retain && !controller?'本次回读已结束，请刷新本页核对最新记录。':'')+errorMessage(e);
+    } finally {
+      clearTimeout(timer);
+      opening=false;
+      $('startVisualBatch').disabled=false;
+      $('downloadCheck').disabled=false;
+      controller=null;
+      other.disabled=button.disabled=false;
+      button.textContent=title;
+    }
+  }
+  save.onclick=event=>start(event,true);
+  trial.onclick=event=>start(event,false);
+  return panel;
+}
+function desktopBrowserMode(){
+  const value=$('desktopBrowser').value;
+  return ['dedicated','chrome'].includes(value)?value:'edge';
+}
+const desktopBrowserName=b=>b==='chrome'?'Chrome':b==='edge'?'Edge':'采购专用窗口';
+const inputGuards=['input_busy','pointer_changed','field_changed','field_focus_changed','query_changed',
+  'user_input','focus_changed','target_changed','unknown_input','pointer_moved','input_mismatch',
+  'input_unreadable','input_readonly','not_search_field','store_field_obscured','store_button_obscured',
+  'entry_input_focused','location_unconfirmed'];
+function waitingReason(stage){
+  if(stage==='recheck')return '等待原页面恢复';
+  if(stage==='signin')return '等待本人登录';
+  if(stage==='verification')return '等待本人验证';
+  if(stage==='browser_prompt')return '等待处理浏览器弹窗';
+  if(stage==='page_error')return '等待页面恢复';
+  return inputGuards.includes(stage)?'等待核对原窗口':'等待确认页面状态';
+}
+// Legacy user_input identified a changed state, not who caused it. Keep the
+// stored receipt and any first-person feedback untouched.
+function desktopText(row){
+  const text=typeof row==='string'?row:row?.message||'';
+  if(row?.kind==='operator')return text;
+  if(row?.stage==='submit' || /^已核对输入，检索「.*」并等待商品列表。$/.test(text))return '准备提交检索，尚未确认点击。';
+  if(row?.stage==='search_sent')return '已点击搜索按钮，正在核对结果页。';
+  if(row?.stage==='input_unreadable')return '暂时无法读取搜索框的值，未确认其中是否有文字。';
+  if(row?.stage==='unknown_input')return '搜索框的内容未能核对，可能与自动填充有关。已保留原内容。';
+  const match=/(?:检测到|监测到|识别到|发现)(?:了|有)?(?:用户|您|本人)?(?:手动|人工)输入/.exec(text);
+  if(row?.stage!=='user_input' && !match)return text;
+  return (match?text.slice(0,match.index):'')+'输入状态发生变化，原因未确认。浏览器自动填充或页面更新也可能引起变化。';
+}
+function stopSummary(row){
+  const text=desktopText(row);
+  if(['field_focus_changed','field_changed','input_unreadable','input_readonly','not_search_field','unknown_input','store_field_obscured',
+      'store_button_obscured','entry_input_focused','location_unconfirmed'].includes(row?.stage))
+    return '入口检查停止。'+text;
+  return text;
+}
+function showBrowserHint(){
+  const b=desktopBrowserMode();
+  $('desktopBrowserHint').textContent=b!=='dedicated'?
+    '先在 '+desktopBrowserName(b)+' 打开目标商城首页并留空搜索框。启动后请在 25 秒内切到该页，松开按键并保持前台。整单查找复用原搜索框，不新开窗口，不读取其他标签页的正文。只关闭确认由本轮检索新开的商品或列表标签。登录或验证请本人处理。':
+    'AI 将打开独立的采购窗口，整单复用该窗口并清理确认由本轮检索新开的标签。请保持该窗口在前台。';
+}
+$('desktopBrowser').onchange=showBrowserHint;
+// A resumed batch keeps its own choices, independent of new work or another
+// storefront. Changes here apply only to the adjacent continuation button.
+function resumeControls(platform,plan,button){
+  const name=platforms[platform],group=el('fieldset',null,'desktop-resume');
+  group.append(el('legend',name+'续查设置'));
+  const browser=el('select'),auto=el('input'),label=el('label'),hint=el('small');
+  browser.setAttribute('aria-label',name+'续查窗口');
+  browser.dataset.resumeBrowser=platform;
+  for(const [value,text] of [['edge','已打开的 Edge'],['chrome','已打开的 Chrome'],['dedicated','采购专用窗口']]){
+    const item=el('option',text);
+    item.value=value;
+    browser.append(item);
+  }
+  browser.value=['edge','chrome'].includes(plan.browser)?plan.browser:'dedicated';
+  auto.type='checkbox';
+  auto.dataset.resumeReview=platform;
+  auto.checked=plan.review_design===true;
+  label.append(auto,el('span','选完后复核设计，检查通过后发布新版'));
+  function describe(){
+    const attached=browser.value!=='dedicated';
+    hint.textContent=(attached?'启动后请在 25 秒内切回 '+name+' 窗口。若无法确认原结果页，请回到商城首页并留空搜索框。':
+      '启动后打开独立的采购窗口。')+(auto.checked?(attached?' 可在同一商城补查新版物料，最多复核两轮。':' 仅复核本轮设计。'):' 本次仅比选，不修改设计。');
+  }
+  browser.onchange=auto.onchange=describe;
+  describe();
+  group.append(browser,label,button,hint);
+  return {group,browser,auto};
+}
+function showDesktopBatch(state,sheet){
+  const box=$('desktopBatch'),buttons=$('desktopBatchActions');
+  $('desktopSummary').hidden=false;
+  const offline=state.desktop_online_rows?.length && !state.desktop_batches;
+  const plans=offline?{}:state.desktop_batches||{};
+  if(legacyDesktop){
+    box.hidden=false;
+    buttons.replaceChildren();
+    $('desktopAutoLabel').hidden=true;
+    $('desktopSummary').textContent=legacyNotice;
+    return;
+  }
+  if(offline){
+    for(const i of state.desktop_online_rows){
+      for(const p of (state.desktop_online_sites?.[i]||['JD']))(plans[p]??={pending:[]}).pending.push(i);
+    }
+  }
+  const hasEvidence=Object.values(state.desktop_history||{}).some(r=>r.latest?.can_review);
+  box.hidden=!Object.keys(plans).length && !hasEvidence && !state.desktop_review;
+  if(box.hidden)return;
+  const scope=[];
+  buttons.replaceChildren();
+  $('desktopCurrent').hidden=$('desktopJump').hidden=true;
+  $('desktopAutoLabel').hidden=true;
+  for(const [platform,plan] of Object.entries(plans)){
+    const name=platforms[platform],count=plan.pending.length;
+    if(!name)continue;
+    if(Number.isInteger(plan.checked)){
+      scope.push(name+'已查 '+plan.checked+' 件。设计候选 '+plan.accepted+' 件，新版沿用 '+plan.carried+' 件，仍需比选 '+plan.unresolved+' 件。');
+    }
+    if(plan.blocked){
+      const until=plan.retry_after?'至少等到 '+new Date(plan.retry_after).toLocaleString('zh-CN')+'，再刷新清单。':'';
+      scope.push(name+'已停止整单访问。'+until+(plan.needs_account_check?'请本人核实账号，恢复后先试查一件。':'不会自动刷新或更换浏览器重试。'));
+      continue;
+    }
+    if(plan.probe)scope.push(name+'等待期结束。本次会先试查一件，确认正常后才继续。');
+    const last=plan.last,paused=plan.resume;
+    if(last && !state.desktop && !state.busy){
+      const summary={paused:'已暂停',cancelled:'已取消',complete:'已查完',interrupted:'中断',stale:'版本变化，已停止'};
+      const previous=paused && plan.browser?'，使用'+desktopBrowserName(plan.browser):'';
+      scope.push(name+'上轮'+(summary[last.status]||'已记录')+previous+'，进行到第 '+last.position+' / '+last.total+' 件。');
+      if(paused && Number.isInteger(plan.deferred) && sheet.items[plan.deferred]){
+        scope.push('「'+sheet.items[plan.deferred].name+'」多次在识别商品时中断，仍待查。继续后先查其他物料，最后再查这件。');
+      }
+    }
+    if(!count){scope.push(name+'当前没有需批量查找的物料。');continue;}
+    const button=el('button',(paused?'继续选型':'让 AI 选整单')+' · '+name+' '+count+' 件','primary');
+    button.type='button';
+    button.dataset.desktopBatch=platform;
+    const resume=paused?resumeControls(platform,plan,button):null;
+    button.onclick=e=>{
+      if(e.isTrusted && !searching && !opening && !button.disabled && button.isConnected)
+        return startDesktopOrder(sheet,platform,plan,offline,resume?resume.auto.checked:$('desktopAuto').checked,
+          resume?resume.browser.value:desktopBrowserMode());
+    };
+    buttons.append(resume?.group||button);
+    if(!paused)$('desktopAutoLabel').hidden=false;
+  }
+  if(hasEvidence){
+    const review=el('button','按选型复核设计');
+    review.type='button';review.dataset.desktopDesign='review';
+    review.onclick=e=>{
+      if(e.isTrusted && !searching && !opening && !review.disabled)return startDesktopOrder(sheet);
+    };
+    buttons.append(review);
+  }
+  $('desktopSummary').textContent=scope.join(' ')+(offline?' 先按所选平台建立工作单。':'')+
+    ' 跳过已指定、无需采购和已有有效记录的物料。候选和试排记录均未确认库存与配送，账号异常会停止整单。';
+  $('desktopDesign').hidden=!state.desktop_review;
+  $('desktopDesign').textContent=desktopText(state.desktop_review);
+}
+async function startDesktopOrder(sheet,platform,plan,offline,review_design,browser){
+  clearVisualTrace();
+  setBusy(true);
+  live(platform?'正在核对整单物料和已有记录…':'正在核对本版候选和设计状态…');
+  try{
+    if(offline){
+      const created=await api('purchase_desktop_online',{revision:sheet.revision,id:sheet.id,platform});
+      const state=await api('status'),next=checkedSheet(state,created.id);
+      const pending=state.desktop_batches?.[platform]?.pending;
+      if(!sameVisualOrder(sheet,next) || !pending?.length || pending.some(i=>!plan.pending.includes(i)))
+        throw new Error('采购范围已变化，请刷新后重新确认。尚未访问商城。');
+      sheet=next;applyUpdate(state);setBusy(true);
+    }
+    const answer=await api(platform?'purchase_desktop_batch':'purchase_desktop_review',
+      {revision:sheet.revision,id:sheet.id,...(platform?{platform,browser,batch_id:plan.resume,review_design}:{})});
+    if(answer.status!=='started' || (platform?answer.desktop?.id!==sheet.id || answer.desktop.browser!==browser || !answer.desktop.batch:
+        answer.desktop_review?.id!==sheet.id))
+      throw new Error('未收到对应任务的回执，请刷新查看进度，不会重复提交。');
+    updates?.postMessage({project,revision:sheet.revision});
+    setBusy(false);
+    await follow({...answer,busy:true});
+  }catch(error){live(errorMessage(error),'error');}
+  finally{setBusy(false);}
+}
+async function startDesktop(sheet,index,platform,prepare) {
+  const browser=desktopBrowserMode();
+  clearVisualTrace();
+  setBusy(true);
+  live('正在核对这件物料的版本与检索范围…');
+  try {
+    if(prepare){
+      const created=await api('purchase_desktop_online',{revision:sheet.revision,id:sheet.id,platform});
+      const state=await api('status'), next=checkedSheet(state,created.id);
+      if(!sameVisualOrder(sheet,next) || !state.desktop_rows?.[index]?.includes(platform))
+        throw new Error('工作单与刚才选中的物料不同，未启动检索。请刷新清单后核实。');
+      applyUpdate(state);
+      setBusy(true);
+      sheet=next;
+    }
+    const answer=await api('purchase_desktop',{revision:sheet.revision,id:sheet.id,item:index,platform,browser});
+    if(answer.status!=='started' || answer.desktop?.item!==index || answer.desktop?.id!==sheet.id || answer.desktop.browser!==browser)
+      throw new Error('没有收到对应任务的回执。请刷新清单确认进度，不会重复发起搜索。');
+    updates?.postMessage({project,revision:sheet.revision});
+    setBusy(false);
+    await follow({busy:true,desktop:answer.desktop,visual_step:answer.desktop.message});
+  }catch(error){
+    live(errorMessage(error),'error');
+  }finally{setBusy(false);}
+}
+function desktopLog(box,job) {
+  const lines=(job.events||[]).map(desktopText).filter(Boolean);
+  if(!lines.length) return;
+  const log=el('details'),steps=el('ol');
+  log.append(el('summary',(job.finished_at || job.stage==='interrupted'?'查看历史选型过程':'查看本轮选型过程')+' · '+lines.length+' 条'));
+  if(job.browser)log.append(el('p',(job.browser==='dedicated'?'使用':'使用已打开的 ')+desktopBrowserName(job.browser)));
+  if(job.query) log.append(el('p','本行检索词 · '+job.query));
+  log.append(steps);
+  for(const line of lines) steps.append(el('li',line));
+  box.append(log);
+}
+function desktopControls(panel,job,active) {
+  const group=el('div',null,'desktop-controls');
+  const notice=el('p',null,'secondary');
+  notice.setAttribute('role','status');
+  const fields=el('details'),row=el('div',null,'desktop-controls'),input=el('input');
+  input.type='text';
+  input.autocomplete='off';
+  input.maxLength=240;
+  input.placeholder='可选，填写页面提示，勿填账号或验证码';
+  input.setAttribute('aria-label','账号异常的页面提示，不含私人信息');
+  const buttons=[];
+  function control(command,label){
+    const btn=el('button',label,command==='account_abnormal'?'report':'');
+    btn.type='button';
+    btn.dataset.desktopCommand=command;
+    btn.onclick=async e=>{
+      if(!e.isTrusted || btn.disabled || !panel.isConnected) return;
+      for(const other of buttons) other.disabled=true;
+      try{
+        const observation=command==='account_abnormal' && input.value.trim() || undefined;
+        const result=await api('purchase_desktop_control',{revision:job.revision,id:job.id,
+          run_id:job.run_id,command,observation});
+        if(result.status==='recorded') {
+          applyUpdate(await api('status'));
+          live('已补记本人所见的账号异常，不会自动继续访问。','done');
+          return;
+        }
+        if(result.desktop && panel.isConnected) desktopProgress(panel,result.desktop);
+        notice.textContent=command==='resume'?'':command==='pause'?'完成当前物料后暂停，进度会保留。':'已请求停止，将保留本次进度。';
+      } catch(error) {notice.textContent=errorMessage(error);}
+      finally {for(const other of buttons) other.disabled=false;}
+    };
+    buttons.push(btn);
+    return btn;
+  }
+  const resume=control('resume','已处理，继续检查');
+  const pause=active && job.batch && control('pause','本件查完后暂停');
+  if(active){
+    group.append(resume);
+    if(pause)group.append(pause);
+    group.append(control('cancel',job.batch?'立即取消整单':'停止这次选型'));
+    panel.append(group);
+  }
+  fields.append(el('summary',active?'我看到了账号异常':'补记账号异常'),row);
+  row.append(input,control('account_abnormal',active?'反馈账号异常并停止':'记录账号异常'));
+  panel.append(fields,notice);
+  return {resume,group,fields,pause};
+}
+function desktopProgress(panel,job){
+  if(panel.run!==job.run_id){
+    const heading=el('strong'),current=el('p'),context=el('p',null,'secondary'),hint=el('p'),trace=el('div');
+    current.setAttribute('role','status');
+    panel.hidden=false;
+    panel.run=job.run_id;
+    panel.replaceChildren(heading,current,context,hint);
+    const controls=desktopControls(panel,job,true);
+    panel.append(trace);
+    panel.view={heading,current,context,hint,trace,...controls};
+  }
+  const v=panel.view, waiting=job.status==='waiting', rechecking=waiting && job.stage==='recheck';
+  v.heading.textContent=platforms[job.platform]+' · '+(rechecking?'等待原页面恢复':waiting?'已暂停，'+waitingReason(job.stage):
+    job.status==='stopping'?'正在停止':job.status==='running'?'这件物料正在选型':'正在保存选型记录');
+  v.current.textContent=desktopText(job);
+  v.context.textContent=[job.query && '搜索词 · '+job.query,job.title,job.variant && '款式 · '+job.variant].filter(Boolean).join(' ／ ');
+  const handoff=inputGuards.includes(job.stage);
+  const personal=['signin','verification','browser_prompt'].includes(job.stage);
+  v.resume.textContent=personal?'已处理，继续检查':'复查原页面';
+  v.hint.textContent=rechecking?'无需重复点击或重新搜索。'+(job.recheck?.message?'上次提示 · '+desktopText(job.recheck):''):
+    waiting?(handoff?
+    (['location_unconfirmed','entry_input_focused','store_field_obscured','store_button_obscured'].includes(job.stage)?
+     '保留原商城窗口在前台，系统会自动复查，最长等待 8 分钟。无需重新搜索。':
+     '请确认原商城窗口，点“复查原页面”后切回该窗口并保持前台。'):
+    personal?'只需处理原窗口提示，恢复后会自行检查，无需手动搜索。若未继续，点“已处理，继续检查”再切回原商城窗口。':
+    '请保留原商城窗口，系统会复查页面状态。若仍未继续，点“复查原页面”后切回原窗口。'):
+    ['edge','chrome'].includes(job.browser)?'请让原 '+desktopBrowserName(job.browser)+' 商城页面保持在前台。可以随时停止，系统不会下单。':
+    '请让商城窗口保持在前台。可以随时停止，系统不会下单。';
+  panel.dataset.warn=String(waiting || job.status==='stopping');
+  v.group.hidden=v.fields.hidden=v.hint.hidden=!['waiting','running'].includes(job.status);
+  v.resume.hidden=!waiting || rechecking;
+  if(v.pause)v.pause.hidden=job.batch.pausing || job.batch.position>=job.batch.total;
+  const stamp=job.events?.at(-1)?.at;
+  if(v.stamp!==stamp){
+    const open=v.trace.firstChild?.open;
+    v.trace.replaceChildren();
+    desktopLog(v.trace,job);
+    if(open && v.trace.firstChild) v.trace.firstChild.open=true;
+    v.stamp=stamp;
+  }
+}
+function sharedDrawingNote(rows,box){
+  // A conditional comparison with one drawing, never a selected SKU or a CAD input.
+  if(!Array.isArray(box)||box.length!==3||box.some(v=>!Number.isFinite(v)||v<=0))return '';
+  const sheets=new Map();
+  for(const r of rows||[]){
+    if(r.scope!=='drawing'||!Number.isInteger(r.page)||!r.heading)continue;
+    const field=(r.field||'').trim(), n=/^(\d+(?:\.\d+)?)\s*(?:mm|毫米)$/i.exec((r.value||'').trim());
+    if(!n || !(+n[1]>0 && +n[1]<10000) || /包装|示例|参考样图|多款|可选|内孔|间距|中心距|孔距|公差|孔径/.test(r.heading+field))continue;
+    const match=/^(?:板身|板|机身|主体|本体|产品|外形|整体|含[^\d总]{1,15}?)?(总?)(长|宽|高)(?:度)?$/.exec(field);
+    if(!match)continue;
+    const key=JSON.stringify([r.page,r.heading]);
+    if(!sheets.has(key))sheets.set(key,new Map());
+    const map=sheets.get(key), dim=match[2], total=!!match[1], value=+n[1];
+    const known=map.get(dim);
+    if(known && (known.conflict || (total===known.total && known.value!==value) ||
+       (total!==known.total && (total?value<known.value:value>known.value)))){
+      map.set(dim,{conflict:true});continue;
+    }
+    if(!known||total)map.set(dim,{value,total});
+  }
+  if(sheets.size!==1)return '';
+  const dims=[...sheets.values().next().value.values()];
+  if(!dims.length||dims.some(d=>d.conflict))return '';
+  const sizes=dims.map(d=>d.value).sort((a,b)=>b-a);
+  const limits=box.slice().sort((a,b)=>b-a);
+  const over=sizes.map((v,i)=>v-limits[i]).filter(v=>v>.001);
+  if(!over.length)return '';
+  return '如果这张共用图适用于该款，图示尺寸 '+sizes.join(' × ')+' mm 与当前预留 '+
+    box.join(' × ')+' mm 按长边依次对齐，超出 '+over.map(v=>+v.toFixed(3)).join('、')+
+    ' mm。仅交换长宽高方向仍放不下。先核对版本，再考虑重排或换件。';
+}
+function sharedPanelNote(rows,cutout,barrel){
+  if(!Number.isFinite(cutout)||cutout<=0)return '';
+  const sizes=new Set();
+  for(const r of rows||[]){
+    if(!['listing','drawing'].includes(r.scope)||!Number.isInteger(r.page)||r.page<1||!r.heading)continue;
+    if(!/^(?:安装孔径|面板开孔|开孔直径|开孔尺寸|面板开孔直径|安装开孔尺寸)$/.test(r.field))continue;
+    if(/示例|多款|可选|公差|螺钉|螺栓|固定孔|安装耳/.test(r.heading))return '';
+    const n=/^[ØΦφø]?\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)$/i.exec((r.value||'').trim());
+    if(!n||!(+n[1]>0&&+n[1]<10000))return '';
+    sizes.add(+n[1]);
+  }
+  if(sizes.size!==1)return '';
+  const [size]=sizes,delta=+Math.abs(size-cutout).toFixed(3);
+  if(size===barrel && cutout>barrel && delta>.001){
+    return '页面标注开孔 '+size+' mm，与模型安装外圆的公称直径相同。面板试孔 '+cutout+
+      ' mm，设计单侧留量 '+Number(((cutout-barrel)/2).toFixed(4))+' mm。仍需核对该款的固定方式、前后空间和公差。';
+  }
+  if(delta<=.001)return '';
+  return '如果该款采用页面标注的 '+size+' mm 开孔，当前面板孔径 '+cutout+' mm，'+
+    (size>cutout?'小了':'大了')+delta+' mm。先核对具体款式和安装图，再决定换件或改孔。';
+}
+function pageReferences(panel,rows,material,summary,current=true){
+  if(!rows?.length)return;
+  if(current && summary?.scope==='reference_only' && summary.highlights?.length){
+    panel.append(el('strong','可供设计比较 · '+summary.model));
+    for(const h of summary.highlights)
+      panel.append(el('p',h.field+' · '+h.value+'（第 '+h.page+' 屏）','secondary'));
+    if(summary.unresolved?.length)panel.append(el('p','本款仍需确认 '+summary.unresolved.slice(0,4).join('、')+
+      (summary.unresolved.length>4?'等 '+summary.unresolved.length+' 项':'')+'。','keygap'));
+    panel.append(el('p','目前只有型号或多款共用的资料，不能据此下单或通电。','secondary'));
+  }
+  const note=sharedPanelNote(rows,material?.panel_cutout_mm,material?.panel_barrel_mm)||sharedDrawingNote(rows,material?.reservation_mm);
+  if(note)panel.append(el('p',note,'keygap'));
+  const section=el('details');
+  section.append(el('summary','查看 '+rows.length+' 条商品页参考标注'));
+  section.append(el('p','以下资料不能单独证明所选款式可装配、购买或通电。','secondary'));
+  const groups=new Map();
+  for(const r of rows){
+    const key=JSON.stringify([r.applicability||'listing',r.model,r.basis,r.source_page,r.selected,r.peer_variants]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(r);
+  }
+  for(const entries of groups.values()){
+    const first=entries[0];
+    if(current && first.model && first.basis && ['model','group'].includes(first.applicability)){
+      section.append(el('strong',(first.applicability==='group'?'多款共用':'型号资料')+' · '+first.model));
+      section.append(el('p','本次选中「'+first.selected+'」。第 '+first.source_page+' 屏原文「'+first.basis+'」。','secondary'));
+      if(first.peer_variants?.length)section.append(el('p','同图适用的其他款式有 '+first.peer_variants.join('、')+'。','secondary'));
+    }else section.append(el('strong','商品页资料 · 尚未确认适用于所选款式'));
+    for(const r of entries){
+      const line=el('p',(r.scope==='drawing'?'图纸 · ':'')+r.field+' · '+r.value+'（第 '+r.page+' 屏，'+r.heading+'）','secondary');
+      if(r.figure_id)line.title='公开图 SHA-256 '+r.figure_id;
+      section.append(line);
+    }
+  }
+  panel.append(section);
+}
+function optionReference(panel,listing){
+  const ref=listing?.option_reference,age=Date.now()-Date.parse(listing?.observed_at);
+  if(ref?.source!=='selected_option' || ref.label!==listing.variant || listing.heading || listing.rows?.length ||
+      !(age>=-30000 && age<86400000) || !ref.rows?.length)return;
+  const section=el('section',null,'option-reference');
+  section.append(el('strong','已选规格原文，仅供试排，未实测'),
+    el('p','商家页面选项「'+ref.label+'」（第 '+ref.index+' 项，共 '+ref.count+' 项）'));
+  for(const row of ref.rows)section.append(el('p',row.field+' · '+row.value));
+  section.append(el('p','这是页面上的选项文字。安装、电气接口和库存配送仍需单独核实。','secondary'));
+  panel.append(section);
+}
+function desktopResult(panel,{latest,candidate,observation,observation_step,reference_summary},material){
+  if(!latest)return;
+  panel.hidden=false;
+  panel.dataset.warn=String(!!observation || ['restricted','account_abnormal','site_throttled'].includes(latest.stage));
+  if(latest.status!=='candidate'){
+    const label={stopped:'已停止',cancelled:'已取消',failed:'未完成',handoff:'当时'+waitingReason(latest.stage)+'，任务已结束',no_match:'本次未确认合适款式'};
+    const date=Date.parse(latest.finished_at || latest.started_at);
+    const when=Number.isFinite(date)?new Date(date).toLocaleString('zh-CN',{hour12:false})+' · ':'';
+    const source=latest.batch?'整单第 '+latest.batch.position+' / '+latest.batch.total+' 件':'单件';
+    const message=latest.stage==='different_variant' && latest.reviewed?.length && !observation ?
+      '最后一件的款式未能确认，已放弃该页读数。此前查看的 '+latest.reviewed.length+' 个款式保留供复核。':desktopText(latest);
+    panel.append(el('strong','历史记录 · '+when+platforms[latest.platform]+' · '+source+' · '+(label[latest.status]||'已结束')),
+      el('p',message||statuses[latest.stage]));
+  }
+  if(observation){
+    panel.append(el('p','本人反馈 · '+observation));
+    if(observation_step?.message) panel.append(el('p','反馈前的最后一步 · '+desktopText(observation_step),'secondary'));
+  }
+  const currentListing=r=>!!candidate && candidate.run_id===latest.run_id && candidate.url===r.url &&
+    candidate.variant===r.variant && (!r.option_reference || candidate.observed_at===r.observed_at &&
+      candidate.scope===r.scope && candidate.query===r.query);
+  if(candidate){
+      const prior=candidate.run_id!==latest.run_id || !!latest.observation || !!observation ||
+        !Number.isFinite(Date.parse(candidate.observed_at)) || Date.now()-Date.parse(candidate.observed_at)>=24*60*60*1000;
+    const d=candidate.decision;
+    const verdict={recommend:'工程规格符合',conditional:'设计上有条件可用',hold:'暂缓选用',reject:'不建议选用',revise:'先调整设计'};
+    const heading=prior?'历史候选，使用前请复查':verdict[d?.status]||'读到一件候选，尚未判断是否合适';
+    panel.append(el('strong',platforms[candidate.platform]+' · '+heading),
+      el('p','页面款式 · '+candidate.variant,'desktop-variant'));
+    if(!prior)optionReference(panel,latest.reviewed?.find(r=>r.option_reference && currentListing(r)));
+    if(d?.summary && !prior) panel.append(el('p',d.summary));
+    if(d?.layout_estimate && !prior){
+      const layout=d.layout_estimate;
+      panel.append(el('p','粗排参考 · 商家给出的三边为 '+layout.unordered_edges_mm.join(' × ')+
+        ' mm。'+(layout.scope||'仅供试排，方向、安装与出线仍需核对。')));
+    }
+    if(d?.next && !prior) panel.append(el('p','下一步 · '+d.next));
+    const additional=(d?.actions||[]).filter(action=>action!==d?.next);
+    if(!prior && d?.stages?.purchase?.status==='conditional'){
+      panel.append(el('p','购买前仍须核对同款的包装、价格、库存及配送。','secondary'));
+    }else if(!prior && d?.stages?.purchase?.status==='hold'){
+      const power=d.stages.power?.status==='hold';
+      panel.append(el('p',power?'暂缓购买和通电。具体原因见下方工程判断。':'暂缓购买。具体原因见下方工程判断。','secondary'));
+    }
+    const when=new Date(candidate.observed_at).toLocaleString('zh-CN',{hour12:false});
+    panel.append(el('p','商品页记录于 '+when+'。未替换工程物料，也未下单。','secondary'));
+    const link=copyAddress(candidate.url,'复制链接',Infinity),open=el('button','查看商品','product');
+    open.type='button';
+    open.onclick=async event=>{
+      if(!event.isTrusted || searching || opening || open.disabled) return;
+      open.disabled=opening=true;
+      try{
+        const {revision,id,item,platform,run_id}=candidate;
+        await api('purchase_desktop_open',{revision,id,item,platform,run_id});
+      }catch(error){live(errorMessage(error),'error');}
+      finally{open.disabled=opening=false;}
+    };
+    link.append(open);
+    panel.append(link);
+    pageReferences(panel,candidate.page_rows,prior?null:material,
+      reference_summary?.selected===candidate.variant?reference_summary:null,!prior);
+    const detail=el('details'), stages={design:'设计',fabrication:'制作',purchase:'购买',power:'通电',release:'交付'};
+    const advice={continue:'可继续',conditional:'有条件继续',hold:'先暂停',not_applicable:'不涉及'};
+    detail.append(el('summary','查看工程判断与商品参数'));
+    if(additional.length && !prior){
+      const list=el('ol');
+      for(const action of additional) list.append(el('li',action));
+      detail.append(list);
+    }
+    for(const [key,label] of Object.entries(stages)){
+      const stage=d?.stages?.[key];
+      if(stage) detail.append(el('p',label+' · '+[advice[stage.status],stage.reason].filter(Boolean).join('，')));
+    }
+    const results={pass:'符合',fail:'不符合',unknown:'待核实',merchant:'商家标注吻合',conflict:'依据冲突',reference:'项目参考值'};
+    for(const c of d?.constraints||[]){
+      const group=el('details');
+      const source={fixed:'固定要求',design:'本版设计',adjustable:'设计可调整',assumption:'设计假设'}[c.origin];
+      group.append(el('summary',[c.label,results[c.status],source,c.safety?'涉及安全':''].filter(Boolean).join(' · ')));
+      if(c.source) group.append(el('p','条件来自 '+c.source));
+      if(c.evidence) group.append(el('p',[c.evidence_source,c.evidence].filter(Boolean).join(' · ')));
+      if(c.affects.length) group.append(el('p','影响 '+c.affects.map(a=>stages[a]).join('、')));
+      if(c.remedy) group.append(el('p',c.remedy));
+      detail.append(group);
+    }
+    detail.append(el('p','商品标题 · '+candidate.title,'secondary'));
+    if(candidate.heading) detail.append(el('p','商品页原文 · '+candidate.heading));
+    for(const r of candidate.rows||[]) detail.append(el('p',r.field+' · '+r.value,'secondary'));
+    panel.append(detail);
+  }
+  if(!observation && latest.reviewed?.length){
+    const observations=latest.reviewed.map((listing,i)=>({listing,i})).filter(({listing})=>!currentListing(listing));
+    if(observations.length){
+      const group=el('details');
+      group.open=!candidate;
+      group.append(el('summary','已查看 '+observations.length+' 个'+(candidate?'其他':'')+'款式，尚未采纳'));
+      for(const {listing,i} of observations){
+        const info=el('div',null,'detail');
+        const when=new Date(listing.observed_at).toLocaleString('zh-CN',{hour12:false});
+        info.append(el('strong',listing.variant),el('p',listing.summary),
+          el('p',listing.title,'secondary'),el('p','检索词 · '+listing.query+'，查看于 '+when+'。仅供复核，未下单。','secondary'));
+        optionReference(info,listing);
+        for(const r of listing.rows||[]) info.append(el('p',r.field+' · '+r.value,'secondary'));
+        const age=Date.now()-Date.parse(listing.observed_at);
+        pageReferences(info,listing.page_rows,age>=0&&age<86400000?material:null,null,age>=0&&age<86400000);
+        const remaining=listing.gaps?.length?listing.gaps:listing.rows?.length?[]:
+          (material?.criteria||[]).map(label=>({label,status:'unknown'}));
+        if(remaining.length){
+          const gaps=el('details');
+          gaps.append(el('summary','还有 '+remaining.length+' 项需要核对'));
+          for(const gap of remaining){
+            const status={fail:'与当前要求不符',unknown:'缺少依据',conflict:'标注冲突'}[gap.status];
+            const role={fixed:'必要条件',design:'当前方案',adjustable:'可调整',assumption:'设计假设'}[gap.origin];
+            gaps.append(el('p',[gap.label,status,role].filter(Boolean).join(' · ')));
+          }
+          info.append(gaps);
+        }
+        const address=copyAddress(listing.url,'复制链接',Infinity);
+        const open=el('button','打开商品复核','product');
+        open.type='button';
+        open.onclick=async event=>{
+          if(!event.isTrusted || searching || opening || open.disabled)return;
+          open.disabled=opening=true;
+          try{
+            const {revision,id,item,platform,run_id}=latest;
+            await api('purchase_desktop_open',{revision,id,item,platform,run_id,review_index:i});
+          }catch(error){live(errorMessage(error),'error');}
+          finally{open.disabled=opening=false;}
+        };
+        address.append(open);info.append(address);group.append(info);
+      }
+      panel.append(group);
+    }
+  }
+  desktopLog(panel,latest);
+  if(!latest.observation) desktopControls(panel,latest,false);
+}
+function row(sheet, item, index, studyEnabled, visualEnabled, state={}) {
+  const entry = el('li',null,'grid item');
+  const identity = el('div',null,'identity'), info = el('div'), name = el('div',null,'name');
+  name.append(el('h2',item.name));
+  if (item.quantity) name.append(el('span',item.quantity,'quantity'));
+  info.append(name);
+  const prepare=state.desktop_online_rows?.includes(index);
+  const sites=prepare?(state.desktop_online_sites?.[index]||['JD']):(state.desktop_rows?.[index] || []);
+  if(sites.length) {
+    const actions=el('div',null,'desktop-actions');
+    for(const platform of sites){
+      if(state.desktop_batches?.[platform]?.retry_after){
+        actions.append(el('span',platforms[platform]+'暂缓访问','detail'));
+        continue;
+      }
+      const button=el('button','让 AI 选这件 · '+platforms[platform],'compare desktop-select');
+      button.type='button';
+      button.dataset.desktopSelect=String(index);
+      button.dataset.desktopPlatform=platform;
+      button.title='直接操作本机采购窗口，无需浏览器扩展，只查这件，不下单';
+      button.onclick=e=>{
+        if(e.isTrusted && !button.disabled && !opening && !searching)
+          return startDesktop(sheet,index,platform,prepare);
+      };
+      actions.append(button);
+    }
+    info.append(actions,el('p',(prepare?'先按所选平台建立工作单，':'')+'只查这件 · 本机桌面操作，无需扩展。','detail'));
+  }
+  const source=item.desktop_design;
+  if(source && Number.isSafeInteger(source.revision) && source.revision>=0 && source.revision<sheet.revision){
+    info.append(el('p',['r'+String(source.revision).padStart(3,'0')+' 选型依据',source.variant,source.summary,
+      source.adopted && source.recommended && source.checked_revision===sheet.revision?
+        '本版设计已复核并沿用，尚未实物验证，库存与配送待核实':'原版记录，不计入本版新查结果'].filter(Boolean).join(' · '),'detail'));
+  }
+  if (item.drive_target) info.append(el('p',item.drive_target,'detail'));
+  if (item.mounting_note) {
+    if(item.mounting_note.includes('程序引脚要求')){
+      const wiring=el('details');
+      wiring.append(el('summary','当前接线与程序安排'),
+        el('p','引脚是电路板上连接信号线的位置。换板后需一起核对接线和程序。','detail'),
+        el('p',item.mounting_note,'detail'));
+      info.append(wiring);
+    }else info.append(el('p',item.mounting_note,'detail'));
+  }
+  if (item.processing_note) info.append(el('p',item.processing_note,'criteria'));
+  if (item.seat_note) info.append(el('p',item.seat_note,'detail'));
+  for (const line of item.filament_notes||[]) info.append(el('p',line,'criteria'));
+  if (!item.study && item.reference) info.append(el('p','设计参考 · '+item.reference+'。替换前须核对接口。','reference'));
+  if (!item.study && Array.isArray(item.criteria)) {
+    const all=item.criteria, origins=item.criteria_origins;
+    const grouped=Array.isArray(origins) && origins.length===all.length &&
+      origins.every(o=>['fixed','design','adjustable','assumption'].includes(o));
+    const criteria=grouped?all.filter((_,i)=>origins[i]==='fixed'):all,rest=criteria.slice(3);
+    if (criteria.length) info.append(el('p',(grouped?'固定要求 · ':'筛选条件 · ')+criteria.slice(0,3).join('、'),'criteria'));
+    if (grouped && criteria.length<all.length){
+      const plan=el('details');
+      plan.append(el('summary','本版设计需要核对的条件 · '+(all.length-criteria.length)+' 项'),
+        el('p','商品页没写的项目保留待核。更换方案后，系统需要重新检查受影响的部分。','detail'));
+      for(const [origin,label] of [['design','当前方案'],['adjustable','可随设计调整'],['assumption','初步假设']]){
+        const labels=all.filter((_,i)=>origins[i]===origin);
+        if(labels.length)plan.append(el('p',label+' · '+labels.join('、'),'criteria'));
+      }
+      info.append(plan);
+    }
+    if (item.fit_note) info.append(el('p',item.fit_note,'detail'));
+    if (rest.length || item.detail) {
+      const more=el('details');
+      more.append(el('summary',rest.length ? '另有 '+rest.length+' 项条件和设计说明' : '设计说明'));
+      if (rest.length) more.append(el('p',rest.join('、'),'criteria'));
+      if (item.detail) more.append(el('p',item.detail,'detail'));
+      info.append(more);
+    }
+  } else if (!item.study && item.detail) info.append(el('p',item.detail,'detail'));
+  if (item.previous_query) info.append(el('p','已有记录来自旧搜索词 · '+item.previous_query,'detail'));
+  for(const [site,old] of Object.entries(state.desktop_archive?.[index]||{})){
+    if(!platforms[site] || !old.variants?.length)continue;
+    const archive=el('details');
+    archive.append(el('summary',platforms[site]+'旧清单查看过 '+old.variants.length+' 个款式'),
+      el('p','旧清单记录于 '+new Date(old.at).toLocaleString('zh-CN',{hour12:false})+'。仅供回看，不计入本轮选型。','detail'));
+    for(const name of old.variants)archive.append(el('p',name,'detail'));
+    info.append(archive);
+  }
+  identity.append(el('span',String(index+1).padStart(2,'0'),'number'),info);
+  const message = el('p',null,'message');
+  message.setAttribute('role','status');
+  message.hidden = true;
+  function notify(text,error=false) {
+    message.classList.toggle('error',error);
+    message.textContent = text;
+    message.hidden = false;
+  }
+  const terms=item.next_query ?? item.query;
+  const keyword = el('div',null,'keyword'), query = el('span',terms || '待补充通用品类','query');
+  const copy = el('button',null,'copy');
+  copy.type='button';
+  copy.title='复制搜索词';
+  copy.setAttribute('aria-label','复制搜索词 · '+item.name);
+  copy.append(icon('M7 7h10v10H7zM4 13H3V3h10v1'));
+  copy.onclick=async event=>{
+    if (!event.isTrusted) return;
+    try {
+      await navigator.clipboard.writeText(terms);
+      notify('已复制搜索词。');
+    } catch {
+      const range=document.createRange();
+      range.selectNodeContents(query);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      notify('已选中搜索词，请手动复制。');
+    }
+  };
+  keyword.append(query);
+  if (terms) keyword.append(copy);
+  const channels=el('div',null,'channels'), choices=el('details');
+  const summary=el('summary');
+  choices.append(summary);
+  let total=0,unfiltered=0,stale=0;
+  function openButton(platform,candidate) {
+    const label=platforms[platform];
+    const title=candidate<0?(sites.includes(platform)?'自己打开'+label:'去'+label+'搜索'):'查看'+label+'商品';
+    const button=el('button',title,candidate<0?'market':'product');
+    button.type='button';
+    button.dataset.platform=platform;
+    button.dataset.candidate=String(candidate);
+    button.append(icon('M7 4h9v9M16 4 4 16'));
+    button.onclick=async event=>{
+      if (!event.isTrusted || opening || searching || button.disabled) return;
+      opening=true;
+      button.disabled=true;
+      notify('正在请求打开'+label+'…');
+      try {
+        const result=await api('purchase_open',{revision:sheet.revision,id:sheet.id,item:index,platform,candidate});
+        if (result.status!=='opened') throw new Error('未能打开采购专用浏览器，请复制搜索词手动查询。');
+        notify('已请求在专用浏览器打开'+label+(candidate<0?'搜索页。':'商品页，请核实实际款式。'));
+      } catch(e) { notify(errorMessage(e),true); }
+      finally { button.disabled=false; opening=false; }
+    };
+    return button;
+  }
+  for (const channel of item.channels) {
+    const {platform,status}=channel;
+    if (!Object.hasOwn(platforms,platform)) continue;
+    const study=item.study?.platform===platform?item.study:null;
+    const line=el('div',null,'channel');
+    const found=channel.candidates || [];
+    const historical=found.filter(hit=>hit.stale);
+    let result=Object.hasOwn(statuses,status)?statuses[status]:'状态待确认';
+    const desktop=state.desktop_history?.[index]?.latest;
+    if(status==='not_searched' && desktop?.platform===platform && !desktop.observation){
+      if(desktop.reviewed?.length)result='已查看 '+desktop.reviewed.length+' 个款式 · 见下方记录';
+      else if(desktop.status==='candidate')result='已查看候选 · 见下方记录';
+      else if(desktop.status==='stopped')result='上次选型已停止 · 见下方历史记录';
+    }
+    if (status==='candidates') {
+      if (channel.stale || historical.length && historical.length===found.length) result='历史结果，需重新核实';
+      else if (study) result='已初筛 · 查看下方记录';
+      else if (found.every(hit=>hit.stale || hit.unfiltered)) result='仅有未筛选结果';
+    }
+    if (channel.last_status && channel.last_status!==status && Object.hasOwn(statuses,channel.last_status))
+      result+=' · '+statuses[channel.last_status];
+    const note=el('span',platforms[platform]+' · '+result,'status');
+    if (historical.length || channel.last_status || ['account_abnormal','restricted','site_challenge','sign_in_requested','site_throttled','site_page_error','page_interrupted','listing_timeout','no_extractable_listing','project_profile_in_use','cua_unavailable','cua_stopped','cua_target_changed','deferred'].includes(status)) note.classList.add('attention');
+    line.append(note);
+    if (terms) line.append(openButton(platform,-1));
+    channels.append(line);
+    if (status!=='candidates' || !Array.isArray(channel.candidates)) continue;
+    channel.candidates.forEach((product,i)=>{
+      if (!product?.title) return;
+      const link=el('div',null,'candidate');
+      const label=el('div');
+      const choice=study?.choices?.find(c=>c.url && c.url===product.url);
+      const prefix=choice?(choice.detail?'已查详情 · ':'初筛入选 · '):
+        study?.rejected?.some(c=>c.url && c.url===product.url)?'初筛未入选 · ':product.unfiltered?'平台搜索结果 · 未筛选 · ':'';
+      label.append(el('bdi',prefix+product.title));
+      if (product.stale) {
+        const seen=new Date(product.observed_at);
+        const time=product.observed_at && Number.isFinite(seen.getTime())?' · '+seen.toLocaleString('zh-CN',{hour12:false}):'';
+        label.append(el('small',(product.unfiltered?'历史搜索结果':'此前选中的候选')+time+' · 需重新核实'));
+        stale++;
+      }
+      link.append(label,openButton(platform,i));
+      choices.append(link);
+      total++;
+      if (product.unfiltered) unfiltered++;
+    });
+  }
+  if (!channels.childElementCount) channels.append(el('span','暂无可用平台，可复制搜索词。','status'));
+  let compare;
+  if (studyEnabled && terms && item.channels.some(ch=>Object.hasOwn(platforms,ch.platform))) {
+    const label=['read','no_match'].includes(item.study?.stage)?'重新选型':item.study?'继续此项选型':'对比选型';
+    compare=el('button',label,'compare');
+    compare.type='button';
+    compare.setAttribute('aria-label',label+' · '+item.name);
+    compare.onclick=event=>{
+      if (event.isTrusted && !opening && !searching) search(sheet,'purchase_study',index);
+    };
+    if (!item.study) channels.append(compare);
+  }
+  if (item.study) {
+    entry.classList.add('reviewed');
+    entry.append(identity);
+    if (compare) entry.append(compare);
+    entry.append(materialReview(item,openButton));
+    choices.className='searchRecord';
+    summary.textContent='搜索词与平台记录'+(total?' · '+total+' 条结果':'')+(stale?' · '+stale+' 条为历史记录':'');
+    summary.after(keyword,channels);
+    entry.append(choices);
+  } else {
+    entry.append(identity,keyword,channels);
+    if (total) {
+      summary.textContent='查看 '+total+(unfiltered?' 条平台结果':' 个候选商品')+(stale?' · '+stale+' 条历史记录需重新核实':' · 具体款式、接口与库存待核实');
+      entry.append(choices);
+    }
+  }
+  if(sites.length || state.desktop_history?.[index]){
+    const panel=el('section',null,'desktop-panel');
+    panel.id='desktop-row-'+index;
+    panel.setAttribute('aria-label',item.name+' · 桌面选型');
+    panel.hidden=true;
+    entry.append(panel);
+    entry.desktopPanel=panel;
+    if(state.desktop?.item===index && state.desktop.id===sheet.id) desktopProgress(panel,state.desktop);
+    else if(state.desktop_history?.[index]) desktopResult(panel,state.desktop_history[index],item);
+  }
+  if ((visualEnabled || item.visual_review || item.visual_history || item.visual_excerpt) && item.channels.some(c=>c.platform==='JD')) {
+    const visual=visualTrial(sheet,item,index,visualEnabled && !!terms);
+    if (visual) entry.append(visual);
+  }
+  entry.append(message);
+  return entry;
+}
+function pageURL(sheet) {
+  return '/purchase?'+new URLSearchParams({project,r:requested,id:sheet.id});
+}
+function checkedSheet(state,expectedId) {
+  if (state.project!==project || state.revision!==Number(requested))
+    throw new Error('项目或版本已变化，请返回工作台查看当前版本。');
+  const sheet=state.purchase;
+  if (sheet?.revision!==state.revision || !/^[0-9a-f]{32}$/.test(sheet.id) ||
+      !Array.isArray(sheet.items) || !sheet.items.length)
+    throw new Error('该版本暂无采购清单。请返回工作台询问需要购买的零件。');
+  if (expectedId!=null && expectedId!==sheet.id) {
+    $('latest').href=pageURL(sheet);
+    $('latest').hidden=false;
+    throw new Error('此清单已更新。请选择本版本的最新清单。');
+  }
+  return sheet;
+}
+function fail(e) {
+  clearTimeout(expiryTimer);
+  clearVisualTrace();
+  $('items').replaceChildren();
+  $('batch').hidden=$('desktopBatch').hidden=$('notice').hidden=$('desktopHint').hidden=$('labels').hidden=$('notes').hidden=true;
+  $('feedback').textContent=errorMessage(e);
+  $('feedback').hidden=$('retry').hidden=false;
+}
+function live(text,tone='running') {
+  $('live').textContent=text;
+  $('live').dataset.state=tone;
+  $('live').hidden=false;
+}
+function setBusy(value) {
+  searching=value;
+  $('startVisualBatch').disabled=value;
+  $('visualContinuous').disabled=value;
+  $('downloadCheck').disabled=value;
+  $('searchAll').disabled=$('resumePurchase').disabled=$('studyAll').disabled=value;
+  $('onlineTaobao').disabled=$('onlineJD').disabled=value;
+  $('switchMarket').disabled=value;
+  $('desktopAuto').disabled=$('desktopBrowser').disabled=value;
+  for(const control of $('desktopBatchActions').querySelectorAll('button,select,input'))control.disabled=value;
+  if (!value) {
+    pausing=false;
+    purchaseRunId=undefined;
+    $('pausePurchase').hidden=true;
+    $('pausePurchase').disabled=false;
+  }
+  for (const button of $('items').querySelectorAll('.market,.product,.compare')) button.disabled=value;
+}
+function reportProgress(p) {
+  if(p.desktop_review?.id===shownId && ['checking','running'].includes(p.desktop_review.status)){
+    $('desktopCurrent').hidden=$('desktopJump').hidden=true;
+    $('desktopDesign').hidden=false;
+    $('desktopDesign').textContent=desktopText(p.desktop_review);
+    live([desktopText(p.desktop_review),desktopText(p.step)].filter(Boolean).join(' '));
+    return;
+  }
+  if(p.desktop?.id===shownId){
+    const batch=p.desktop.batch;
+    $('desktopSummary').hidden=true;
+    $('desktopDesign').hidden=true;
+    if(batch){
+      const note=$('desktopCurrent');
+      note.hidden=false;
+      $('desktopJump').hidden=false;
+      $('desktopJump').href='#desktop-row-'+p.desktop.item;
+      const phase=p.desktop.finished_at?'正在保存':p.desktop.status==='waiting'?waitingReason(p.desktop.stage)+' · ':p.desktop.status==='stopping'?'正在停止':'正在查';
+      note.textContent='本轮 · '+platforms[p.desktop.platform]+(batch.round>1?' · 第 '+batch.round+' 轮补查':'')+' · '+phase+'第 '+batch.position+' / '+batch.total+' 件 · '+
+        ($('items').children[p.desktop.item]?.querySelector('h2')?.textContent||'')+
+        (batch.pausing?' · 完成本件后暂停':'');
+      for(const row of Array.from($('items').children)){
+        const old=row.desktopPanel;
+        if(old?.run && old.run!==p.desktop.run_id){
+          old.replaceChildren(el('p','本件已查完，记录已保存。整单结束后可查看详情。'));
+          old.run=undefined;
+        }
+      }
+    }
+    const panel=$('items').children[p.desktop.item]?.desktopPanel;
+    if(panel) desktopProgress(panel,p.desktop);
+  }
+  readVisualTrace(p);
+  const task=p.procurement;
+  if (task?.study) studyStats(task);
+  if (task?.status==='running' && !$('otherSearch').hidden) showOtherSearch(true);
+  $('pausePurchase').hidden=task?.status!=='running';
+  if (task?.status==='running' && /^[a-f0-9]{32}$/.test(task.run_id)) purchaseRunId=task.run_id;
+  const step=p.desktop?.id===shownId?desktopText(p.desktop):desktopText(p.visual_step ||
+    (task?.status==='running' ? task.step || p.step : p.step || p.work?.step));
+  if (!pausing && step) live(step);
+}
+$('pausePurchase').onclick=async event=>{
+  if (!event.isTrusted || !searching || pausing) return;
+  pausing=true;
+  $('pausePurchase').disabled=true;
+  try {
+    await api('purchase_pause',{revision:Number(requested),run_id:purchaseRunId});
+    if (searching) live('已请求暂停采购，正在保存检索记录…');
+  } catch(err) {
+    if (searching) {
+      pausing=false;
+      $('pausePurchase').disabled=false;
+      live(errorMessage(err),'error');
+    }
+  }
+};
+// Excerpts have no effect on the candidate count, refresh queue or check sheet.
+let excerptTimer;
+function watchExcerpts() {
+  clearTimeout(excerptTimer);
+  let next=Infinity;
+  const now=Date.now();
+  for (const block of $('items').querySelectorAll('.visual-excerpt')) {
+    const until=Number(block.dataset.expires);
+    if (until>now) { next=Math.min(next,until); continue; }
+    const panel=block.parentElement;
+    block.remove();
+    if (!panel.childElementCount && panel.className==='visual-review') panel.remove();
+  }
+  const recent=$('visualRecent');
+  if (!recent.hidden && recent.dataset.excerpt==='yes') {
+    const until=Number(recent.dataset.expires);
+    if (until>now) next=Math.min(next,until);
+    else { recent.replaceChildren(); recent.hidden=true; }
+  }
+  if (Number.isFinite(next)) excerptTimer=setTimeout(watchExcerpts,next-now);
+}
+function removeExpiredVisual() {
+  watchExcerpts();
+  const recent=$('visualRecent');
+  if (Date.now()>=Number($('visualStats').dataset.expires)) $('visualStats').hidden=true;
+  if (!recent.hidden && Date.now()>=Number(recent.dataset.expires)) {
+    recent.replaceChildren();
+    recent.hidden=true;
+  }
+  for (const block of $('items').querySelectorAll('.visual-evidence,.visual-history')) {
+    if (Date.now()>=Number(block.dataset.expires)) {
+      const panel=block.parentElement;
+      block.remove();
+      if (!panel.childElementCount) panel.remove();
+      $('visualStats').hidden=true;
+      // A 15-minute or 24-hour boundary may switch the authorization from
+      // initial screening to optional history refresh, or the reverse.
+      if (!visualBatchController) {
+        $('visualBatch').hidden=true;
+        $('startVisualBatch').onclick=()=>{};
+      }
+    }
+  }
+}
+function watchExpiry(sheet,check) {
+  clearTimeout(expiryTimer);
+  const checkExpiry=Date.parse(check?.expires_at);
+  const times=[Date.parse(sheet.next_expiry),checkExpiry,
+    ...sheet.items.map(item=>visualUntil(item.visual_review)||historyUntil(item))];
+  const now=Date.now(), delay=Math.min(...times.filter(n=>n>now))-now;
+  if (!Number.isFinite(delay)) return;
+  async function refresh() {
+    removeExpiredVisual();
+    if (Date.now()>=checkExpiry) $('purchaseCheck').hidden=true;
+    if (searching || opening) { expiryTimer=setTimeout(refresh,2000); return; }
+    try {
+      const state=await api('status');
+      if (shownId!==sheet.id || searching || opening) return;
+      // Only refresh the local evidence. Never replay a marketplace query on expiry.
+      const current=checkedSheet(state,sheet.id);
+      if (current.next_expiry===sheet.next_expiry && purchaseSnapshot(state)?.version===check?.version &&
+          !sheet.items.some(item=>item.visual_review && !visualUntil(item.visual_review) ||
+                                  item.visual_history && !historyUntil(item))) return watchExpiry(current,check);
+      render(state,current);
+    } catch (err) {
+      live('候选记录已到期，请刷新清单核实。'+errorMessage(err),'error');
+      watchExpiry(sheet,check);
+    }
+  }
+  expiryTimer=setTimeout(refresh,Math.max(1,Math.min(2147483647,delay+10)));
+}
+function switchTarget(state,sheet) {
+  const from=sheet.items[0]?.channels?.[0]?.platform;
+  const choices=state.switch_channels;
+  if (!state.market_switch_controls || !state.procurement || !Object.hasOwn(platforms,from) ||
+      !sheet.items.every(i=>i.channels.length===1 && i.channels[0].platform===from) ||
+      !Array.isArray(choices) || choices.length!==1) return null;
+  const [target]=choices;
+  return typeof target==='string' && target!==from && Object.hasOwn(platforms,target) ? target : null;
+}
+function retainedVisual(item) {
+  const v=item?.visual_review;
+  return typeof v?.version==='string' && /^[a-f0-9]{64}$/.test(v.version) && visualUntil(v)>0;
+}
+function visualKind(item) {
+  if (!item || item.study?.review?.status==='verified') return '';
+  if (item.visual_history) {
+    if (!historyUntil(item)) return '';
+    if (!item.visual_history.conflicts.length) return 'history';
+    return item.visual_history.retry_allowed?'conflict':'';
+  }
+  if (!retainedVisual(item)) return 'pending';
+  const v=item.visual_review;
+  return v.review.status==='mismatch' && (v.retry_allowed===undefined || v.retry_allowed===true)?'conflict':'';
+}
+function needsVisualLookup(item) {
+  return !!visualKind(item);
+}
+function visualEmptyAt(item) {
+  const row=item?.visual_empty;
+  if (typeof row?.observed_at!=='string' || typeof row.expires_at!=='string') return 0;
+  const at=Date.parse(row.observed_at),until=Date.parse(row.expires_at),now=Date.now();
+  return at>0 && at<=now && now<until && until-at<=86400000 ? at:0;
+}
+function visualVersion(item) {
+  return item.visual_review?.version || item.visual_history?.version;
+}
+function visualBatchRows(state,sheet) {
+  const rows=state.visual_batch_rows, allowed=state.visual_review_rows;
+  if (['changed','error'].includes(state.status) || !Array.isArray(rows) || !rows.length ||
+      rows.length>64 || !Array.isArray(allowed) ||
+      new Set(rows).size!==rows.length || !rows.every(index=>Number.isSafeInteger(index) && index>=0 &&
+      allowed.includes(index) && sheet.items[index]?.channels.some(c=>c.platform==='JD') &&
+      needsVisualLookup(sheet.items[index]))) return [];
+  // An optional update cannot be silently added to a first-pass search.
+  if (rows.some(i=>visualKind(sheet.items[i])==='history')) {
+    if (allowed.some(i=>['pending','conflict'].includes(visualKind(sheet.items[i]))) ||
+        rows.some((i,n)=>n && Date.parse(sheet.items[i].visual_history.observed_at)<
+          Date.parse(sheet.items[rows[n-1]].visual_history.observed_at))) return [];
+  }
+  return rows;
+}
+function visualOnlineRows(state,sheet) {
+  const rows=state.visual_online_rows;
+  if (state.online_visual_controls!==true || state.procurement || state.busy || sheet.revision<1 ||
+      ['changed','error','running'].includes(state.status) || state.work?.status==='running' ||
+      !Array.isArray(state.study_channels) || !state.study_channels.includes('JD') ||
+      !Array.isArray(rows) || !rows.length || rows.length>64 || new Set(rows).size!==rows.length ||
+      !sheet.items.every(item=>item.channels?.some(c=>c.platform==='JD')) ||
+      !rows.every(i=>Number.isSafeInteger(i) && i>=0 && i<sheet.items.length &&
+        visualText(sheet.items[i].next_query??sheet.items[i].query,96))) return [];
+  return rows;
+}
+function sameVisualOrder(source,target) {
+  const line=i=>[i.part,i.name,i.quantity,i.query,i.next_query??i.query,i.criteria,i.detail];
+  return source.items.length===target.items.length && source.items.every((item,i)=>
+    JSON.stringify(line(item))===JSON.stringify(line(target.items[i])));
+}
+function showOtherSearch(open) {
+  $('legacySearch').hidden=!open;
+  $('otherSearch').setAttribute('aria-expanded',String(open));
+}
+$('otherSearch').onclick=event=>{
+  if (event.isTrusted && !$('otherSearch').hidden && $('pausePurchase').hidden)
+    showOtherSearch($('legacySearch').hidden);
+};
+function visualPrimary(state,sheet) {
+  return state.prefer_visual_batch===true && !state.online_visual_controls &&
+    !['changed','error'].includes(state.status) &&
+    sheet.items.every(i=>i.channels.length===1 && i.channels[0].platform==='JD');
+}
+function showVisualStats(state,sheet,preferred) {
+  const stats=$('visualStats');
+  stats.hidden=!preferred;
+  stats.replaceChildren();
+  stats.dataset.expires='';
+  if (!preferred) return;
+  // A retained reading can still be unsuitable. Count the readback, not
+  // a purchase or a verified part, and keep archive-only receipts apart.
+  const current=sheet.items.filter(retainedVisual);
+  const history=sheet.items.filter(i=>historyUntil(i)).length;
+  const expires=sheet.items.map(i=>visualUntil(i.visual_review)||historyUntil(i)).filter(Boolean);
+  stats.dataset.expires=String(Math.min(...expires));
+  const mismatch=current.filter(i=>i.visual_review.review.status==='mismatch').length;
+  const eligible=new Set(Array.isArray(state.visual_review_rows)?state.visual_review_rows:[]);
+  const pending=sheet.items.filter((i,n)=>eligible.has(n) && visualKind(i)==='pending').length;
+  for(const [label,count] of [['已读参数',current.length],['待查',pending],['历史记录',history]]) {
+    const entry=el('span',label+' ');
+    entry.append(el('strong',count+' 项'));
+    stats.append(entry);
+  }
+  stats.append(el('span',(mismatch?'已读中有 '+mismatch+' 项规格不符。':'')+'商家参数仍需核对工程接口。'));
+}
+let visualBatchController;
+function showVisualBatch(state,sheet) {
+  const initial=visualOnlineRows(state,sheet), online=initial.length>0;
+  const rows=online?initial:visualBatchRows(state,sheet);
+  const preferred=visualPrimary(state,sheet);
+  const historyOnly=rows.length && visualKind(sheet.items[rows[0]])==='history';
+  const retries=rows.filter(i=>visualKind(sheet.items[i])==='conflict').length;
+  const minutes=rows.length>1?Math.min(120,20+4*(rows.length-1)):0;
+  $('visualContinuousOption').hidden=!minutes;
+  $('visualContinuousLabel').textContent=minutes?'连续查本批 · 最长 '+minutes+' 分钟':'';
+  if (!visualBatchController) $('visualContinuous').checked=false;
+  $('visualBatch').hidden=!rows.length;
+  $('visualOnlineHint').hidden=$('visualOnlineScope').hidden=!online;
+  $('visualOnlineQueries').replaceChildren(...initial.map(i=>{
+    const item=sheet.items[i];
+    return el('li','第 '+(i+1)+' 项 · '+item.name+' · '+(item.next_query??item.query));
+  }));
+  $('startVisualBatch').setAttribute('aria-describedby','visualCount '+(online?'visualOnlineHint ':'')+'visualScope visualOrder');
+  $('startVisualBatch').textContent=online?'用京东逐项选型':historyOnly?'更新历史选款':
+    preferred?'继续京东逐项选型':'京东逐项选型';
+  $('visualCount').textContent=online?'从离线清单选型 · 京东 · '+rows.length+' 项物料':
+    historyOnly?'京东历史选款 · '+rows.length+' 项，可按需从最早的记录开始更新':
+    rows.length?(preferred?'本轮查阅 ':'京东待查 · ')+rows.length+' 项物料'+
+    (retries?'，其中 '+retries+' 项规格不符，继续找其他款式':''):'';
+  $('startVisualBatch').onclick=event=>{
+    if (event.isTrusted && rows.length && !searching && !opening && shownId===sheet.id)
+      return startVisualBatch(sheet,rows,online,
+        minutes && $('visualContinuous').checked===true?minutes:0);
+  };
+}
+function stopVisualBatch() {
+  if (!visualBatchController || visualBatchController.signal.aborted) return;
+  $('stopVisualBatch').disabled=true;
+  live('正在停止逐项选型，核对已保存的记录…');
+  visualBatchController.abort();
+}
+$('stopVisualBatch').onclick=event=>{if (event.isTrusted) stopVisualBatch();};
+window.addEventListener('pagehide',stopVisualBatch);
+async function readVisualStatus(interrupted) {
+  let state=await api('status');
+  // Aborting fetch does not roll back an in-flight server write. Observe
+  // that operation briefly, never replay the order or marketplace request.
+  for (let i=0;interrupted && state.busy && i<3;i++) {
+    readVisualTrace(state);
+    await new Promise(resolve=>setTimeout(resolve,700));
+    state=await api('status');
+  }
+  return state;
+}
+async function startVisualBatch(sheet,rows,online=false,minutes=0) {
+  setBusy(true);
+  clearVisualTrace();
+  const active=visualBatchController=new AbortController();
+  const stop=$('stopVisualBatch');
+  $('visualBatch').dataset.running='yes';
+  $('visualActing').hidden=false;
+  $('visualActing').textContent='本轮最长 '+(minutes||20)+' 分钟。请保留采购页和专用窗口，登录或验证时由本人处理。';
+  $('startVisualBatch').hidden=true;
+  stop.disabled=stop.hidden=false;
+  live('正在核对本版清单和待查物料…');
+  let timer,seenVersion,requestedVersion,prior,priorExcerpts,retryAfter=0,refreshAt=Infinity;
+  const recent=$('visualRecent');
+  async function readSaved(pointer) {
+    const due=Date.now()>=refreshAt;
+    if (!pointer || pointer.id!==sheet.id || pointer.revision!==sheet.revision ||
+        !rows.includes(pointer.index) || typeof pointer.version!=='string' || !/^[a-f0-9]{64}$/.test(pointer.version) ||
+        (seenVersion===pointer.version && !due) || prior?.get(pointer.index)===pointer.version ||
+        priorExcerpts?.get(pointer.index)===pointer.version ||
+        (Date.now()<retryAfter && pointer.version===requestedVersion)) return;
+    // Progress may name a receipt. Only a fresh projection may show its contents.
+    requestedVersion=pointer.version;
+    retryAfter=Date.now()+10000;
+    const state=await api('status');
+    if (visualBatchController!==active || active.signal.aborted || state.status==='changed' || state.status==='error') return;
+    const projected=checkedSheet(state,sheet.id),row=projected.items[pointer.index];
+    readVisualTrace(state);
+    if (!row || row.name!==sheet.items[pointer.index].name) return;
+    const excerpt=row.visual_excerpt, until=excerptUntil(excerpt);
+    const reading=until && excerpt.version===pointer.version;
+    if (!reading && (!(retainedVisual(row) || historyUntil(row)) || visualVersion(row)!==pointer.version)) return;
+    seenVersion=pointer.version;
+    retryAfter=0;
+    showVisualStats(state,projected,visualPrimary(state,projected));
+    refreshAt=Number($('visualStats').dataset.expires)||Infinity;
+    recent.dataset.excerpt=reading?'yes':'no';
+    if (reading) {
+      recent.dataset.expires=String(until);
+      recent.replaceChildren(el('strong','第 '+(pointer.index+1)+' 行 · '+row.name+' · 京东商品页摘录'),
+        el('p',excerpt.product+' · 京东商品编号 '+excerpt.item_number),
+        el('p','型号未核实，未计入候选。'),el('p','商家标注 · '+excerpt.quotes.slice(0,2).join('，')));
+      recent.hidden=false;
+      watchExcerpts();
+      return;
+    }
+    if (!retainedVisual(row)) {
+      recent.hidden=true;
+      recent.replaceChildren();
+      return;
+    }
+    const v=row.visual_review;
+    recent.dataset.expires=String(visualUntil(v));
+    const label=v.review.status==='mismatch'?'规格不符，暂不采用':'已回读，待核实';
+    recent.replaceChildren(el('strong','第 '+(pointer.index+1)+' 行 · '+row.name+' · '+label+' · '+v.product),
+      el('p','所选款式 · '+v.variant),el('p','商家标注 · '+v.quotes.slice(0,2).join('，')));
+    recent.hidden=false;
+  }
+  async function poll() {
+    removeExpiredVisual();
+    try {
+      const p=await api('progress');
+      if (visualBatchController===active && !active.signal.aborted) {
+        if (visualText(p.visual_step,600)) live(p.visual_step);
+        readVisualTrace(p);
+        await readSaved(p.visual_checkpoint);
+      }
+    } catch { /* A missing update does not mean that the current row failed. */ }
+    if (visualBatchController===active && !active.signal.aborted) timer=setTimeout(poll,1200);
+  }
+  try {
+    const before=await api('status');
+    let current;
+    try { current=checkedSheet(before,sheet.id); } catch (err) { return fail(err); }
+    if (before.status==='changed') return fail(new Error('工程已变更，请返回工作台核对当前清单。'));
+    if (active.signal.aborted) return live('本次未开始检索。','done');
+    if (before.busy || before.status==='running' || before.work?.status==='running' || before.procurement?.status==='running')
+      return live('已有任务在运行，请等本轮结束后再试。','error');
+    const fresh=online?visualOnlineRows(before,current):visualBatchRows(before,current);
+    if ((online && !sameVisualOrder(sheet,current)) || fresh.length!==rows.length || fresh.some((idx,i)=>idx!==rows[i] ||
+        visualKind(current.items[idx])!==visualKind(sheet.items[idx]) ||
+        visualEmptyAt(current.items[idx])!==visualEmptyAt(sheet.items[idx]) ||
+        visualVersion(current.items[idx])!==visualVersion(sheet.items[idx]))) {
+      render(before,current);
+      return live('待查物料已变化。请核对更新后的清单，本次未启动。','done');
+    }
+    if (online) {
+      live('正在为本版离线清单建立京东工作单…');
+      let created,problem;
+      try {
+        created=await api('purchase_visual_online',{revision:sheet.revision,id:sheet.id},active.signal);
+      } catch (err) { problem=err; }
+      // Keep the same page and abort owner. A reload after a lost status
+      // response should still open the newly acknowledged sheet.
+      const valid=created?.revision===sheet.revision && typeof created.id==='string' &&
+        /^[0-9a-f]{32}$/.test(created.id) && created.id!==sheet.id;
+      if (valid) history.replaceState(null,'',pageURL(created));
+      let state,next;
+      try {
+        state=await readVisualStatus(problem || active.signal.aborted);
+        next=checkedSheet(state);
+        if (state.status==='changed') throw new Error('工程已变更，请返回工作台核对当前清单。');
+        if (!valid || created.id!==next.id) history.replaceState(null,'',pageURL(next));
+        render(state,next);
+        setBusy(true);
+      } catch (err) { return fail(err); }
+      if (active.signal.aborted) return live('本次未开始检索。请核对当前清单。','done');
+      if (problem) return live('未能确认京东工作单，本次未启动检索。'+errorMessage(problem),'error');
+      const ready=visualBatchRows(state,next);
+      if (!valid || created.id!==next.id ||
+          state.busy || state.status==='running' || state.work?.status==='running' || state.procurement?.status==='running' ||
+          !sameVisualOrder(current,next) || ready.length!==rows.length || ready.some((i,n)=>i!==rows[n]) ||
+          !next.items.every(item=>item.channels.length===1 && item.channels[0].platform==='JD'))
+        return live('工作单或检索范围已变化，本次未启动检索。请核对当前清单。','error');
+      sheet=current=next;
+    }
+    prior=new Map(fresh.map(i=>[i,visualVersion(current.items[i])]));
+    priorExcerpts=new Map(fresh.map(i=>[i,current.items[i].visual_excerpt?.version]));
+    beginVisualTrace(sheet.id,fresh);
+    live('请在采购专用窗口点击「智造 · 只读选型」扩展，开始逐项查看。');
+    // The long offline query list just collapsed. Bring Stop and progress
+    // back into view once, without moving focus during polling or resumption.
+    if (online) $('visualBatch').scrollIntoView({behavior:'instant',block:'center'});
+    timer=setTimeout(poll,650);
+    let answer,problem;
+    try {
+      answer=await api('purchase_visual_batch',{revision:sheet.revision,id:sheet.id,
+        ...(minutes?{continuousMinutes:minutes}:{})},active.signal);
+    } catch (err) { problem=err; }
+    clearTimeout(timer);
+    visualBatchController=null;
+    stop.disabled=true;
+    live('正在核对本版已保存的记录…');
+    // An interrupted request may have saved earlier rows. Only the local
+    // status snapshot can supply cards and authorize the next group of rows.
+    const state=await readVisualStatus(problem);
+    let latest;
+    try { latest=checkedSheet(state,sheet.id); } catch (err) { return fail(err); }
+    if (state.status==='changed') return fail(new Error('工程已变更，请返回工作台核对当前清单。'));
+    render(state,latest);
+    const remaining=visualBatchRows(state,latest), left=remaining.length;
+    const refreshOnly=left && visualKind(latest.items[remaining[0]])==='history';
+    const updated=rows.filter(i=>retainedVisual(latest.items[i]) &&
+      latest.items[i].visual_review.version!==prior.get(i));
+    const conflicts=updated.filter(i=>latest.items[i].visual_review.review.status==='mismatch').length;
+    const saved=updated.length-conflicts;
+    const archivedRows=rows.filter(i=>historyUntil(latest.items[i]) &&
+      latest.items[i].visual_history.version!==prior.get(i));
+    const archived=archivedRows.length;
+    // Each attempted line has one final receipt. An earlier excerpt can
+    // remain visible beside a new selection without being a second result.
+    const selections=new Set([...updated,...archivedRows]);
+    const excerpts=rows.filter(i=>!selections.has(i) && excerptUntil(latest.items[i].visual_excerpt) &&
+      latest.items[i].visual_excerpt.version!==priorExcerpts.get(i)).length;
+    const result=answer?.status==='batch' && Number.isSafeInteger(answer.total) && answer.total<=rows.length &&
+      Number.isSafeInteger(answer.attempted) && answer.attempted>=selections.size+excerpts && answer.attempted<=answer.total &&
+      answer.saved===saved && (answer.conflicts??0)===conflicts && (answer.archived??0)===archived &&
+      (answer.excerpts??0)===excerpts &&
+      visualText(answer.message,600);
+    const message=active.signal.aborted?'已停止逐项选型。':problem?'本轮中断。'+errorMessage(problem):
+      result || (answer?.status==='incomplete' && visualText(answer.message,600))
+        ? answer.message:'候选记录可能已更新，请以下方本版记录为准。';
+    const progress=result?'已查 '+answer.attempted+' / '+answer.total+' 项。'+
+      (saved?'候选尚未核实。':'')+(excerpts?'商品页摘录未计入候选。':''):
+      '本轮新增 '+saved+' 项待核候选。'+(conflicts?'另有 '+conflicts+' 项规格不符，未计入候选。':'')+
+      (excerpts?'另有 '+excerpts+' 项商品页摘录，未计入候选。':'')+
+      (archived?'本轮保存的 '+archived+' 项已转为历史记录，未计入当前候选。':'');
+    const next=refreshOnly?'有 '+left+' 项已过期，可按需点击「更新历史选款」。':
+      left?'还有 '+left+' 项待查，可再次点击「'+$('startVisualBatch').textContent+'」。':'';
+    live(message+' '+progress+next,
+      result || active.signal.aborted?'done':'error');
+  } catch (err) {
+    live('未能读取最新采购记录，当前仍显示上次清单。请刷新后核对。'+errorMessage(err),'error');
+  } finally {
+    clearTimeout(timer);
+    visualBatchController=null;
+    $('visualContinuous').checked=false;
+    $('visualActing').hidden=true;
+    $('visualBatch').dataset.running='no';
+    recent.hidden=true;
+    recent.replaceChildren();
+    stop.hidden=true;
+    $('startVisualBatch').hidden=false;
+    setBusy(false);
+    updates?.postMessage({project,revision:sheet.revision});
+  }
+}
+function purchaseSnapshot(state) {
+  const info=state.purchase_check, sheet=state.purchase;
+  if (!info || !sheet || ['changed','error'].includes(state.status) ||
+      state.project!==project || state.revision!==Number(requested) || info.project!==project ||
+      info.revision!==state.revision || sheet.revision!==state.revision || info.sheet!==sheet.id ||
+      typeof info.sheet!=='string' || !/^[a-f0-9]{32}$/.test(info.sheet) ||
+      typeof info.version!=='string' || !/^[a-f0-9]{64}$/.test(info.version) ||
+      !visualText(info.summary,600) || typeof info.expires_at!=='string' ||
+      info.expires_at!=='' && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(info.expires_at) ||
+        !(Date.parse(info.expires_at)>Date.now()))) return null;
+  if (info.scope==='candidate') {
+    const draft=state.work?.candidate;
+    if (!draft || draft.previous || info.candidate!==draft.id ||
+        typeof info.candidate!=='string' || !/^[a-f0-9]{32}$/.test(info.candidate)) return null;
+  } else if (info.candidate!=='' || !(info.scope==='order' || info.scope==='release' && state.revision>0)) return null;
+  return info;
+}
+function showPurchaseCheck(state) {
+  const check=purchaseSnapshot(state);
+  const button=$('downloadCheck');
+  $('purchaseCheck').hidden=!check;
+  button.onclick=null;
+  if (!check) return;
+  const label={release:'正式版',candidate:'未发布草稿',order:'本张采购清单'}[check.scope];
+  $('checkSummary').textContent=check.summary;
+  $('checkScope').textContent=label+' · 可打印的核对快照，记录生成时的情况。'+
+    (check.expires_at?'部分记录于 '+localTime(check.expires_at)+' 到期。':'')+'下单前仍需核实款式和接口。';
+  button.onclick=async function download(event) {
+    if (!event.isTrusted || button.disabled || searching || opening || $('batch').hidden ||
+        shownId!==check.sheet || button.onclick!==download) return;
+    button.disabled=true;
+    opening=true;
+    try {
+      const fresh=await api('status');
+      if (button.onclick!==download || shownId!==check.sheet || $('batch').hidden) return;
+      try { checkedSheet(fresh); } catch (err) { return fail(err); }
+      if (fresh.status==='changed') return fail(new Error('工程已变更，请返回工作台核对当前清单。'));
+      const current=purchaseSnapshot(fresh);
+      if (current?.version!==check.version || current.sheet!==check.sheet ||
+          current.scope!==check.scope || current.candidate!==check.candidate ||
+          check.expires_at && Date.parse(check.expires_at)<=Date.now()) {
+        applyUpdate(fresh);
+        return live('清单或核对快照已更新，未下载旧副本。请核对最新记录后再下载。','done');
+      }
+      const link=el('a');
+      link.href='/purchase-check?'+new URLSearchParams({p:project,r:String(current.revision),id:current.sheet,v:current.version});
+      link.download='';
+      link.click();
+    } catch (err) { live('未能确认最新版核对单，本次未下载。'+errorMessage(err),'error'); }
+    finally { opening=false; button.disabled=false; }
+  };
+  return check;
+}
+function render(state,sheet) {
+  if(!state.busy && !searching){
+    $('live').hidden=true;
+    $('live').textContent='';
+  }
+  if (shownId!==sheet.id || state.status==='changed') clearVisualTrace();
+  const preferred=visualPrimary(state,sheet);
+  const keepOther=shownId===sheet.id && $('batch').dataset.mode==='visual' && !$('legacySearch').hidden;
+  const rows=sheet.items.map((item,index)=>{
+    const entry=row(sheet,item,index,!!state.procurement?.study,state.visual_review_rows?.includes(index),state);
+    if (shownId===sheet.id) {
+      const previous=Array.from($('items').children[index]?.querySelectorAll('details') || [])
+        .filter(detail=>detail!==visualTrace?.box);
+      entry.querySelectorAll('details').forEach((detail,i)=>{
+        if (previous?.[i]?.open && previous[i].dataset.history===detail.dataset.history) detail.open=true;
+      });
+    }
+    return entry;
+  });
+  shownId=sheet.id;
+  watchExpiry(sheet,showPurchaseCheck(state));
+  $('title').textContent=state.work?.candidate?.title || sheet.title || state.title || project;
+  document.title='采购清单 · '+$('title').textContent;
+  $('count').textContent='物料与数量 · '+rows.length+' 项';
+  $('items').replaceChildren(...rows);
+  if (state.busy) readVisualTrace(state);
+  mountVisualTrace();
+  watchExcerpts();
+  $('feedback').hidden=true;
+  $('notice').hidden=false;
+  const desktopReady=state.desktop_rows?.some(row=>row.length) || state.desktop_online_rows?.length;
+  $('desktopHint').hidden=!desktopReady;
+  if(state.desktop?.browser && !state.desktop.batch)$('desktopBrowser').value=state.desktop.browser;
+  showBrowserHint();
+  showDesktopBatch(state,sheet);
+  $('labels').hidden=sheet.items.some(item=>item.study);
+  $('notes').hidden=true;
+  if (Array.isArray(sheet.notes) && sheet.notes.length) {
+    $('notes').querySelector('ul').replaceChildren(...sheet.notes.map(note=>el('li',note)));
+    $('notes').hidden=false;
+  }
+  const found=sheet.items.filter(item=>item.channels.some(c=>c.status==='candidates' && c.candidates?.some(h=>!h.stale && !h.unfiltered)));
+  const pending=sheet.items.filter(item=>!item.study && !found.includes(item) && item.channels.some(c=>c.candidates?.some(h=>!h.stale && h.unfiltered)));
+  const historical=sheet.items.filter(item=>item.channels.some(c=>c.candidates?.some(h=>h.stale)));
+  const task=state.procurement, more=task?.pending>0;
+  studyStats(task);
+  $('batch').dataset.mode=preferred?'visual':'';
+  $('legacyTitle').hidden=$('otherSearch').hidden=!preferred;
+  showOtherSearch(!preferred || keepOther || task?.status==='running');
+  showVisualStats(state,sheet,preferred);
+  showVisualBatch(state,sheet);
+  const tracked=Number.isInteger(task?.pending);
+  const progress=task?.study?'选型概览 · '+rows.length+' 项物料':tracked?'已查 '+(rows.length-task.pending)+' / '+rows.length+' 项':found.length+' / '+rows.length+' 项物料有候选商品';
+  $('batchTitle').textContent=preferred?'京东逐项选型 · '+rows.length+' 项物料':
+    [progress,!task?.study && tracked && found.length && found.length+' 项有候选商品',
+    pending.length && pending.length+' 项待筛选',historical.length && historical.length+' 项有历史结果需重新核实'].filter(Boolean).join(' · ');
+  const desktopCount=Object.keys(state.desktop_history||{}).length;
+  if(desktopReady && !preferred)$('batchTitle').textContent='其他检索方式 · '+$('batchTitle').textContent;
+  if(desktopReady && desktopCount) $('batchTitle').textContent+=' · 本机选型已有 '+desktopCount+' 项记录';
+  // All rows share the project's permitted channels. Never expand a mixed or narrowed list.
+  const channels=Object.keys(platforms).filter(p=>sheet.items.every(i=>i.channels.some(c=>c.platform===p)));
+  const labels=channels.map(p=>platforms[p]).join('、');
+  const request='只查当前版本整张采购清单。请按用途和必要规格，仅在'+labels+'重新检索所有物料，不限定参考品牌和货号，不修改设计。';
+  $('batch').hidden=false;
+  const online=state.online_study_controls && !task && Array.isArray(state.study_channels)
+    ? state.study_channels.filter(p=>channels.includes(p)) : [];
+  const target=switchTarget(state,sheet);
+  $('otherSearch').textContent=target?'其他检索方式与换站':'其他检索方式';
+  $('switchMarket').hidden=$('switchHint').hidden=!target;
+  $('switchMarket').textContent=target?'改用'+platforms[target]+'整单选型':'';
+  $('switchMarket').onclick=event=>{
+    if(event.isTrusted && target && !opening && !searching) search(sheet,'purchase_switch',target);
+  };
+  $('instruction').hidden=$('searchAll').hidden=!channels.length || online.length>0;
+  if(online.length){
+    $('studyHint').hidden=false;
+    $('studyHint').textContent=visualOnlineRows(state,sheet).length
+      ? '这是离线备料清单。整单选型按预设步骤查找商品。京东逐项选型使用浏览器扩展，模型根据页面画面选择款式并查阅参数。'
+      : '这是离线备料清单。选择一个平台后，系统会联网逐项查看款式和参数，保留当前设计。';
+  }
+  for(const platform of ['Taobao','JD']){
+    const button=$('online'+platform);
+    button.hidden=!online.includes(platform);
+    button.classList.toggle('primary',online[0]===platform);
+    button.onclick=event=>{
+      if(event.isTrusted && online.includes(platform) && !opening && !searching) search(sheet,'purchase_study',platform);
+    };
+  }
+  $('request').textContent=request;
+  $('resumePurchase').hidden=!more;
+  $('resumePurchase').textContent=preferred?'继续传统检索':'继续未完成检索';
+  $('resumePurchase').classList.toggle('primary',!preferred);
+  $('searchAll').textContent=preferred?'传统整单重新检索':'整单重新检索';
+  const canStudy=task?.study?.remaining>0 && channels.length && sheet.items.some(i=>i.query);
+  $('studyAll').hidden=!canStudy;
+  $('studyAll').textContent=sheet.items.some(i=>i.study)?preferred?'继续传统选型':'继续选型':
+    preferred?'传统整单选型':'整单选型';
+  $('studyAll').classList.toggle('primary',!preferred && !!canStudy && !more);
+  $('searchAll').classList.toggle('primary',!preferred && !more && !canStudy);
+  const reason=task && ['paused','blocked'].includes(task.status) && task.step;
+  $('resumeHint').hidden=!more;
+  if (more) $('resumeHint').textContent=task.pending+' 项待续查。补查会保留已查项，不修改设计，也不占用构建次数。';
+  if (reason && !searching && !preferred) live('上次检索 · '+desktopText(reason),task.status==='blocked'?'error':'done');
+  $('resumePurchase').onclick=event=>{
+    if (event.isTrusted && more && !opening && !searching) search(sheet,'purchase_resume');
+  };
+  $('studyAll').onclick=event=>{
+    if (event.isTrusted && canStudy && !opening && !searching) search(sheet,'purchase_study');
+  };
+  $('searchAll').onclick=event=>{
+    if (event.isTrusted && !opening && !searching && channels.length) search(sheet,'ask',request);
+  };
+}
+function followPublishedSheet(state,sourceId){
+  const report=state.desktop_review,sheet=state.purchase;
+  // A different tab can update the project. Only follow a version explicitly
+  // linked by this workbench's own completed desktop design transaction.
+  if(!report || !sourceId || state.project!==project || state.status==='changed' ||
+      !Number.isSafeInteger(state.revision) || state.revision<=Number(requested) ||
+      !((sourceId===report.origin_id && Number(requested)===report.origin_revision) ||
+        (sourceId===report.id && Number(requested)===report.revision)) ||
+      !(report.result_revision===state.revision && report.result_id===sheet?.id && report.status==='published' ||
+        report.revision===state.revision && report.id===sheet?.id && report.round>1) ||
+      sheet?.revision!==state.revision || !/^[a-f0-9]{32}$/.test(sheet.id) || !Array.isArray(sheet.items) ||
+      !sheet.items.length)return false;
+  requested=String(state.revision);
+  $('version').textContent=project+' · r'+requested.padStart(3,'0');
+  $('latest').hidden=true;
+  applyUpdate(state);
+  if(state.busy && searching)setBusy(true);
+  return true;
+}
+function applyUpdate(state) {
+  const updated=checkedSheet(state);
+  render(state,updated);
+  history.replaceState(null,'',pageURL(updated));
+}
+async function search(sheet,action,argument) {
+  clearVisualTrace();
+  const resume=action==='purchase_resume', switching=action==='purchase_switch', study=switching || action==='purchase_study';
+  setBusy(true);
+  live('正在核对清单版本…');
+  let stopped=false,timer,announced=false;
+  async function poll() {
+    try {
+      const p=await api('progress');
+      if (!stopped && p.busy) {
+        reportProgress(p);
+        if (!announced) {
+          updates?.postMessage({project,revision:sheet.revision});
+          announced=true;
+        }
+      }
+    } catch {
+      if (!stopped) live('暂未收到检索进度，正在等待本机工作台响应…');
+    }
+    if (!stopped) timer=setTimeout(poll,1200);
+  }
+  try {
+    const before=await api('status');
+    try { checkedSheet(before,sheet.id); }
+    catch (err) { return fail(err); }
+    const platform=study && typeof argument==='string' ? argument : null;
+    if(platform && (switching ? switchTarget(before,before.purchase)!==platform :
+        !before.online_study_controls || !before.study_channels?.includes(platform))){
+      applyUpdate(before);
+      return live('清单或允许的平台已变化，请按当前状态重新选择。','error');
+    }
+    if (before.busy || before.work?.status==='running' || before.procurement?.status==='running' || before.status==='running')
+      throw new Error('该项目正在运行，请返回工作台查看进度。');
+    if (resume && !(before.procurement?.pending>0)) {
+      applyUpdate(before);
+      return live('已没有待续查项。','done');
+    }
+    live(switching?'正在切换到'+platforms[platform]+'，下方仍是原清单，待新结果返回后更新。':
+      study?'正在启动选型，核对商品与物料需求…':resume?'正在从上次中断处继续检索…':'已请求整单检索，正在整理物料需求…');
+    timer=setTimeout(poll,400);
+    const state=resume || study
+      ? await api(action,{revision:sheet.revision,id:sheet.id,...(platform?{platform}:study && argument!==undefined?{item:argument}:{})})
+      : await api('ask',{message:argument,revision:sheet.revision,id:crypto.randomUUID()});
+    try { applyUpdate(state); }
+    catch (err) { return fail(err); }
+    const task=state.procurement;
+    if (task?.step && ['paused','blocked'].includes(task.status)) {
+      live(task.step,task.status==='blocked'?'error':'done');
+    } else if (study) {
+      live(task?.step || state.message || '本轮选型结束，请查看对应物料的选型依据。',task?.status==='blocked'?'error':'done');
+    } else if (resume) {
+      if (task?.status==='complete') live('续查完成。请核实商品款式和接口，设计任务保留原进度。','done');
+      else live(task?.step || state.message || '续查已暂停，已保留检索记录。',task?.status==='paused'?'done':'error');
+    } else if (state.status==='answer')
+      live('本轮查询已结束。请查看每项的检索结果，候选商品仍需核对。','done');
+    else live('本轮状态 · '+(state.message || '请返回工作台查看进度。'),'error');
+  } catch(err) { live(errorMessage(err),'error'); }
+  finally {
+    stopped=true;
+    clearTimeout(timer);
+    setBusy(false);
+    updates?.postMessage({project,revision:sheet.revision});
+  }
+}
+async function follow(state) {
+  if (searching || opening) return;
+  const active=state.busy || state.procurement?.status==='running';
+  if (!active) {
+    if(!followPublishedSheet(state,shownId))applyUpdate(state);
+    if (state.procurement?.step && !visualPrimary(state,state.purchase))
+      live('上次检索 · '+desktopText(state.procurement.step),state.procurement.status==='blocked'?'error':'done');
+    return;
+  }
+  setBusy(true);
+  if (!state.desktop && !state.desktop_review) beginVisualTrace(shownId,Array.from($('items').children,(_,i)=>i));
+  reportProgress(state);
+  try {
+    // Follow the existing job after a reload or an update from another tab. Never replay it.
+    while (true) {
+      await new Promise(resolve=>setTimeout(resolve,1200));
+      const p=await api('progress');
+      if (!p.busy) break;
+      if(p.desktop && p.desktop.id!==shownId && p.desktop.batch?.round>1){
+        const current=await api('status');
+        if(followPublishedSheet(current,shownId)){
+          reportProgress(current);
+          continue;
+        }
+      }
+      reportProgress(p);
+    }
+    const latest=await api('status');
+    const review=latest.desktop_review;
+    if(review && [review.id,review.origin_id,review.result_id].includes(shownId) && (state.desktop_review || state.desktop?.batch)){
+      if(latest.revision===Number(requested) && latest.purchase?.revision===latest.revision)applyUpdate(latest);
+      else if(!followPublishedSheet(latest,shownId)){
+        fail(new Error(desktopText(review)));
+        if(latest.purchase?.id && latest.purchase.revision===latest.revision){
+          $('latest').href='/purchase?'+new URLSearchParams({project,r:latest.revision,id:latest.purchase.id});
+          $('latest').hidden=false;
+        }
+      }
+      live(desktopText(review),review.status==='error'?'error':'done');
+      updates?.postMessage({project,revision:latest.revision});
+      return;
+    }
+    applyUpdate(latest);
+    if(state.desktop?.batch){
+      const batchPlan=latest.desktop_batches?.[state.desktop.platform],last=batchPlan?.last;
+      const ok=last?.batch_id===state.desktop.batch.batch_id;
+      const lastRow=ok && Object.values(latest.desktop_history||{}).map(r=>r.latest).find(r=>
+        r?.batch?.batch_id===last.batch_id && r.platform===state.desktop.platform &&
+        r.batch.position===last.position && r.message===last.message);
+      const hasMatch=Object.values(latest.desktop_history||{}).some(row=>
+        row.latest?.batch?.batch_id===state.desktop.batch.batch_id && row.latest.decision?.recommended);
+      const message={complete:'本轮已查完。'+(state.desktop.batch.review_design && !hasMatch?
+        '没有可用于复核设计的新候选，设计保持不变。':'请查看各项的选型结论和待核对内容。'),paused:'已暂停，可继续未查物料。',
+        cancelled:'已取消整单，已查记录保留。',blocked:batchPlan?.needs_account_check?
+          '平台提示账号异常，已停止整单，请本人核实。':'平台限制访问，已停止整单。请查看上方等待时间。'};
+      live(ok?message[last.status]||'本轮已中断。'+stopSummary(lastRow||last):'工作单已变更或本机记录未能保存，请检查工程状态。',
+        ok && ['complete','paused','cancelled'].includes(last.status)?'done':'error');
+      updates?.postMessage({project,revision:state.desktop.revision});
+    }else if (state.desktop) {
+      const record=latest.desktop_history?.[state.desktop.item]?.latest;
+      const current=record?.run_id===state.desktop.run_id;
+      live(current?'本次单件选型已结束。'+stopSummary(record):'选型已结束，但未找到本版的选型记录。请检查工程版本和本地存储。',
+        current && record.status==='candidate'?'done':'error');
+      updates?.postMessage({project,revision:state.desktop.revision});
+    } else if (visualPrimary(latest,latest.purchase) && !state.procurement)
+      live('本轮已结束，已从当前工作单重新读取选款记录。','done');
+    else live(latest.procurement?.step || '本轮已结束，清单已更新。',latest.procurement?.status==='blocked'?'error':'done');
+  } finally { setBusy(false); }
+}
+async function load() {
+  if (!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(project||'') || !/^(?:0|[1-9]\d*)$/.test(requested||'') ||
+      !Number.isSafeInteger(Number(requested)) || ['project','r','id'].some(key=>params.getAll(key).length>1))
+    throw new Error('采购链接缺少有效的项目或版本。请从工作台重新打开清单。');
+  $('back').href='/?project='+encodeURIComponent(project);
+  $('version').textContent=project+' · r'+requested.padStart(3,'0');
+  $('version').hidden=false;
+  const state=await api('status');
+  if(!followPublishedSheet(state,params.get('id')))render(state,checkedSheet(state,params.get('id')));
+  if (updates) updates.onmessage=event=>{
+    if (!searching && !opening && event.data?.project===project && event.data?.revision>=Number(requested))
+      api('status').then(follow).catch(fail);
+  };
+  if (state.busy || state.procurement?.status==='running') await follow(state);
+}
+// A CLI study has no originating browser tab to announce it. Observe the
+// inexpensive local progress snapshot, never submit a marketplace operation.
+let probing=false;
+async function checkExternal() {
+  removeExpiredVisual();
+  if (!shownId || searching || opening || probing || document.hidden || $('batch').hidden) return;
+  probing=true;
+  try {
+    const p=await api('progress');
+    if (p.busy && (p.desktop_review || p.visual_step || p.visual_trace?.length || p.procurement?.status==='running') &&
+        !searching && !opening) await follow(p).catch(fail);
+  } catch { /* User actions and active requests report connectivity failures. */ }
+  finally { probing=false; }
+}
+setInterval(checkExternal,5000);
+document.addEventListener('visibilitychange',checkExternal);
+window.addEventListener('pageshow',removeExpiredVisual);
+$('retry').onclick=()=>location.reload();
+load().catch(fail);
+</script>
+</body>
+</html>

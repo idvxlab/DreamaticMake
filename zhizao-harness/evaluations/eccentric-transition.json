@@ -1,0 +1,27 @@
+{
+  "kind": "recipe",
+  "note": "有四孔安装法兰的偏心转接管，圆形入口经过椭圆截面过渡到圆角矩形出口。交付可单独打印的通管，核对实际壁厚。",
+  "recipe": {
+    "name": "偏心圆转圆角矩形接管",
+    "min_wall": 1.6,
+    "parts": [{
+      "id": "adapter", "name": "偏心接管", "mode": "print", "shape": "loft",
+      "size": [50,48,44], "offset": [0,0,0], "wall": 2.2,
+      "sections": [
+        {"profile":"circle","z":0,"center":[24,24],"width":36,"height":36},
+        {"profile":"ellipse","z":18,"center":[28,24],"width":32,"height":29},
+        {"profile":"rounded_rect","z":44,"center":[33,24],"width":32,"height":18,"radius":4}
+      ],
+      "flange":{"width":48,"height":48,"thickness":3,"radius":4},
+      "holes":[
+        {"axis":"z","at":[8,8],"diameter":3.4},{"axis":"z","at":[8,40],"diameter":3.4},
+        {"axis":"z","at":[40,8],"diameter":3.4},{"axis":"z","at":[40,40],"diameter":3.4}
+      ],
+      "spec": "单件开口接管。入口法兰厚 3 mm，四孔中心距 32×32 mm。各截面尺寸均为外轮廓。"
+    }],
+    "steps": [
+      {"title":"打印接管","instruction":"将平法兰贴床切片，核对入口、出口和支撑位置，打印后一并清除流道内的支撑。","parts":["adapter"]},
+      {"title":"检查接口","instruction":"量法兰孔距、厚度和出口外尺寸，将实际对接件贴合法兰试装。流量和压降需要结合风源与真实管路实测。","parts":["adapter"]}
+    ]
+  }
+}

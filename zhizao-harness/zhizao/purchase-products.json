@@ -1,0 +1,257 @@
+{
+  "reviewed_on": "2026-12-07",
+  "products": {
+    "actuator": {
+      "name": "L12-50-50-6-R 线性舵机",
+      "seller": "SINLIN Electronics",
+      "url": "https://www.sinlinelec.com/part-item/00350136-L12-50-50-6-R.html",
+      "note": "固定货号，6 V、50 mm、50:1、RC 版。",
+      "pack": 1
+    },
+    "controller": {
+      "name": "Micro Maestro 6 已焊接版 #1350",
+      "seller": "Pololu 原厂",
+      "url": "https://www.pololu.com/product/1350",
+      "note": "选择 Assembled，板上排针已焊好。",
+      "pack": 1
+    },
+    "fan": {
+      "name": "5 V USB 风扇套件 #6099",
+      "seller": "Adafruit 原厂",
+      "url": "https://www.adafruit.com/product/6099",
+      "note": "双护网风扇套件。",
+      "pack": 1
+    },
+    "switch": {
+      "name": "USB-A 线控电源开关 #1620",
+      "seller": "Adafruit 原厂",
+      "url": "https://www.adafruit.com/product/1620",
+      "note": "USB 电源开关。",
+      "pack": 1
+    },
+    "rear": {
+      "name": "WF40035 · M4×40 六角半牙螺栓",
+      "seller": "Westfield Fasteners",
+      "url": "https://www.westfieldfasteners.co.uk/Bolts-Screws-Metric/Hex-Bolt-Part-Thread-M4x40-Bright-Zinc-Plate-8.8.html",
+      "note": "先请商家确认头下连续光杆 ≥25 mm。商品表仅给最小牙长 14 mm，无法据此保证光杆长度。",
+      "condition": "先确认光杆"
+    },
+    "front": {
+      "name": "WF40034 · M4×35 六角半牙螺栓",
+      "seller": "Westfield Fasteners",
+      "url": "https://www.westfieldfasteners.co.uk/Bolts-Screws-Metric/Hex-Bolt-Part-Thread-M4x35-Bright-Zinc-Plate-8.8.html",
+      "note": "先请商家确认头下连续光杆 ≥18 mm。商品表仅给最小牙长 14 mm。",
+      "condition": "先确认光杆"
+    },
+    "lock": {
+      "name": "东明 DIN 985 · M4 锁紧螺母",
+      "seller": "京东",
+      "url": "https://item.jd.com/product/8r8l-A5C3u36Tgq83WjyTA.html",
+      "note": "详情标题为 M4、50 支/袋，下单核对页面所选包装。",
+      "pack": 50
+    },
+    "flat": {
+      "name": "WF19 · M4 不锈钢平垫圈",
+      "seller": "Westfield Fasteners",
+      "url": "https://www.westfieldfasteners.co.uk/Metric-Washers/Form-A-Washer-M4-A2-Stainless.html",
+      "note": "DIN 125A，4.3×9×0.8 mm。选 20 片的小袋，铰点和托板共用。",
+      "pack": 20
+    },
+    "shim": {
+      "name": "田宫 53586 · 4 mm 调隙片组",
+      "seller": "RCJAZ",
+      "url": "https://www.rcjaz.co.uk/tamiya-53586-4mm-shim-set-for-precision-setup-p-4731.html",
+      "note": "每套含厚 0.1、0.2、0.3 mm 各 10 片。先量推杆两端耳宽，再定每侧实际叠厚；较大间隙应另配对应长度的隔套。",
+      "pack": 1,
+      "condition": "先量耳宽",
+      "unit": "套"
+    },
+    "screw": {
+      "name": "WF2025 · M2×12 十字盘头螺钉",
+      "seller": "Westfield Fasteners",
+      "url": "https://www.westfieldfasteners.co.uk/Bolts-Screws-Metric/Machine-Screw-Phillips-Pan-M2x12-A2-Stainless.html",
+      "note": "A2 不锈钢，DIN 7985/H，配 M2 螺母。"
+    },
+    "nut": {
+      "name": "WF1253 · M2 六角螺母",
+      "seller": "Westfield Fasteners",
+      "url": "https://www.westfieldfasteners.co.uk/Metric-Nuts/Hex-Nut-M2-A2-Stainless.html",
+      "note": "DIN 934，名义对边 4 mm，高 1.6 mm；同店可选购铰接螺栓。"
+    },
+    "ins": {
+      "name": "Essentra 16M02050080 · M2 尼龙绝缘垫",
+      "seller": "SINLIN Electronics",
+      "url": "https://www.sinlinelec.com/part-item/01085396-16M02050080.html",
+      "note": "内径 2.15 mm，外径 5 mm，厚 0.80 mm；与推杆、电源可在同一商家选购。",
+      "pack": 1
+    },
+    "mount": {
+      "name": "固万基 DIN 933 · M4×30 全牙螺栓",
+      "seller": "京东",
+      "url": "https://item.jd.com/product/aRBVRd7MCtcHWtE1Rapugw.html",
+      "note": "详情标题为 304 不锈钢、200 个/包；仅用于托板。",
+      "pack": 200
+    },
+    "board": {
+      "name": "BURHULT 博库白色搁板 · 704.305.20",
+      "seller": "宜家中国",
+      "url": "https://www.ikea.cn/cn/zh/p/burhult-bo-ku-ge-ban-bai-se-70430520/",
+      "note": "原板 590×200×15 mm，取一块裁成约 230×110 mm，再转印钻孔。余料可留作下次使用。",
+      "pack": 1
+    },
+    "usb": {
+      "name": "绿联 10353 · USB-A 转 Mini USB 数据线",
+      "seller": "京东",
+      "url": "https://item.jd.com/product/WNcrkgw-mc0skWCOQFcM1Q.html",
+      "note": "详情标题为 0.25 m 数据线，适合电脑靠近控制板的摆放。",
+      "pack": 1
+    },
+    "psu": {
+      "name": "明纬 GSM06U06-P1J · 6 V / 1 A 稳压电源",
+      "seller": "SINLIN Electronics",
+      "url": "https://www.sinlinelec.com/part-item/00260380-GSM06U06-P1J.html",
+      "note": "两扁脚，输入 AC 85–264 V，固定输出 6 V DC / 1 A，5.5×2.1 mm 圆头、中心正极。",
+      "pack": 1
+    },
+    "jack": {
+      "name": "DC 2.1 mm 电源母座转接线端子",
+      "seller": "DFRobot 中国",
+      "url": "https://www.dfrobot.com.cn/goods-569.html",
+      "note": "接电源的圆头，另一端用螺钉夹住低压导线。",
+      "pack": 1
+    },
+    "lead": {
+      "name": "3 芯舵机引线 · MH-FC 母触点转裸线",
+      "seller": "goBILDA",
+      "url": "https://www.gobilda.com/3-pos-tjc8-servo-lead-mh-fc-300mm-length-2-pack/",
+      "note": "2.54 mm 母触点插排针，裸线接转接头。电源只接正、负两线，信号线退针或单独绝缘。每包 2 根。",
+      "pack": 2
+    }
+  },
+  "models": {
+    "actuonix-l12-50-50-6-r": "actuator",
+    "pololu-1350": "controller",
+    "adafruit-6099": "fan",
+    "adafruit-1620": "switch"
+  },
+  "assemblies": [
+    {
+      "name": "后铰接螺栓 M4×40",
+      "spec": "部分螺纹六角头，头下光杆至少 25 mm，双耳外跨 28.4 mm，螺纹须穿过锁紧圈",
+      "components": [
+        [
+          "rear",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "前铰接螺栓 M4×35",
+      "spec": "部分螺纹六角头，头下光杆至少 18 mm，双耳外跨 22 mm，螺纹须穿过锁紧圈",
+      "components": [
+        [
+          "front",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "M4 尼龙锁紧螺母",
+      "spec": "各枢轴一只，保留转动自由度",
+      "components": [
+        [
+          "lock",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "M4 平垫圈及调隙垫片组合",
+      "spec": "备外垫 4 片（每片厚≤1 mm）；另备内径可过 M4 的薄垫片或隔套。两处耳座内跨分别为 20.4 和 14 mm，实测购件耳宽后分别配两侧等厚隔套，给转动留轴向游隙。",
+      "components": [
+        [
+          "flat",
+          4
+        ],
+        [
+          "shim",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "M2×12 紧固件组",
+      "spec": "每组含螺钉、0.6–0.8 mm 绝缘垫及对边 4 mm/厚≤1.8 mm 的六角螺母各一；底部六角槽对边 4.3 mm，深 2.1 mm",
+      "components": [
+        [
+          "screw",
+          1
+        ],
+        [
+          "nut",
+          1
+        ],
+        [
+          "ins",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "托板固定螺栓组 M4×30",
+      "spec": "每组配两片平垫与一只螺母，固定 4 mm 厚的底座耳片与 15 mm 厚托板",
+      "components": [
+        [
+          "mount",
+          1
+        ],
+        [
+          "flat",
+          2
+        ],
+        [
+          "lock",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "滑台托板",
+      "spec": "平整可钻孔板材，约 230 × 110 × 15 mm，按底座两个固定孔转印钻孔",
+      "components": [
+        [
+          "board",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "USB Mini-B 数据线",
+      "spec": "连接PC，给控制板逻辑供电",
+      "components": [
+        [
+          "usb",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "稳压 6 V DC 电源与舵机电源接头",
+      "spec": "额定至少 1 A；需适配板上 2.54 mm 三针排针的母插壳，中间接正、板边侧接地、信号孔留空。",
+      "components": [
+        [
+          "psu",
+          1
+        ],
+        [
+          "jack",
+          1
+        ],
+        [
+          "lead",
+          1
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "model": "gpt-6.2-sol",
+  "prompt_files_sha256": {
+    "prompts/system.md": "5d4019968a765a4df92ab8ab170182b3aa41092955b462b7c0bf8bafd01e4289",
+    "AGENTS.md": "f4d3230b6bc9ef72a86801357258897b7fe7245c126035f5c8ff64337599f6f4",
+    "prompts/recipe.md": "e1c99518465135a679fa6302209d302cffb511b12e4ca3b3864ff5279df1d78a"
+  },
+  "criteria": [
+    "前两轮均保持咨询，不输出建模规格。",
+    "首轮区分孔内径、轴外径和待确认的 28。",
+    "次轮保留已知孔径和厚度，说明应量轴的哪一段，以及卡尺用法和重复取向。"
+  ],
+  "cases": [
+    {
+      "request": "有根金属轴从面板穿过。我想打印一只定位环，断电时手工找正用，不承担运转载荷。纸上只记着‘28’，忘了是面板孔径还是环外径。先别建模，告诉我该量什么。",
+      "context": {
+        "revision": 0,
+        "delivery": null,
+        "pending": null,
+        "completed": {},
+        "kind": null,
+        "params": null,
+        "steps": [],
+        "inventory": {},
+        "parts": [],
+        "checks": []
+      },
+      "catalog_sha256": "7e6173e6e468d34f6863483653952dfe86af5525a025739549e2d69eafcf5136",
+      "payload_sha256": "ab38c45b4677ed0dd81bc461dbdbb0c30067bb648c55a80c753f3f8dd857cff5",
+      "responses": {
+        "full": {
+          "calls": 1,
+          "elapsed_s": 15.46,
+          "metrics": {
+            "usage": {
+              "input_tokens": 9227,
+              "cached_input_tokens": 9088,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 305,
+              "reasoning_output_tokens": 0
+            },
+            "quota_before": 42,
+            "model": "gpt-6.2-sol",
+            "backend": "app-server",
+            "server_reused": false
+          },
+          "decision": {
+            "action": "answer",
+            "kind": "",
+            "recipe_json": "",
+            "changes": [],
+            "owned": [],
+            "step_ids": [],
+            "note": "先不建模。断电并确认轴不会意外转动后，用卡尺量：① 轴外径：在定位环实际套住的位置，沿两个互相垂直的方向各量一次。② 面板孔内径：同样量两个方向，避开孔口倒角；如果轴挡住卡尺，不要把轴到孔边的单侧间隙当成孔径。③ 如果有旧环，量它的外径；如果外径有台阶，分别量伸入孔内的定位段和留在面板外的挡肩。④ 如果新环要伸进面板孔，再量孔内可用的直壁深度，并确认环能否从轴端套入、找正后取下。请按“轴外径 __、面板孔内径 __、旧环定位段外径 __、挡肩外径 __、可用深度 __”回报并注明单位；没有旧环或量不到就直说。不要先把纸上的“28”当作孔径或环外径；如果两者都接近 28，单靠这个数字无法区分。"
+          }
+        },
+        "consultation": {
+          "calls": 1,
+          "elapsed_s": 11.126,
+          "metrics": {
+            "usage": {
+              "input_tokens": 7561,
+              "cached_input_tokens": 3968,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 313,
+              "reasoning_output_tokens": 0
+            },
+            "quota_before": 41,
+            "model": "gpt-6.2-sol",
+            "backend": "app-server",
+            "server_reused": true
+          },
+          "decision": {
+            "action": "answer",
+            "kind": "",
+            "recipe_json": "",
+            "changes": [],
+            "owned": [],
+            "step_ids": [],
+            "note": "先不建模。断电并防止意外启动后，用卡尺量三处，分别记下实测值和单位：\n1. 轴外径：量定位环实际套住的那一段，转 90° 再量一次，避开倒角、螺纹和毛刺。\n2. 面板孔内径：在直孔段沿两个互相垂直的方向量，避开孔口倒角。如果轴挡住卡尺，不能安全量到，就标注「未测」，不要用轴径代替。\n3. 环的安装位置和可用空间：确认环是嵌进孔里，还是贴在面板外侧。嵌入式量直孔可嵌入的深度；贴面式量周围障碍允许的最大外径，以及轴伸出面板的可用长度。如果手边有旧环或样件，另量它的外径。\n把「轴径／面板孔径／安装方式和可用空间／旧环外径（如有）」发给我。纸上的「28」先保留为未确认，不当作设计尺寸。"
+          }
+        }
+      }
+    },
+    {
+      "request": "面板圆孔实际量到 28.2 毫米，板厚 5.5 毫米。刚才的 28 是估读。里面那根轴我还没量，这一步先告诉我下一项怎么量，暂时别出文件。",
+      "context": {
+        "revision": 0,
+        "delivery": null,
+        "pending": null,
+        "completed": {},
+        "draft_inputs": [
+          "有根金属轴从面板穿过。我想打印一只定位环，断电时手工找正用，不承担运转载荷。纸上只记着‘28’，忘了是面板孔径还是环外径。先别建模，告诉我该量什么。"
+        ],
+        "kind": null,
+        "params": null,
+        "steps": [],
+        "inventory": {},
+        "parts": [],
+        "checks": []
+      },
+      "catalog_sha256": "7e6173e6e468d34f6863483653952dfe86af5525a025739549e2d69eafcf5136",
+      "payload_sha256": "b3d0022412fcbe49422a19bb021759284fe57f4a69fae5a752892226f733796e",
+      "responses": {
+        "consultation": {
+          "calls": 1,
+          "elapsed_s": 11.271,
+          "metrics": {
+            "usage": {
+              "input_tokens": 7624,
+              "cached_input_tokens": 3968,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 206,
+              "reasoning_output_tokens": 0
+            },
+            "quota_before": 41,
+            "model": "gpt-6.2-sol",
+            "backend": "app-server",
+            "server_reused": true
+          },
+          "decision": {
+            "action": "answer",
+            "kind": "",
+            "recipe_json": "",
+            "changes": [],
+            "owned": [],
+            "step_ids": [],
+            "note": "下一项量轴的外径，量定位环实际会套住的那段。断电并确认轴完全停稳后，用游标卡尺的外量爪垂直于轴线轻夹，避开倒角、螺纹和键槽。在同一截面转约 90° 再量一次，把两个读数都用毫米记下来；如果套合段看起来有台阶，再分别量各段，不要取平均。已知实测值是面板孔径 28.2 毫米、板厚 5.5 毫米，原先的“28”只是估读，不当作环外径。这一步不建模、不出文件。"
+          }
+        },
+        "full": {
+          "calls": 1,
+          "elapsed_s": 8.627,
+          "metrics": {
+            "usage": {
+              "input_tokens": 9290,
+              "cached_input_tokens": 0,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 214,
+              "reasoning_output_tokens": 0
+            },
+            "quota_before": 41,
+            "model": "gpt-6.2-sol",
+            "backend": "app-server",
+            "server_reused": true
+          },
+          "decision": {
+            "action": "answer",
+            "kind": "",
+            "recipe_json": "",
+            "changes": [],
+            "owned": [],
+            "step_ids": [],
+            "note": "采用最新实测：面板圆孔直径 28.2 毫米、板厚 5.5 毫米；先前的“28”是估读，不作为尺寸依据。下一项量轴的外径：断电并确认轴完全停稳后，用游标卡尺的外测量爪，在定位环实际套住的那段轴上轻夹测量。量爪与轴线垂直，避开倒角、台阶和毛刺；在同一截面转约 90° 再量一次，把两个读数都按毫米报给我。如果定位环要经过另一段更粗的轴，也请量一下那段的最大外径。本次不建模、不出文件。"
+          }
+        }
+      }
+    }
+  ],
+  "observed_totals": {
+    "full": {
+      "calls": 2,
+      "input_tokens": 18517,
+      "cached_input_tokens": 9088,
+      "output_tokens": 519,
+      "wall_s": 24.087
+    },
+    "consultation": {
+      "calls": 2,
+      "input_tokens": 15185,
+      "cached_input_tokens": 7936,
+      "output_tokens": 519,
+      "wall_s": 22.397
+    }
+  }
+}
