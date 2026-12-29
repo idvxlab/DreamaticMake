@@ -174,6 +174,7 @@ class Selection:
         self.alternatives=False
         self.dismissed=False
         self.refine_requested=False
+        self.prior_list=None
 
     def dismiss_banner(self,page,view):
         """One verified, labelled dismiss action on an obstructed public page."""
@@ -271,6 +272,15 @@ class Selection:
                 if (self.attached and getattr(self.window,"entry_detail",False) is True and
                         (page=="home" or previous=="home") and self.window.entry_page(url,code)):
                     code="home"
+                form=getattr(self.window,"reuse_form",None)
+                if (self.attached and isinstance(form,tuple) and code=="results" and url==form[1]
+                        and self.window.edge.current==form):
+                    # The search form may live on our last list. Its old URL
+                    # is a loading frame after Submit, never a new result.
+                    if page=="home" and not self.submitted:
+                        code="home"
+                    elif page=="results" and self.submitted:
+                        code="loading"
                 if url in ("","about:blank","about:blank/") and self.clock()-start<12:
                     code="loading"
                 if code==previous and code!=page:
@@ -535,6 +545,22 @@ class Selection:
         if self.submitted:
             raise Hold("query")
         check_query(self.query)
+        form=getattr(self.window,"reuse_form",None)
+        reuse=self.attached and isinstance(form,tuple)
+        if reuse:
+            edge=self.window.edge
+            if (form!=edge.current or not edge.owns_list(self.window.return_path)
+                    or self.window.previous_query!=edge.list_query):
+                raise Hold("edge_scope")
+            if self.query==edge.list_query:
+                self.window._public_view(self.window.last)
+                self.window.reuse_form=None
+                self.window.previous_query=""
+                self.tried.append(self.query)
+                self.submitted=True
+                self.note("resume_results","本件检索词与上一件相同，重新按本件要求比较当前列表，未重复搜索。",query=self.query)
+                return
+            self.note("reuse_results","已回到上次的淘宝结果页，正在核对搜索框，准备在原标签换词。",query=self.query)
         if (self.attached and getattr(self.control,"batch",False)
                 and getattr(self.window.edge,"resume_query","")==self.query):
             self.window.resume_results(self.query)
@@ -562,6 +588,10 @@ class Selection:
             view=None
         if not view:
             view=self.wait("home",locate)
+        if reuse:
+            self.prior_list=self._list_content(view)
+            if not self.prior_list or v.empty_results(view[2]):
+                raise Hold("results_unreadable")
         field,button=v.search_pair(view[0],view[2])
         initial_search=view
         if self.attached:
@@ -633,15 +663,35 @@ class Selection:
             if not point:
                 raise Hold("store_button_obscured")
         self.click("home",view,button,point=point,edit=(field.box,self.query))
-        if self.attached:
+        if reuse:
+            self.window.edge.expect_refresh(self.window.return_path,self.query)
+        elif self.attached:
             self.window.edge.expect("results",self.query)
         self.submitted=True
         self.note("search_sent","已点击搜索按钮，等待核对结果页与本次检索词。")
         self.tried.append(self.query)
 
+    @staticmethod
+    def _list_content(view):
+        # Compare public titles, not geometry or rotating placeholders.
+        box,_,rows=view
+        return frozenset(v.plain(n.name) for n in v.result_titles(box,rows))
+
     def result_page(self,*,previous=None):
+        fresh=None
         def ready(s):
+            nonlocal fresh
             box,_,rows=s
+            if self.prior_list is not None:
+                current=self._list_content(s)
+                empty=v.empty_results(rows)
+                if ((empty and current) or (not empty and not current-self.prior_list)
+                        or any(v.LOADING.search(n.name) for n in rows)):
+                    fresh=None
+                    return False
+                stable=current==fresh
+                fresh=current
+                return stable
             if v.empty_results(rows) or v.result_titles(box,rows):
                 return True
             return not any(v.LOADING.search(n.name) for n in rows) and v.result_grid(box,rows)
@@ -650,6 +700,7 @@ class Selection:
             raise Hold("target_changed")
         if self.attached:
             self.window.record_page(view)
+        self.prior_list=None
         return view
 
     def browse_more(self,view,*,snapshot=None):
@@ -922,7 +973,13 @@ class Selection:
         if (answer.get("current")!=index or type(answer.get("current"))!=int
                 or marker not in ("check","border","fill")):
             unavailable("choice_highlight_missing","没有唯一明确的选中标记，未用标题或顺序猜测款式。")
-        if (original[:2]!=latest[:2] or any(review.full_option_in_title(self.title,o.name) for o in fresh if o.name!=chosen)
+        # The post-click choice image and both independent reads must bind
+        # to the settled SKU. Only an intentional switch may change that ID.
+        ids=v.option_ids(latest[1])
+        switched_id=(self.switched and len(ids)==1 and ids[0] not in v.option_ids(original[1])
+                     and v.canonical(original[1],self.site)==self.product)
+        if (original[0]!=latest[0] or (original[1]!=latest[1] and not switched_id)
+                or any(review.full_option_in_title(self.title,o.name) for o in fresh if o.name!=chosen)
                 or any(re.search(r"(?:pressed|checked|selected)=(?:true|false)",o.control.props) for o in fresh)):
             unavailable("choice_state_conflict","页面地址、标题或控件状态与视觉选中标记不一致。")
         def sheet(frame):
@@ -1027,6 +1084,9 @@ class Selection:
             self.refuse_choice("unavailable")
         latest=self.wait("detail",available,link=self.product)
         fresh=available(latest)
+        if v.sku_identity(latest[1])!=v.sku_identity(view[1]):
+            self.note("variant_check","比较期间商品规格编号已变化，未沿用之前的选择。")
+            raise Hold("different_variant")
         if current_choices(fresh)!=current_choices(choices):
             # The page can finish laying out its banner while the model is
             # choosing. No input has been dispatched. Only reuse the decision
@@ -1044,6 +1104,7 @@ class Selection:
         confirmation=first
         if selected!=i:
             self.note("switch","切换到更符合本行要求的款式，等待新参数加载。",variant=chosen)
+            previous_ids=v.option_ids(latest[1])
             target=fresh[i-1].control
             self.switched=True
             self.click("detail",latest,target,link=self.product)
@@ -1055,30 +1116,52 @@ class Selection:
                         and review.full_option_in_title(n.name,chosen) and v.public(n.name) and options and n.box[1]<options[0].control.box[1]
                         and v.matches(n.name,self.query)]
             switch_state=""
+            stable=None
+            state_conflict=False
             def updated(s):
-                nonlocal switch_state
+                nonlocal switch_state,stable,state_conflict
+                state_conflict=False
                 if any(v.LOADING.search(n.name) for n in s[2]):
                     switch_state="仍在加载"
+                    stable=None
                     return False
                 options=available(s)
                 after=v.canonical(s[1],self.site)
                 titles=changed_title(s,options)
                 same=[c.name for c in options]==names
-                if same and after==self.product:
-                    return True
                 # A SKU URL can change before the heading and thumbnail group
                 # settle. Keep observing, without clicking a second time.
                 if not after:
                     issue="未识别到商品地址"
                 elif after==self.product:
-                    issue="商品地址未变，款式列表发生变化"
+                    issue="" if same else "商品地址未变，款式列表发生变化"
                 elif len(titles)!=1:
                     issue="未找到唯一对应的款式标题"
                 else:
                     issue="" if same else v.option_switch_issue(fresh,options,self.title,titles[0].name,chosen)
-                switch_state=(f"切换前后可见款式 {len(names)} 和 {len(options)} 个，"
-                              f"目标款式标题 {len(titles)} 处，"+issue)
-                return not issue
+                # Taobao can highlight the new row before replacing the old
+                # skuId. A missing ID during a switch is not a replacement.
+                if not issue and after==self.product and previous_ids:
+                    ids=v.option_ids(s[1])
+                    if len(ids)!=1 or ids[0] in previous_ids:
+                        issue="页面仍未确认新的规格编号"
+                if not issue:
+                    active=v.active(options)
+                    if (active and active!=i) or (not active and any(
+                            re.search(r"(?:pressed|checked|selected)=false",c.control.props) for c in options)):
+                        issue="页面尚未显示目标款式被选中"
+                        state_conflict=True
+                if issue:
+                    stable=None
+                    switch_state=(f"切换前后可见款式 {len(names)} 和 {len(options)} 个，"
+                                  f"目标款式标题 {len(titles)} 处，"+issue)
+                    return False
+                sample=(after,v.sku_identity(s[1]),current_choices(options))
+                if stable!=sample:
+                    stable=sample
+                    switch_state="等待商品规格和选中状态稳定"
+                    return False
+                return True
             # Some platforms navigate to a different SKU on variant change.
             # Accept it only after both option set and selected title agree.
             try:
@@ -1086,6 +1169,8 @@ class Selection:
             except Hold as exc:
                 if str(exc)=="different_variant" and switch_state:
                     self.note("variant_check",switch_state+"。未确认切换成功，未重复点击。")
+                    if state_conflict:
+                        raise Hold("unconfirmed") from None
                 raise
             fresh=available(latest)
             after=v.canonical(latest[1],self.site)
@@ -1120,8 +1205,8 @@ class Selection:
         else:
             again=self.wait("detail",available,link=self.product)
         check=available(again)
-        if current_choices(check)!=current_choices(fresh):
-            self.note("variant_check","复核时款式列表、位置或选中状态有变化，未采用旧读数。")
+        if v.sku_identity(again[1])!=v.sku_identity(latest[1]) or current_choices(check)!=current_choices(fresh):
+            self.note("variant_check","复核时规格编号、款式列表、位置或选中状态有变化，未采用旧读数。")
             raise Hold("different_variant")
         if frame_digest(capture(again,check))!=frame_digest(picture):
             self.note("variant_check","款式列表相同，但两次看到的画面不同，暂不采用这次读数。")

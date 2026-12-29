@@ -7,7 +7,7 @@ from time import monotonic, sleep
 
 from desktop_native import Hold
 from zhizao.m2_desktop_guard import classify, SAFE_PAGES
-from zhizao.m2_desktop_views import canonical, matches_query
+from zhizao.m2_desktop_views import canonical, matches_query, search_pair, result_titles, empty_results
 
 
 def _list_index(window):
@@ -21,10 +21,11 @@ def _path(window):
             or not window.home[2] or path[0] != window.home[:2]
             or path[0] != getattr(getattr(window, "edge", None), "start", path[0])):
         raise Hold("target_changed")
-    # At most one submit, one card and one verified variant change. An entry
+    # At most one current list, one card and one verified variant change. An entry
     # from a previous card cannot survive a successful return to the list.
     seen = set()
     base = _list_index(window)
+    query = getattr(getattr(window,"edge",None),"list_query","") or window.home[2]
     if base==0 and (len(path)>3 or window.home[2]!=window.edge.resume_query):
         raise Hold("target_changed")
     for i, (key, url) in enumerate(path):
@@ -36,7 +37,7 @@ def _path(window):
                 and (key,url)==window.edge.start and canonical(url,window.site)):
             kind="home"
         if (not key or kind != ("home" if i < base else "results" if i == base else "detail")
-                or i == base and not matches_query(url, window.site, window.home[2])
+                or i == base and not matches_query(url, window.site, query)
                 or i > base and not canonical(url, window.site)
                 or i and (path[i] == path[i-1] or key in seen and key != path[i-1][0])):
             raise Hold("target_changed")
@@ -156,14 +157,30 @@ def _return(window, path, goal, view):
     _current(window, view, path[goal])
 
 
-def next_line(window, check):
-    """Reach exactly the original search form. Only its own previous text is replaceable."""
+def next_line(window, check, reuse=False):
+    """Prefer our own visible list form between rows. Always release to the original entry."""
     window.check = check
     window.previous_query = ""
+    window.reuse_form = None
     window.guard()
     path = _path(window)
     if not window.line_tab or path[-1][0] != window.line_tab:
         raise Hold("target_changed")
+    if (reuse and window.site=="Taobao" and _list_index(window)==1 and len(path)>1
+            and getattr(window.edge,"children",{}).get(path[1][0])==path[0]
+            and classify(path[0][1],(),window.site)=="home"):
+        _return(window, path, 1, window.last)
+        (box, _, rows), state = window._public_view(window.last)
+        pair = search_pair(box,rows)
+        # Two consecutive empty pages provide no way to prove a redraw.
+        # On an empty list we can safely fall back before any input.
+        if (state=="results" and window.edge.owns_list(path) and pair
+                and not empty_results(rows) and result_titles(box,rows)
+                and all(window.hit(n,n.center) for n in pair)):
+            window.reuse_form = path[1]
+            window.previous_query = window.edge.list_query
+            window.line_tab = path[1][0]
+            return
     _return(window, path, 0, window.last)
     if _list_index(window)==0:
         # The listing was the first confirmed page. Do not traverse any

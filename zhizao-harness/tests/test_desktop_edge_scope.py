@@ -116,6 +116,27 @@ class ScopeTests(TestCase):
         with self.assertRaisesRegex(Hold,"edge_scope"):
             scope.check(tabs(),OTHER+"?pvid=x",observing=True)
 
+    def test_taobao_intermediate_sku_gap_is_observation_only_until_first_landing(self):
+        item="https://item.taobao.com/item.htm?id=567"
+        old=item+"&skuId=7123"
+        new=item+"&skuId=998"
+        scope=edge.Scope("Taobao",tabs(),old,allow_detail=True)
+        scope.at_entry=False
+        scope.expect("variant")
+        for transient in (item,item+"&skuId="):
+            self.assertEqual(scope.check(tabs(),transient,observing=True),(ORIGINAL,transient))
+            self.assertIsNone(scope.landing)
+            with self.assertRaisesRegex(Hold,"edge_scope"):
+                scope.confirm(tabs(),transient)
+            self.assertEqual(scope.current,(ORIGINAL,old))
+        self.assertEqual(scope.check(tabs(),new,observing=True),(ORIGINAL,new))
+        for other in (item,old,item+"&skuId=111"):
+            with self.assertRaisesRegex(Hold,"edge_scope"):
+                scope.check(tabs(),other,observing=True)
+        self.assertEqual(scope.confirm(tabs(),new),(ORIGINAL,new))
+        with self.assertRaisesRegex(Hold,"edge_scope"):
+            scope.check(tabs(),item,observing=True)
+
     def test_rejects_existing_tab_switch_missing_tab_and_multiple_new_tabs(self):
         for pending in (False, True):
             if pending:

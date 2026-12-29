@@ -196,17 +196,17 @@ class Script:
 
 class DesktopSelection(unittest.TestCase):
     @staticmethod
-    def attached_script():
+    def attached_script(site="JD"):
         from desktop_edge import Scope
         from desktop_window import Window
-        f=Script()
+        f=Script(site)
         f.attached=f.runner.attached=True
         f._tabs=lambda:[((7,),True,None),((8,),False,None)]
         f.edge=Scope(f.site,f._tabs(),f.home)
         original=f.observe
         def observe():
             f.last=original()
-            f.edge.check(f._tabs(),f.last[1])
+            f.edge.check(f._tabs(),f.last[1],observing=True)
             return f.last
         f.observe=observe
         f.guard=lambda:f.edge.check_tab(f._tabs())
@@ -302,9 +302,9 @@ class DesktopSelection(unittest.TestCase):
                 self.assertFalse(f.runner.reviewed)
 
     @staticmethod
-    def visual_only(case="ok",selected=2):
+    def visual_only(case="ok",selected=2,site="JD"):
         from dataclasses import replace
-        f=Script(selected=selected)
+        f=Script(site,selected=selected)
         title="微型直线轴承 平稳滑动 导轨用 多种尺寸"
         f.card=replace(f.card,name=title)
         f.header=replace(f.header,name=title)
@@ -1034,6 +1034,81 @@ class DesktopSelection(unittest.TestCase):
         result = f.runner.run()
         self.assertEqual((result["variant"], result["rows"]), ("R8", FIELDS))
         self.assertEqual(f.actions.count("switch"), 1)
+
+    def test_switch_waits_for_both_sku_and_controls_without_reclicking(self):
+        for delay in ("sku","controls","visual"):
+            with self.subTest(delay=delay):
+                f=self.visual_only(selected=1,site="Taobao") if delay=="visual" else self.attached_script("Taobao")
+                old=f.product+"&skuId=7123"
+                new=f.product+"&skuId=998"
+                f.url=old
+                observe=f.observe
+                samples=[]
+                def delayed():
+                    if "switch" in f.actions:
+                        n=len(samples)
+                        f.selected=1 if delay=="controls" and n<4 else 2
+                        f.url=new if delay=="controls" or n>=4 else f.product if n==2 else old
+                        samples.append((f.url,f.selected))
+                    return observe()
+                f.observe=delayed
+                result=f.runner.run()
+                self.assertEqual(result["variant"],"R8")
+                self.assertEqual(f.runner.sku_key,views.sku_identity(new))
+                self.assertEqual(f.actions.count("switch"),1)
+                self.assertEqual(f.calls.count("choose"),2 if delay=="visual" else 1)
+                self.assertEqual(f.calls.count("read_selection"),int(delay=="visual"))
+                self.assertNotIn("skuId",repr(f.events))
+                if delay!="visual":
+                    self.assertEqual([u for _,u in f.return_path[-2:]],[old,new])
+                    self.assertIsNone(f.edge.transition)
+
+    def test_old_or_missing_sku_does_not_certify_a_new_highlight(self):
+        for suffix in ("&skuId=7123","","&skuId=7123&skuProperties=changed","&skuId="):
+            with self.subTest(suffix=suffix):
+                f=self.attached_script("Taobao")
+                f.url+="&skuId=7123"
+                f.after["switch"]=lambda:setattr(f,"url",f.product+suffix)
+                with self.assertRaisesRegex(Hold,"^different_variant$"):
+                    f.runner.run()
+                self.assertEqual(f.actions.count("switch"),1)
+                self.assertNotIn("selected",f.stages)
+                self.assertNotIn("read",f.calls)
+                self.assertNotIn("specs",f.actions)
+                self.assertLess(f.now,30)
+
+    def test_visual_switch_does_not_authorize_an_unrelated_url_change(self):
+        f=self.visual_only(selected=1,site="Taobao")
+        f.after["switch"]=lambda:setattr(f,"url",f.product+"&sellerId=999")
+        with self.assertRaisesRegex(Hold,"^unconfirmed$"):
+            f.runner.run()
+        self.assertNotIn("selected",f.stages)
+        self.assertNotIn("read_selection",f.calls)
+        self.assertNotIn("read",f.calls)
+
+    def test_sku_change_during_decision_or_final_reread_discards_identical_pixels(self):
+        for stage in ("choose","reread"):
+            with self.subTest(stage=stage):
+                f=Script("Taobao",selected=2)
+                f.url+="&skuId=7123"
+                def change():
+                    f.url=f.product+"&skuId=998"
+                if stage=="choose":
+                    f.after["choose"]=change
+                else:
+                    observe=f.observe
+                    def late_change():
+                        if f.calls.count("choose") and not getattr(f,"rereading",False):
+                            f.rereading=True
+                        elif getattr(f,"rereading",False):
+                            change()
+                        return observe()
+                    f.observe=late_change
+                with self.assertRaisesRegex(Hold,"^different_variant$"):
+                    f.runner.run()
+                self.assertNotIn("selected",f.stages)
+                self.assertNotIn("switch",f.actions)
+                self.assertNotIn("read",f.calls)
 
     def test_disqualifying_dimensions_are_not_ignored(self):
         f = Script()

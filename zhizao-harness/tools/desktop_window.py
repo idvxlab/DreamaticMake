@@ -318,6 +318,7 @@ class Window:
         self.before=None
         self.last=None
         self.home=None
+        self.reuse_form=None
         self.previous_query=""
         self.line_tab=None
         self.return_report=None
@@ -563,7 +564,15 @@ class Window:
         _,key=self._batch_tabs()
         current,status=self._public_view(view)
         pair=search_pair(current[0],current[2])
-        if not Window.entry_page(self,view[1],status) or not pair or self.focused()!=(pair[0].box,query):
+        if not pair or self.focused()!=(pair[0].box,query):
+            raise win.Hold("target_changed")
+        if self.attached and getattr(self,"reuse_form",None):
+            if (status!="results" or self.reuse_form!=(key,view[1]) or not self.edge.owns_list(self.return_path)
+                    or self.edge.check(self._tabs(),view[1])!=self.reuse_form):
+                raise win.Hold("edge_scope")
+            self.previous_query=""
+            return
+        if not Window.entry_page(self,view[1],status):
             raise win.Hold("target_changed")
         if self.attached:
             if self.edge.confirm(self._tabs(),view[1])!=(key,view[1]):
@@ -576,6 +585,14 @@ class Window:
         self.guard()
         if not self.return_path or view[:2]!=self.last[:2]:
             raise win.Hold("edge_scope")
+        if getattr(self,"reuse_form",None):
+            if (self.return_path!=[self.edge.start,self.reuse_form] or self.edge.current!=self.reuse_form
+                    or not self.edge.transition or self.edge.transition[0]!="results"
+                    or self.edge.landing!=(self.reuse_form[0],view[1])):
+                raise win.Hold("edge_scope")
+            self.return_path[1]=self.edge.confirm(self._tabs(),view[1])
+            self.reuse_form=None
+            return
         page=self.edge.confirm(self._tabs(),view[1])
         if page!=self.return_path[-1]:
             if len(self.return_path)>=4:
@@ -660,7 +677,7 @@ class Window:
         """Return for the next design round and clear only our exact last query."""
         if not self.attached or not self.home or not self.previous_query and not self.line_tab:
             raise win.Hold("return_unconfirmed")
-        self.next_line(check)
+        self.next_line(check,reuse=False)
         for _ in range(12):
             self.check()
             view,state=self._public_view()
@@ -686,14 +703,14 @@ class Window:
             raise win.Hold("return_unconfirmed")
         self.previous_query=""
 
-    def next_line(self,check):
+    def next_line(self,check,*,reuse=True):
         """Reuse the bound path. Never launch a fresh tab for the next row."""
         if self.attached:
             from desktop_return import next_line
             for _ in range(8):
                 check()
                 sleep(.25)
-            return Window._return_to(self,next_line,check)
+            return Window._return_to(self,next_line,check,reuse)
         self.check=check
         self.previous_query=""
         self.guard()
@@ -725,12 +742,17 @@ class Window:
         raise win.Hold("return_unconfirmed")
 
     def _replace_previous(self,view,edit,text):
-        """Replace only the exact previous query on the original home tab."""
+        """Replace only our exact previous text in the pinned store or list form."""
         from comtypes.client import GetModule
         m=GetModule("UIAutomationCore.dll")
         _,selected=self._batch_tabs()
         pair=search_pair(view[0],view[2])
-        if (not self.home or not selected or self.home!=(selected,view[1],self.previous_query)
+        if self.attached and getattr(self,"reuse_form",None):
+            owned=(bool(text) and self.reuse_form==(selected,view[1]) and self.edge.owns_list(self.return_path)
+                   and self.previous_query==self.edge.list_query)
+        else:
+            owned=self.home==(selected,view[1],self.previous_query)
+        if (not self.home or not selected or not owned
                 or not pair or pair[0].box!=edit[0] or not self.previous_query or edit[1]!=self.previous_query):
             raise win.Hold("unknown_input")
         field=self.reader.a.GetFocusedElement()

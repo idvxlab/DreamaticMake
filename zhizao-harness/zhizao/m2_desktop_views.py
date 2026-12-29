@@ -486,6 +486,12 @@ def sku_identity(url):
                         if k.casefold() in ("skuid","sku_id","sku","skuproperties","sku_properties")))
 
 
+def option_ids(url):
+    """Only concrete SKU identifiers, never ancillary variant properties."""
+    return tuple(value.strip() for key,values in sku_identity(url) if key in ("skuid","sku_id","sku")
+                 for value in values if value.strip())
+
+
 def section_tab(box,rows):
     for label in DETAIL:
         candidates=[n for n in rows if n.role in (50000,50020,50005,50019) and n.name==label and visible(box,n)

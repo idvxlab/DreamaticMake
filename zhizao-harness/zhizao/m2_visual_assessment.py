@@ -356,6 +356,12 @@ def _section(evidence, ctx, *, facts=(), published=()):
     if screw:
         return rows, [], None, False
     _contact_rows(rows,evidence,hard_axes)
+    if any(rule.get("magnetic_action") for rule in ctx["requirements"]):
+        from . import m2_magnetic_contact
+        rows["normally_open"]=m2_magnetic_contact.rows(evidence)
+        # A contact-form row describing motion says nothing about isolation.
+        action_lines={i for i,_,_ in rows["normally_open"]}
+        rows["dry_contact"]=[row for row in rows["dry_contact"] if row[2] is not None or row[0] not in action_lines]
     if "terminal_voltage" in hard_axes:
         from . import m2_control_fit
         rows["terminal_voltage"].extend(m2_control_fit.input_rows(evidence,ctx))
@@ -392,6 +398,9 @@ def _intervals(rules):
 
 def _check(rule, rows, heading):
     empty = fit._check(rule, [])
+    if rule.get("magnetic_action"):
+        from . import m2_magnetic_contact
+        return m2_magnetic_contact.check(rule,rows,heading)
     if not rows:
         return dict(empty, quotes=[])
     quotes = [q for _, q, _ in rows]

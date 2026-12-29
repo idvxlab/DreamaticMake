@@ -1050,6 +1050,7 @@ def build(item, *, items=(), design=None, checks=(), requests=(), interfaces=Non
             add("output_current","design",">=",component.get("a"),source="电源设计")
     control=systems.get("control") or {}
     gate=control.get("enable") or {}
+    check_contact_action=False
     # A controller's passive input contact is intentionally absent from
     # the powered components. Bind by the input's own ID, not by a button
     # name, the board's presence, or an active-low signal alone.
@@ -1059,6 +1060,7 @@ def build(item, *, items=(), design=None, checks=(), requests=(), interfaces=Non
         add("dry_contact","design",source="本版控制输入接线")
         if gate.get("port")=="NO" and not any(r["hard"] and r["key"]=="switch_contact" for r in rows.values()):
             add("normally_open","design",source="本版控制输入接线")
+            check_contact_action=True
     elif role=="switch":
         # The circuit schema defines this role as an isolated SPST contact.
         # It says nothing about normal position, momentary action or a GPIO.
@@ -1109,19 +1111,20 @@ def build(item, *, items=(), design=None, checks=(), requests=(), interfaces=Non
     for key,op,value in dimension_scope.user_module(item,items,design,requests):
         add(key,"user",op,value)
     requirements=list(rows.values())
-    # Describe the connected actuator. Preserve capability keys, explicit user
-    # constraints, and the original comparison values used for evidence checks.
+    # A magnetic sensor may be labelled relative to the closed door instead
+    # of the unactuated contact. Keep the key and provenance even when a BOM
+    # requirement already supplied the same constraint before the wiring did.
     if gate.get("part"):
         from . import m6_input
         kind=m6_input.presentation(gate,{"design":design}).get("input_kind")
         for req in requirements:
+            if check_contact_action and req["key"]=="normally_open" and kind=="magnetic_contact":
+                req["magnetic_action"]=True
+                req["label"]="磁铁靠近导通、远离断开（核对实际通断）"
             if req["basis"]!="design":
                 continue
             if req["key"]=="button_input" and req["source"]=="外接开关" and kind:
                 req["label"]="外部数字信号输入" if kind=="signal" else "外接无源触点输入"
-            if (req["key"]=="normally_open" and req["source"]=="本版控制输入接线"
-                    and kind=="magnetic_contact"):
-                req["label"]="磁铁靠近导通、远离断开（核对实际通断）"
     if usb_link and usb_link["role"]=="cable":
         requirements.append(dict(key="usb_pair",label="数据线板端插头匹配主控板下载口",name="板端插头",
                                  source="本版控制板与下载线配对",kind="usb_pair",hard=True,basis="design",

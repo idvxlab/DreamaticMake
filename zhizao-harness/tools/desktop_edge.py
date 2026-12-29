@@ -13,7 +13,7 @@ from time import monotonic, sleep
 
 import desktop_native as win
 from zhizao.m2_desktop_guard import classify, SAFE_PAGES
-from zhizao.m2_desktop_views import matches_query, canonical, sku_identity
+from zhizao.m2_desktop_views import matches_query, canonical, sku_identity, option_ids
 
 
 def registered_edge():
@@ -117,6 +117,9 @@ class Scope:
         self.site=site
         self.current=(key,url)
         self.start=self.current
+        # The original form keeps its own text even when a child list is
+        # searched again. Never use a later term to clear the original form.
+        self.list_query=self.resume_query
         self.at_entry=True
         self.returning_home=False
         self.transition=None
@@ -143,6 +146,21 @@ class Scope:
         self.landing=None
         self.landing_updates=0
 
+    def owns_list(self,path):
+        """A results tab we opened from the store, never a borrowed landing."""
+        return (self.site=="Taobao" and not self.resume_query and not self.campaign
+                and not self.returning_home and not self.returns and not self.at_entry
+                and classify(self.start[1],(),self.site)=="home"
+                and len(path)==2 and self.child_parent(path)==self.start
+                and classify(self.current[1],(),self.site)=="results"
+                and bool(self.list_query) and matches_query(self.current[1],self.site,self.list_query))
+
+    def expect_refresh(self,path,query):
+        if not self.owns_list(path) or not query or query==self.list_query:
+            raise win.Hold("edge_scope")
+        self.transition=("results",query)
+        self.landing_updates=0
+
     def check_tab(self,tabs):
         key,keys=selected(tabs)
         if self.closing:
@@ -160,6 +178,8 @@ class Scope:
             if self.landing[0]!=key or keys!=self.known|{key}:
                 self._mismatch("商品或列表加载期间，活动标签或标签数量变化")
         elif self.transition:
+            if self.transition[0]=="results" and not self.at_entry and (key!=self.current[0] or keys!=self.known):
+                self._mismatch("原结果页换词后，活动标签或标签数量变化")
             if key!=self.current[0] and key in self.known:
                 self._mismatch("跳转到了本次点击前已存在的其他标签")
         elif keys!=self.known or not (key==self.current[0] or any(k==key for k,_ in self.returns)):
@@ -208,6 +228,15 @@ class Scope:
                 self._mismatch("列表地址与本轮检索词未能对应")
         elif state!="detail" or not canonical(url,self.site):
             self._mismatch("点击后到达的页面未能确认为公开商品详情")
+        elif (kind=="variant" and self.site=="Taobao" and key==self.current[0]
+              and canonical(url,self.site)==canonical(self.current[1],self.site)
+              and option_ids(self.current[1]) and not option_ids(url)):
+            # The original tab can momentarily drop skuId between two options.
+            # Permit inspection for barriers, but never bind or act on this
+            # intermediate frame. The first concrete landing is still pinned.
+            if not observing:
+                self._mismatch("切换款式期间缺少可核对的规格编号")
+            return page
         self.landing=page
         return page
 
@@ -224,6 +253,8 @@ class Scope:
             self.children[key]=self.current
         self.current=page
         if self.transition:
+            if self.transition[0]=="results":
+                self.list_query=self.transition[1]
             self.at_entry=False
         self.known=keys
         self.transition=self.landing=None

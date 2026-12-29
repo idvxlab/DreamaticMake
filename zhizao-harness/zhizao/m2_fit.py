@@ -495,6 +495,10 @@ def _facts(choice,context,documents,*,published_boxes=None):
 
 def _compare(rule,fact):
     value=fact["value"]
+    # The bare NO/NC property (even from a catalogue) has no magnet
+    # reference position. Only a scoped action comparison can settle it.
+    if rule.get("magnetic_action") and (not fact.get("magnetic_action") or type(value) is not bool):
+        return None
     if rule.get("key")=="terminal_voltage":
         if not rule.get("terminal") or fact.get("terminal")!=rule["terminal"]:
             return None

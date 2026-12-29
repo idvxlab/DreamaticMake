@@ -155,7 +155,10 @@ def _constraints(ctx, review, section):
             state = "unknown"
         if rule["kind"] == "context" or scope["origin"] == "assumption":
             state = "reference"
-        if key in ("servo_travel", "angle"):
+        if rule.get("magnetic_action"):
+            affects = ["assembly", "power"]
+            remedy = "断电用通断档测这对触点，磁铁靠近应导通、远离应断开，再复核安装间隙。"
+        elif key in ("servo_travel", "angle"):
             affects = ["assembly"]
             remedy = "先保留行程余量，试装后复核可用行程、限位和运动干涉。"
         elif key == "position_control":
