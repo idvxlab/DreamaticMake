@@ -23,11 +23,13 @@ const joint=data.joint;
 const motion=data.kinematics?.joints?.length?data.kinematics:null;
 const finiteMotion=motion?.joints.some(j=>j.time_law==='rest_ends');
 const trigger=motion&&data.kind==='m1'?data.trigger:null;
+const triggerStart=trigger?.input_kind?'模拟触发一次':'模拟按一次';
+const triggerAgain=trigger?.input_kind?'再次触发':'再按一次';
 const runEnd=trigger?trigger.motion_ms+trigger.home_ms:0;
 let elapsedMs=0;
 function resetMotion(){
   cycle=operating=false;elapsedMs=0;$('slider').value=0;
-  $('cycle').textContent=trigger?'模拟按一次':motion?'播放运动':'往返演示';
+  $('cycle').textContent=trigger?triggerStart:motion?'播放运动':'往返演示';
 }
 const groups=new Map(),sense=data.kind==='m1'?-1:1;
 for(const j of motion?.joints||[])for(const id of j.parts)groups.set(id,j);
@@ -182,7 +184,7 @@ function draw(now){
   if(cycle&&trigger){
     elapsedMs=Math.min(runEnd,Math.max(0,now-t0));
     $('slider').value=elapsedMs;
-    if(elapsedMs===runEnd){cycle=false;$('cycle').textContent='再按一次'}
+    if(elapsedMs===runEnd){cycle=false;$('cycle').textContent=triggerAgain}
   }else if(cycle&&finiteMotion){
     const t=Math.max(0,(now-t0)/(1000*motion.period_s));
     $('slider').value=Math.min(1,t)*100;
@@ -244,7 +246,7 @@ if(trigger){
   $('motion-label').textContent='单次动作';$('slider').max=runEnd;$('slider').step=1;
   $('cycle').classList.add('primary');
   $('trigger-note').hidden=false;
-  $('trigger-note').textContent='按一次往返 '+trigger.cycles+' 次，回到起点后再发 '+trigger.home_ms+
+  $('trigger-note').textContent=(trigger.input_kind?'触发一次往返 ':'按一次往返 ')+trigger.cycles+' 次，回到起点后再发 '+trigger.home_ms+
     ' 毫秒指令。'+(finiteMotion?'整段首尾平滑起停，中间连续往返。':'')+'演示停在最后指令姿态，实物回位和保持能力待测。';
 }
 if(data.kind==='m1'){
@@ -267,7 +269,7 @@ $('slider').oninput=()=>{
   const v=$('slider').value;if(stage!==data.steps.length)setStage(data.steps.length);
   $('slider').value=v;cycle=false;operating=true;
   if(trigger)elapsedMs=Number(v);
-  $('cycle').textContent=trigger?(elapsedMs===runEnd?'再按一次':elapsedMs?'继续':'模拟按一次'):motion?'播放运动':'往返演示';
+  $('cycle').textContent=trigger?(elapsedMs===runEnd?triggerAgain:elapsedMs?'继续':triggerStart):motion?'播放运动':'往返演示';
   request();
 };
 $('cycle').onclick=()=>{

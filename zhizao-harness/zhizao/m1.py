@@ -280,9 +280,50 @@ def _invalidate_draft(state):
 
 
 def _preserve_order(work):
-    """Keep the original bill until a desktop redesign is actually released."""
-    return work.get("regenerate") or work.get("rebuild_origin") or work.get("desktop_plan") or (
-        work.get("recheck_reason") and work["attempt"]>=work["max_builds"])
+    """Keep the original bill until a redesign is actually released."""
+    return (work.get("regenerate") or work.get("rebuild_origin") or work.get("desktop_plan")
+            or work.get("local_draft_order") or
+            (work.get("recheck_reason") and work["attempt"]>=work["max_builds"]))
+
+
+def _continue_locally(text):
+    """A new offline design instruction must explicitly refer to the existing draft."""
+    carry=re.search(r"(?:沿用|接着|接续|继续|基于|保留|按|使用|用)"
+                    r"(?:当前|已有|现有|这版|之前|原来|上次|上轮|刚才|原|该|这个|的|\s){0,4}"
+                    r"(?:草稿|草案|试排稿|试排草稿|装配草稿|未发布稿|原稿)",text)
+    if (not carry or re.search(r"(?:别|不要|不必|无需|不|禁止)(?:再|继续|\s)*$",text[:carry.start()])
+            or re.search(r"另起|新建项目|(?:放弃|丢弃)(?:当前|原|旧|这个)?草稿",text)):
+        return False
+    defer=re.search(r"(?:暂缓|绕开|暂停|跳过|搁置)(?:自动|自主|整单|电商|联网){0,3}(?:采购|选型)"
+                    r"|(?:采购|选型)(?:先|暂时)?(?:放一放|放一边|暂缓|暂停|稍后再)",text)
+    return bool(defer or m2_loop.offline(text))
+
+
+def _local_draft(store,state,active):
+    """Only a verified candidate and its own complete bill can seed a local design turn."""
+    order=state.get("purchase") or {}
+    prior=state["work"]
+    if (not prior or prior.get("project")!=store.base.name or prior.get("revision")!=state["revision"]
+            or prior.get("status") not in ("waiting","blocked","paused")
+            or (state.get("purchase_job") or {}).get("status")=="running"):
+        raise ValueError("请先停止采购，在原项目的当前版本继续设计。")
+    if prior.get("local_draft_order"):
+        if prior["local_draft_order"]!=_bill_version(state):
+            raise ValueError("原项目或采购清单已变化，请返回原项目复核。")
+        return prior["local_draft_order"]
+    report=m2_desktop_plan._baseline(store,state,active,order) if order.get("items") else None
+    if not report or report["integration"].get("bill_hash")!=m1_integration._bill_hash(order["items"]):
+        raise ValueError("找不到与本项目、版本和原清单对应的已检查草稿，已保留原进度。")
+    return _bill_version(state)
+
+
+def _can_continue_offline(store,state,active):
+    if (state.get("work") or {}).get("offline"):
+        return False
+    try:
+        return bool(_local_draft(store,state,active))
+    except (KeyError,ValueError,TypeError,OSError):
+        return False
 
 
 def _same_local_study(work,order,active):
@@ -360,6 +401,7 @@ def view(store, state, status=None, message=None):
             "plan":(work or state.get("last_run",{})).get("plan",[]),
             "completion":completion,
             "work":{**{k:work.get(k) for k in ("status","step","requests","attempt","revision")},
+                    "can_continue_offline":bool(preview) and _can_continue_offline(store,state,active),
                     "parallel_available":_parallel_available(state) and (completion or {}).get("state")!="limit",
                     **({"step":completion["reason"]} if check_work.get("recheck_reason") and work["status"]!="running" else {}),
                     "parallel_draft":bool(work.get("parallel_draft") and work["status"]=="running"),
@@ -626,14 +668,26 @@ class Session:
             request = work["requests"][-1]
             shopping = None
             if ("purchase_items" in work or work.get("source_items")) and (release or not _preserve_order(work)):
-                shopping = m2_purchase.prepare(request,message,work.get("purchase_items") or work.get("source_items",[]),
-                    work.get("tool_history",[])[work.get("tool_start",0):],target,state["revision"],
+                items=work.get("purchase_items") or work.get("source_items",[])
+                tools=work.get("tool_history",[])[work.get("tool_start",0):]
+                if work.get("local_draft_order"):
+                    # A planner-written URL or even a denied network call must
+                    # never become evidence in a local-only design revision.
+                    items,tools=m1_integration.material_inputs(items),[]
+                shopping = m2_purchase.prepare(request,message,items,tools,target,state["revision"],
                     allowed=work.get("desktop_channels") or m2_purchase.scope(work["requests"],work.get("prior_platforms")))
                 if shopping or m2_purchase.wanted(request):
                     message = m2_purchase.plain(message)
             completion = m1_completion.completion(work)
             if release:
+                if work.get("local_draft_order") and (not work.get("offline") or
+                        work["local_draft_order"]!=_bill_version(state)):
+                    raise ValueError("原采购清单已变化，请基于最新清单重新复核草稿。")
                 stage, report = checked_candidate(self.store,state)
+                if work.get("local_draft_order"):
+                    materials=(shopping or {}).get("items") or report["integration"].get("local_materials")
+                    if not materials or m1_integration._bill_hash(materials)!=report["integration"]["bill_hash"]:
+                        raise ValueError("离线备料与本次装配检查不一致，请核对清单后重新生成。")
                 if "mechanical_trial" in report and (work.get("built_order")!=_bill_version(state)
                         or m6_trial.mechanical_scope(report,work)!=report["mechanical_trial"]):
                     raise ValueError("机械装配、厂商模型或备料条件有变，须重新生成并复核试制包。")
@@ -1019,8 +1073,10 @@ class Session:
                 from .m1_gate_draft import source
                 searched=source(self,state,items,terminal=terminal)
                 if action=="source" or (searched and work["remaining"]):
-                    work["observations"].append({"notice":"整单检索已返回，按 sourcing 中逐项实际结果核对。"
-                        "仅从对应候选选 urls，未核实接口不能替换当前设计。不必再次提交相同 source。"})
+                    notice=("本轮离线，仅更新备料清单，未访问商城。按当前清单重新构建并检查，商品接口保留待核。"
+                            if work.get("offline") else "整单检索已返回，按 sourcing 中逐项实际结果核对。"
+                            "仅从对应候选选 urls，未核实接口不能替换当前设计。不必再次提交相同 source。")
+                    work["observations"].append({"notice":notice})
                     self.save(state)
                     continue
             if action in ("answer","publish","clarify") and manual is None:
@@ -1682,6 +1738,9 @@ def execute(base, operation, text="", expected=None, request_id=None, *, planner
         elif operation=="resume":
             if not prior:
                 return view(store,state,"idle","没有可恢复的任务。")
+            if prior.get("local_draft_order") and (prior.get("project")!=store.base.name
+                    or prior["local_draft_order"]!=_bill_version(state)):
+                return view(store,state,"stale_order","离线试排期间原项目或采购清单已变化，未启动恢复。")
             work = prior
             if not work.get("manual") and not work.get("readonly") and not work.get("appearance_preservation"):
                 visual_input.inherit_preservation(work,active)
@@ -1755,7 +1814,10 @@ def execute(base, operation, text="", expected=None, request_id=None, *, planner
             paused_review=(prior and prior["status"]=="paused" and prior.get("draft")
                            and prior.get("attempt",0)>=prior.get("max_builds",float("inf"))
                            and (prior.get("recheck_reason") or _recheck_reason(state)))
-            joined = (operation=="ask" and prior and (prior["status"] in ("waiting","blocked") or paused_review or desktop_plan)
+            local_request=operation=="ask" and not readonly and not desktop_plan and _continue_locally(text)
+            local_draft=(local_request and prior and (prior.get("order_id") or prior.get("local_draft_order"))
+                         and _local_draft(store,state,active))
+            joined = (operation=="ask" and prior and (prior["status"] in ("waiting","blocked") or paused_review or desktop_plan or local_draft)
                       and not prior.get("manual") and not prior.get("readonly") and not readonly)
             # A clarification continues the goal. The rejected geometry is evidence, not the base.
             work = {"revision":state["revision"],"attempt":0,
@@ -1763,7 +1825,7 @@ def execute(base, operation, text="", expected=None, request_id=None, *, planner
                     "requests":(prior["requests"] if joined else [])+[text],
                     "trace":[],"observations":[],"readonly":readonly,"manual":manual,
                     "metrics":{"calls":0,"tokens":{},"cad_s":0,"builds":0}}
-            work["offline"] = m2_loop.offline(text) or bool(joined and prior.get("offline"))
+            work["offline"] = local_request or m2_loop.offline(text) or bool(joined and prior.get("offline"))
             baseline=active.get("design",{}).get("visual",{})
             if joined:
                 baseline=prior.get("visual",baseline)
@@ -1787,20 +1849,40 @@ def execute(base, operation, text="", expected=None, request_id=None, *, planner
                     work["prior_platforms"]=prior["prior_platforms"]
                 m2_order.activate(state,prior)
                 order=state.get("purchase")
-                # A design using a local copy of this release's online study
-                # stays offline through clarification. Re-project the original
-                # receipts instead of copying the previous SKU verdicts.
-                if (m2_order.link(prior,order) and (not work.get("offline") or _same_local_study(prior,order,active)
-                        or _same_offline_draft(prior,order)) and
-                        m2_sourcing.channels(work)==m2_sourcing.channels(prior)):
-                    work["order_id"] = prior["order_id"]
-                    work["source_items"] = deepcopy(prior.get("source_items",[]))
-                    m2_order.restore(work,order,m2_purchase.view(store,state,active)[1])
-                for field in ("desktop_sources","desktop_options","desktop_plan","desktop_requested","desktop_channels","desktop_layout","prior_trials","passages","passage_unresolved","selected","tool_results","groups","methods","plan","tool_history","market_context_start","layout","layout_history","integration","checked_shapes","prior_cycles",
-                              "prior_mates","prior_motion","prior_control","lessons","reserve_scope"):
+                fields=("prior_trials","passages","passage_unresolved","selected","layout","layout_history",
+                        "checked_shapes","prior_cycles","prior_mates","prior_motion","prior_control","lessons","reserve_scope")
+                if local_draft or prior.get("local_draft_order"):
+                    # Isolate the engineering inputs. On failure the original live
+                    # order stays intact, and a new release gets a fresh offline bill.
+                    work["local_draft_order"]=local_draft or _local_draft(store,state,active)
+                    work["source_items"]=m1_integration.material_inputs(prior["source_items"])
+                    work["order_id"]=uuid4().hex
+                    work["integration"]={"slots":deepcopy(prior["integration"].get("slots",[]))}
+                    fields+=("fixed_slots","protected_interfaces","prior_two_sided_return","make_instead")
+                    if local_draft:
+                        # Keep the user's requirements. The previous plan is
+                        # reference only, never declared completed by this switch.
+                        work["observations"].append({"notice":"按最新要求暂缓采购，保留原功能和工程限制。"
+                            "沿用草稿和备料需求，重新制定离线设计计划，重新构建并检查。"
+                            "不联网、不沿用商品判定，未证实的款式和接口仅作假设，留待后续选型。",
+                            "previous_plan":prior.get("plan",[])})
+                    else:
+                        fields+=("plan",)
+                else:
+                    # Re-project the original receipts instead of copying
+                    # previous SKU verdicts into an ordinary clarification.
+                    if (m2_order.link(prior,order) and (not work.get("offline") or _same_local_study(prior,order,active)
+                            or _same_offline_draft(prior,order)) and
+                            m2_sourcing.channels(work)==m2_sourcing.channels(prior)):
+                        work["order_id"] = prior["order_id"]
+                        work["source_items"] = deepcopy(prior.get("source_items",[]))
+                        m2_order.restore(work,order,m2_purchase.view(store,state,active)[1])
+                    fields+=("desktop_sources","desktop_options","desktop_plan","desktop_requested","desktop_channels",
+                             "desktop_layout","tool_results","groups","methods","plan","tool_history","market_context_start","integration")
+                for field in fields:
                     if field in prior:
                         work[field] = prior[field]
-                if prior.get("desktop_plan") and not desktop_plan:
+                if prior.get("desktop_plan") and not desktop_plan and not work.get("local_draft_order"):
                     # A local redesign can pause before a build. Carry its own
                     # revised needs across clarification without restoring market
                     # actions or borrowing a later consultation's shopping list.
@@ -1835,6 +1917,8 @@ def execute(base, operation, text="", expected=None, request_id=None, *, planner
                     record_fact(state,text,linked)
             if prior and (joined or readonly):
                 inherit_candidate(store,state,work)
+                if local_draft and (not work.get("reference") or work.get("draft")!=prior.get("draft")):
+                    raise ValueError("草稿已变化，请先重新复核装配，原进度未修改。")
                 if desktop_plan:
                     # Reopen the checked candidate only as editable input. No
                     # old ready flag, geometry approval or SKU decision carries

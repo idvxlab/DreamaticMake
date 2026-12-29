@@ -1109,6 +1109,19 @@ def build(item, *, items=(), design=None, checks=(), requests=(), interfaces=Non
     for key,op,value in dimension_scope.user_module(item,items,design,requests):
         add(key,"user",op,value)
     requirements=list(rows.values())
+    # Describe the connected actuator. Preserve capability keys, explicit user
+    # constraints, and the original comparison values used for evidence checks.
+    if gate.get("part"):
+        from . import m6_input
+        kind=m6_input.presentation(gate,{"design":design}).get("input_kind")
+        for req in requirements:
+            if req["basis"]!="design":
+                continue
+            if req["key"]=="button_input" and req["source"]=="外接开关" and kind:
+                req["label"]="外部数字信号输入" if kind=="signal" else "外接无源触点输入"
+            if (req["key"]=="normally_open" and req["source"]=="本版控制输入接线"
+                    and kind=="magnetic_contact"):
+                req["label"]="磁铁靠近导通、远离断开（核对实际通断）"
     if usb_link and usb_link["role"]=="cable":
         requirements.append(dict(key="usb_pair",label="数据线板端插头匹配主控板下载口",name="板端插头",
                                  source="本版控制板与下载线配对",kind="usb_pair",hard=True,basis="design",

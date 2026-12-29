@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from zhizao import (assembly_entry, cad_viewer, kinematics, m1, m1_integration, m1_trial_log,
                     m2_interfaces, m2_research, m2_resources,
-                    m6_assembly, m6_control, m6_drive_load, m6_filament, m6_trial, m6_workshop)
+                    m6_assembly, m6_control, m6_drive_load, m6_filament, m6_stock_cuts, m6_trial, m6_workshop)
 from zhizao.m1_store import Store, _check
 
 
@@ -156,7 +156,16 @@ def materials(state, scope, report, book, files, folder):
                     (src.get("part", ""), m6_workshop._plain(src["name"]), m6_workshop._plain(src.get("quantity") or "待核量")),
                     f"清单第 {b['line']} 行的零件、名称或用量不符")
     inv = index(book["inventory"], "part")
-    require(book["inventory"] == m6_workshop._inventory(report, items), "设计、实测包络、供货方式与制造清单不同")
+    m6_stock_cuts.verify(report, book)
+    inventory = m6_workshop._inventory(report, items)
+    cuts = m6_stock_cuts.derive(report, items)
+    if cuts:
+        m6_stock_cuts.assign(cuts, inventory, [dict(row) for row in items])
+        for group in cuts:
+            n = group["line"]
+            require(items[n-1]["cut_note"].rstrip("。") in actual[n-1]["选购条件"],
+                    f"采购 CSV 第 {n} 行缺少本版裁切净用量")
+    require(book["inventory"] == inventory, "设计、实测包络、供货方式与制造清单不同")
     systems = report.get("systems", {})
     prints = systems.get("prints", {})
     require(set(prints) == {key for key, part in inv.items() if part["source"] == "print"}, "打印件集合不一致")

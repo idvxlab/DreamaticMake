@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import assembly_entry, m6_control, m6_wire_lengths, m6_wire_plan
+from . import assembly_entry, m6_control, m6_wire_lengths, m6_wire_plan, m6_input
 
 
 def _directions(offset):
@@ -92,7 +92,10 @@ def _checkpoint(report,steps,preassembled,*,placement_aware=True,bench_first=Fal
         notes.append(f"触发件 {gate} 位于机外预装组。先将预装组稳放在机旁，保持开盖，断电接线。线不够长时移到机外一起验证，勿拉扯。")
     pins=[f"{a} → {b}" for a,b in fw["signals"] if gate in (a.split(".")[0],b.split(".")[0])]
     if pins:
-        notes.append("按钮触点 · "+"，".join(pins)+"。")
+        title=m6_input.nominal(fw) if fw.get("input_kind") else "按钮触点"
+        notes.append(title+" · "+"，".join(pins)+"。")
+        if fw.get("input_kind")=="magnetic_contact":
+            notes.append(m6_input.test_contact(fw))
     # Power and signal connectors on one device can have separate BOM rows.
     # Keep each point's own reference and aggregate only the schedule labels.
     isolation=circuit.get("isolation") or {}
@@ -111,9 +114,10 @@ def _checkpoint(report,steps,preassembled,*,placement_aware=True,bench_first=Fal
     missing=(needed|relays|({gate} - preassembled))-installed
     if bench_first:
         actuators="、".join(dict.fromkeys(o["part"] for o in fw["outputs"]))
+        reach="便于安全触发" if fw.get("input_kind") else "手能按到"
         notes[:0]=[
             "在机外完成本步。暂不装壳、锁底或连接传动。先断开全部电源和 USB，确认无残压。",
-            f"把控制板 {board} 放在绝缘台面上临时固定，露出下载口和隔离接头。将触发件 {gate} 临时固定在手能按到的位置，暂不扣进外壳。",
+            f"把控制板 {board} 放在绝缘台面上临时固定，露出下载口和隔离接头。将触发件 {gate} 临时固定在{reach}的位置，暂不扣进外壳。",
             f"单独稳固空载执行器 {actuators}，输出端周围留空。支承好已预穿线的零件，给线束留余量。"
             "线长不足、无法稳固或端子不便隔离时先停下调整。",
         ]

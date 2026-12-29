@@ -17,7 +17,8 @@ function scene(verified) {
 }
 
 for(const verified of [false,true])test('三次往返仅整段首末缓起停 · '+(verified?'绑定单次指令':'运动预览'),async t=>{
-  const browser=await chromium.launch({headless:true,executablePath:chromium.executablePath(),
+  const executablePath=chromium.executablePath();
+  const browser=await chromium.launch({headless:true,...(fs.existsSync(executablePath)?{executablePath}:{channel:'chrome'}),
     proxy:{server:'http://127.0.0.1:1'},args:verified?['--disable-webgl']:[]});
   t.after(()=>browser.close());
   const p=await browser.newPage({offline:true,serviceWorkers:'block',viewport:{width:430,height:790}});

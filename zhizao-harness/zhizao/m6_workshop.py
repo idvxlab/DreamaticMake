@@ -7,7 +7,7 @@ import re
 
 from . import m2_purchase, m2_sourcing, m2_study, m6_control, m6_fasteners, m6_systems, m6_wire_lengths
 from . import m6_fit_samples, m6_isolation, m6_filament, m6_assembly, m6_wire_plan, m6_reserve_guidance
-from . import m6_support_guidance, m6_passage_guide, m6_avr, m2_supply
+from . import m6_support_guidance, m6_passage_guide, m6_avr, m2_supply, m6_input
 from .m6_types import file_hash, store
 from .m2_purchase_notes import selection_note
 
@@ -360,7 +360,7 @@ def _bench(report):
         if gate:
             pins.append(gate["part"])
             if gate.get("dry_contact"):
-                add("switch",[gate["part"]],"断电量 NO 与 COM。松开应断开，按下应导通。不要把触点接到电源正极。")
+                add("switch",[gate["part"]],m6_input.test_contact(fw)+"不要把触点接到电源正极。")
         add("signals",pins,("每次写入校准副本或恢复正式程序后均须复核。拔掉电脑 USB，" if circuit.get("commissioning") else "")+
             "动力断开，仅给已核准的控制侧供电。测复位、待机和触发时各脚的电平与波形，对照本版程序。")
     if circuit:
@@ -371,6 +371,10 @@ def _bench(report):
             criterion="先断开动力，确认上电不自动发波。空载校准后手动启动，测一个完整周期和硬件断电行为。"
         elif not gate:
             criterion="每次上电或复位都可能立即输出，先隔离运动机构，测一个完整周期及硬件断电行为。"
+        elif gate["mode"]=="once_low" and fw.get("input_kind"):
+            event="短时低电平" if fw["input_kind"]=="signal" else "触点短时闭合"
+            criterion=(f"{event}一次，实测恰好 {gate['cycles']} 个完整周期。记录起止位置、用时和是否回位。"
+                       "持续有效时不能重复触发。待本次结束并恢复非触发状态后，再次触发应能重复。")
         elif gate["mode"]=="once_low":
             criterion=(f"短按一次，实测恰好 {gate['cycles']} 个完整周期。记录起止位置、用时和是否回位。"
                        "长按不能连续重触发，松开后再按应能重复。")
@@ -399,6 +403,9 @@ def _snapshot(stage,report,work):
         if group.get("line"):
             buy[group["line"]-1].setdefault("filament_notes",[]).append(group["text"])
     parts=_inventory(report,buy)
+    if systems.get("stock_cuts"):
+        from . import m6_stock_cuts
+        m6_stock_cuts.assign(systems["stock_cuts"],parts,buy)
     checks={c["id"]:c for c in report["checks"]}
     failed=[c for c in report["checks"] if c["status"]=="fail"]
     problems=[]
@@ -488,7 +495,7 @@ def _snapshot(stage,report,work):
             "installation":installation,
             "circuit_file":"wiring.json" if systems.get("circuit") else None,
             "firmware":{k:systems["firmware"][k] for k in ("controller","source","source_sha256","signals",
-                        "enable","generated","uploaded","tested_on_board","calibration","virtual_io","runtime") if k in systems.get("firmware",{})},
+                        "enable","generated","uploaded","tested_on_board","calibration","virtual_io","runtime","input_kind") if k in systems.get("firmware",{})},
             "sequence":report.get("motion",{}).get("sequence",{}),
             "assembly_guide_version":7 if systems.get("circuit") else (
                 4 if any(r.get("stock_fit_note") for r in buy) else 3),
@@ -503,7 +510,9 @@ def _snapshot(stage,report,work):
 def _materials(out,data):
     out.extend(["## 1　备料与采购","","|零件 ID|名称|处理方式|装配姿态外包尺寸 X × Y × Z（mm）|","|---|---|---|---|"])
     for row in data["inventory"]:
-        source={"print":"每件打印 1 份","buy":"外购或自备","unknown":"加工方式待定","conflict":"来源冲突"}[row["source"]]
+        source={"print":"每件打印 1 份","buy":"外购或自备","unknown":"加工方式待定","conflict":"来源冲突","cut":"裁切"}[row["source"]]
+        if row["source"]=="cut":
+            source=f"从第 {row['stock_line']} 行裁 1 片，长 × 宽 × 厚 {_vec(row['cut_mm'],' × ')} mm"
         if row.get("included_with"):
             source="随 "+_md(row["included_with"])+" 配套，核对包装，勿重复买"
         if row.get("review_sources"):
@@ -573,6 +582,8 @@ def buy_criteria(row):
     if row.get("mounting_note"):
         groups.append(row["mounting_note"])
     groups.extend(note.rstrip("。") for note in row.get("filament_notes",[]))
+    if row.get("cut_note"):
+        groups.append(row["cut_note"].rstrip("。"))
     groups.extend(note.rstrip("。") for note in row.get("wire_notes",[]))
     def repeated(value):
         # Collapse only equivalent, simple labels. Keep qualifiers such as
@@ -722,7 +733,9 @@ def _fit(out,data,report):
     seq=data["sequence"]
     out.extend(["打开 preview.html，先隐藏遮挡件，确认总装坐标、位置和方向。",""])
     if trigger:=data.get("trigger"):
-        out.extend([f"在总装预览点“模拟按一次”，查看按键触发后的计划动作。{trigger['motion_ms']/1000:g} 秒内"
+        start=("在总装预览点“模拟触发一次”，查看输入触发后的计划动作。" if trigger.get("input_kind") else
+               "在总装预览点“模拟按一次”，查看按键触发后的计划动作。")
+        out.extend([f"{start}{trigger['motion_ms']/1000:g} 秒内"
                     f"往返 {trigger['cycles']} 次，回到起点后继续发送起点指令 {trigger['home_ms']} 毫秒，随后停发。"
                     "演示停在最后指令姿态，实物方向、回位和停发后能否保持仍需实测。",""])
     if seq.get("status")=="ordered" and data["status"]!="fail":
@@ -894,7 +907,8 @@ def _guide(data,report):
         offline=report.get("systems",{}).get("circuit",{}).get("isolation")
         out.extend(["### 设计假设",""])
         if offline:
-            out.extend(["以下为断电安装与布线参考。下载、测信号、空载和带载顺序以“先用按键做离线空载校准”为准。",""])
+            title="Nano 空载复核" if data["firmware"].get("runtime")==m6_avr.TARGET else m6_input.calibration_title(data["firmware"])
+            out.extend([f"以下为断电安装与布线参考。下载、测信号、空载和带载顺序以“{title}”为准。",""])
         out.extend("- "+_md(s) for s in assumptions)
         out.append("")
     if data["open_checks"]:
@@ -936,6 +950,9 @@ def apply(stage,report,work):
             "physical_tests":len(data["tests"]),"open_checks":len(data["open_checks"])}
     summary=(f"打印 {counts['print']} 件，备料 {counts['buy']} 项，"
              f"试装检查 {counts['assembly']} 项，实物待验。")
+    if cuts:=sum(p["source"]=="cut" for p in data["inventory"]):
+        counts["cut"]=cuts
+        summary+=f"另有 {cuts} 件按备料行裁切。"
     if walkthrough:
         counts["walkthrough"]=len(walkthrough["steps"])
         summary+=f"三维预览有 {counts['walkthrough']} 步试装引导。"

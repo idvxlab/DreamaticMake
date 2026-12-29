@@ -10,7 +10,7 @@ import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from . import m1_integration, m6_control, m6_systems, m6_fit_samples, m6_isolation, m6_filament, printability, m6_assembly
-from . import m6_wire_plan, m6_wire_lengths, m6_support_guidance, m6_avr
+from . import m6_wire_plan, m6_wire_lengths, m6_support_guidance, m6_avr, m6_input
 from .m1_store import _check
 from .m6_types import ident
 
@@ -273,6 +273,8 @@ def _pack(stage,report):
     m2_drawing.validate_report(report)
     rev=report["revision"]
     workshop=json.loads(_read(stage,"workshop.json"))
+    from . import m6_stock_cuts
+    m6_stock_cuts.verify(report,workshop)
     if scope:=report.get("mechanical_trial"):
         for pid,ids in scope["assets"].items():
             rows=[r for r in workshop["buy"] if r.get("part")==pid]
@@ -380,6 +382,13 @@ def _pack(stage,report):
                 raise ValueError("备料行与耗材估算不一致")
         exported["filament"]=plan
     controller=report.get("systems",{}).get("firmware",{})
+    manual=workshop.get("firmware") or {}
+    if controller.get("input_kind") or manual.get("input_kind"):
+        declared=((report["design"].get("systems") or {}).get("control") or {}).get("enable")
+        if (controller.get("enable")!=declared or manual.get("enable")!=declared
+                or controller.get("input_kind")!=manual.get("input_kind")
+                or m6_input.presentation(declared,report).get("input_kind")!=controller.get("input_kind")):
+            raise ValueError("触发件、控制输入与本版手册不一致")
     avr=controller.get("runtime")==m6_avr.TARGET
     if avr and ((controller.get("enable") or {}).get("mode")!="once_low" or
                 not m6_avr.selected(report["design"]["systems"]["control"]) or

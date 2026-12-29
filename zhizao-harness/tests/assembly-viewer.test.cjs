@@ -29,6 +29,26 @@ function fixture(){
     kinematics:{period_s:1,joints:[{parts:['pin'],kind:'slide',range:[0,1],axis:[0,1,0],law:'linear'}]}};
 }
 
+test('触点演示在首次播放、结束和回到总装时保持通用触发说明',async t=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({offline:true,serviceWorkers:'block'});
+  const demo=fixture();
+  demo.trigger={motion_ms:1000,home_ms:300,cycles:1,button_pin:7,input_kind:'magnetic_contact'};
+  await page.setContent(source('cad-viewer.html')
+    .replace('/*M1_ASSEMBLY*/',()=>source('cad-assembly.js'))
+    .replace('/*CAD_DATA*/',()=>JSON.stringify(demo)));
+  const labels=await page.evaluate(()=>{
+    const button=$('cycle'),out=[button.textContent,$('trigger-note').textContent];
+    button.click();draw(t0+1300);out.push(button.textContent);
+    $('slider').value=0;$('slider').oninput();out.push(button.textContent);
+    $('fitOpen').click();out.push(button.textContent);
+    return out;
+  });
+  assert.match(labels[1],/^触发一次往返 1 次/);
+  assert.deepEqual([labels[0],...labels.slice(2)],['模拟触发一次','再次触发','模拟触发一次','模拟触发一次']);
+});
+
 for(const phase of [.25,-.25]) test('单次动作按关节相位到两端、回中、保持、停发且不自动重播 '+phase,async t=>{
   const browser=await chromium.launch({channel:'chrome',headless:true,args:phase<0?['--disable-webgl']:[]});
   t.after(()=>browser.close());

@@ -833,6 +833,56 @@ test('预留空间复核跟随版本和器件，在小屏区分余量试排、�
   assert.deepEqual(errors,[]);
 });
 
+test('暂缓采购只对可接续的草稿发起一次离线设计，不覆盖待发需求或触发采购', async t => {
+  const id='a'.repeat(32), sheet='b'.repeat(32);
+  const candidate={id,previous:true,title:'装配草稿',parts:[],checks:[],
+    preview_sha256:createHash('sha256').update('draft').digest('hex')};
+  const work={revision:0,status:'paused',candidate,can_continue_offline:true,requests:['装配试验']};
+  const view={project:'trial',revision:0,status:'paused',work,history:[],parts:[],checks:[],
+    purchase:{revision:0,id:sheet,items:[{name:'电机',quantity:'1 个',query:'电机'}]}};
+  const calls=[];
+  const {origin,root}=await withServer(t,async argv=>{
+    if(!argv.includes('status')){
+      calls.push(argv);
+      return {...view,work:null,status:'published',purchase:undefined};
+    }
+    return structuredClone(view);
+  });
+  const meta=path.join(root,'.runs','m1','trial','.m1');
+  await fs.mkdir(path.join(meta,'staging',id),{recursive:true});
+  await fs.writeFile(path.join(meta,'state.json'),JSON.stringify({...view,work:{...work,ready:{id}}}));
+  await fs.writeFile(path.join(meta,'staging',id,'preview.html'),'draft');
+  const {chromium}=require(require.resolve('playwright',{paths:[__dirname,path.resolve(path.dirname(process.execPath),'..')]}));
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(5000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin+'/?project=trial');
+  const button=page.locator('#continueOffline');
+  await button.waitFor();
+  assert.match(await page.locator('#offlineScope').innerText(),/未核实的零件仍待选型/);
+  await page.locator('#request').fill('我正在写另一条需求');
+  assert.equal(await button.isVisible(),false);
+  assert.equal(await page.locator('#request').inputValue(),'我正在写另一条需求');
+  await page.locator('#request').fill('');
+  await button.waitFor();
+  work.can_continue_offline=false;
+  await page.reload();
+  await page.locator('#resume').waitFor();
+  assert.equal(await button.isVisible(),false);
+  work.can_continue_offline=true;
+  await page.reload();
+  await button.click();
+  await page.waitForFunction(()=>document.querySelector('#offlineTask').hidden);
+  await page.locator('#send:not([hidden])').waitFor();
+  assert.equal(calls.length,1);
+  assert.deepEqual(calls[0].slice(-4,-1),['m1','ask','--']);
+  assert.match(calls[0].at(-1),/^沿用当前草稿，先离线继续设计，暂缓采购。/);
+  assert.deepEqual(errors,[]);
+});
+
 test('a checked draft is previewable while waiting and stays separate from published files', async t => {
   const digest = data => createHash('sha256').update(data).digest('hex');
   const id = 'c'.repeat(32);

@@ -24,6 +24,20 @@ def compare(ctx, rows, **kw):
 
 
 class ProvisionalControls(TestCase):
+    def test_magnetic_contact_shows_actual_function_without_claiming_evidence(self):
+        design=deepcopy(wired("control")["installation"]["design"])
+        design["systems"]["control"]["enable"].update(dry_contact=True,mode="once_low")
+        design["parts"].append(dict(id="toggle",name="柜门干簧管"))
+        items=[dict(part="control",name="控制板"),dict(part="toggle",name="有线门磁")]
+        def labels(i):
+            ctx=m2_fit.context(items[i],dict(items=items,design=design,checks=[],requests=[],interfaces={}))
+            return {r["key"]:r["label"] for r in ctx["requirements"]}
+        self.assertEqual(labels(0)["button_input"],"外接无源触点输入")
+        self.assertIn("磁铁靠近导通、远离断开",labels(1)["normally_open"])
+        design["parts"][-1]["name"]="按钮"
+        self.assertEqual(labels(0)["button_input"],"外接按键输入")
+        self.assertEqual(labels(1)["normally_open"],"常开触点")
+
     def test_unnamed_input_range_is_a_layout_hint_only(self):
         _, ctx = controller()
         original = deepcopy(ctx)

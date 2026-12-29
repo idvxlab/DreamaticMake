@@ -51,6 +51,7 @@ def trigger_timing(report,assembly_sha256):
         if (not assembly_sha256 or receipt["source_sha256"]!=assembly_sha256 or receipt["spec"]!=motion
                 or fw["motion_spec_sha256"]!=digest(motion) or fw["motion_assembly_sha256"]!=assembly_sha256
                 or not fw["source_sha256"] or fw["source_sha256"]!=evidence["source_sha256"]
+                or evidence.get("input_kind")!=fw.get("input_kind")
                 or evidence["button_pin"]!=fw["enable"]["pin"] or evidence["cycles"]!=fw["enable"]["cycles"]
                 or abs(motion["period_s"]*1000-evidence["motion_ms"])>1e-6
                 or len(outputs)!=len(evidence["channels"]) or len(outputs)!=len(motion["joints"])
@@ -71,6 +72,7 @@ def trigger_timing(report,assembly_sha256):
             return
         return dict(motion_ms=evidence["motion_ms"],home_ms=evidence["home_ms"],
                     cycles=evidence["cycles"],button_pin=evidence["button_pin"],
+                    **({"input_kind":fw["input_kind"]} if fw.get("input_kind") else {}),
                     **({"time_law":"rest_ends"} if "rest_ends" in laws else {}),
                     source_sha256=fw["source_sha256"],assembly_sha256=assembly_sha256)
     except (KeyError,IndexError,TypeError,ValueError,ArithmeticError,AttributeError):

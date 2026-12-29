@@ -6,17 +6,17 @@ import math
 from pathlib import Path
 import re
 
-from . import electrical, m6_control, m6_fasteners, m6_isolation, m6_wire_lengths, m6_wire_plan, m6_pulse, m6_avr
+from . import electrical, m6_control, m6_fasteners, m6_isolation, m6_wire_lengths, m6_wire_plan, m6_pulse, m6_avr, m6_stock_cuts
 from .m1_rules import digest
 from .m6_types import check, file_hash, ident, label, num, obj, seq, store
 
 
 PROMPT = """机电或加工需求在 build 的 systems 中声明，允许仅填相应子块。缺值留空并列待测，不冒充规格。
 用户明确给出随机构运动的单件载荷时，把该物体作为独立参考零件加入对应 motion.joints.parts，并在 systems.moving_masses 填 [{"part":"零件ID","mass_g":克数,"basis":"user","revision":原需求版本整数,"quote":"含对象、数值和质量单位的用户原文片段"}]。首版需求为 1，改版沿用仍适用的原文和版本。不能只写在说明、采购清单或 pending 里。具体设计估值可用 {"part":"零件ID","mass_g":克数,"basis":"assumption","note":"估值依据"}，不要猜未知重量。每件只计一次，不可把总量分配给多个件或把用户指定值记为称量。仅支持绑定到单一舵机关节的运动件，核对改动后的对象与质量。
-短按一次自动往返 N 次后停止用 control.enable={part:按钮ID,port:"NO",pin:输入GPIO,mode:"once_low",cycles:N,dry_contact:true}。所有输出用同周期舵机，关联关节的 cycles 同为 N。先确定装配零位、起始姿态和第一个目标，再选 range、phase。中位出发，依次到达两端并回中算一次完整往返。正式程序按相位回到起点指令，维持 300 ms 后停止脉冲，实物回位和停稳仍须验证。长按不重复，重新触发前必须松开。其他输入模式不要填 cycles。
+常开无源触点闭合一次自动往返 N 次后停止用 control.enable={part:实际触发件ID,port:"NO",pin:输入GPIO,mode:"once_low",cycles:N,dry_contact:true}。按钮、磁控开关等按实际设计命名，确认触发时闭合、平时断开，待核时列出实测步骤。所有输出用同周期舵机，关联关节的 cycles 同为 N。先确定装配零位、起始姿态和第一个目标，再选 range、phase。中位出发，依次到达两端并回中算一次完整往返。正式程序按相位回到起点指令，维持 300 ms 后停止脉冲，实物回位和停稳仍须验证。持续闭合不重复，重新触发前必须断开。其他输入模式不要填 cycles。
 新设计用 once_low 驱动同步旋转舵机时，优先在每个 motion.joints 项设 time_law="rest_ends"，尤其是中位出发。所有关节与舵机须一一对应，控制周期精确匹配。整段首尾各四分之一周期平滑起停，中间往返不停顿。复核加减速、支承和停发后重力下垂。已有动作锁定时保留原时间规律。
 无源常开开关作为输入时，独立 ID 不列入供电 components 或 wires，仅在 control.enable 内给 {part:开关ID,port:"NO",pin:输入GPIO,mode:"while_low",dry_contact:true}，COM 接控制板地。禁用时断开 PWM 信号，不能推断停在原位。
-使用常开干接点与舵机时，系统生成分路离线按键校准。每次写入后须先拔电脑 USB，只接控制板的外部供电测信号，通过并断电后才接空载执行器。预留拔插条件和需要的端子。不要另写下载、复接、在线调试或改脉宽步骤。
+使用常开干接点与舵机时，系统生成分路离线触点校准。每次写入后须先拔电脑 USB，只接控制板的外部供电测信号，通过并断电后才接空载执行器。预留拔插条件和需要的端子。不要另写下载、复接、在线调试或改脉宽步骤。
 components 数组，每件 {part:零件ID,name:未建模的外购物料必填,role:supply|switch|inline_switch|controller|sensor|load|driver|actuator,v:直流电压或开关限压,a:持续电流A或供电/开关额定A,peak_a:峰值A,logic_v:信号域V,basis:依据}。负载可改用 min_v,max_v 替代 v。仅单路≤24V低压直流。wires 为电源线端点对数组，如 [["p.pos","sw.a"],["sw.b","d.pos"],["p.neg","d.neg"]]，switch 用 a/b，inline_switch 用 in_pos/in_neg/out_pos/out_neg，其余用 pos/neg。reserve_pct 为电流余量百分比。solder 为是否需要焊接，can_solder 仅在用户说明焊接能力时填，connection 为插头、走线和固定说明。
 清单、模型、接线沿用同一零件 ID。每个独立接线的器件都要列出端子和导线，不能仅写在 connection 里。独立有极性滤波电容填 {part:电容ID,role:"polarized_capacitor",parallel_to:所跨接的用电件或电源ID,capacitance_uf:容量μF,max_v:耐压V,basis:依据}。未建模时补 name。wires 将其 pos、neg 分别接到目标的正、负支路，不能隔开关。不要填工作电流或把耐压当供电电压。未支持的接法列为待核，禁止声称验证通过。
 需控制程序可加 control:{controller:控制板ID,board:板名,available_pins:[允许的GPIO编号],outputs:[{part:单独供电的受控模块ID,port:信号端名,pin:控制板GPIO整数,kind:servo,period_ms:往返周期,low_us:低脉宽,high_us:高脉宽}]}。digital 和 pwm 改用 duty_pct 替代两脉宽，pwm 另需 freq_hz。control.enable 可选 {part:受电传感器或按键板ID,port:信号脚,pin:输入GPIO,mode:while_low|while_high|toggle_low}。生成 MicroPython 文件，未烧录。GPIO 禁止直接供电或接电机。
@@ -29,6 +29,7 @@ PROMPT+="\n配线可加 systems.wire_routes 数组，from、to 必须按接线�
 PROMPT+='\n直线电磁推杆等弹簧复位负载可用单次高电平脉冲。控制输出仅一条 {part:驱动板ID,port:"IN",pin:GPIO,kind:"pulse",period_ms:最小触发间隔,pulse_ms:通电时长,joint:直线关节序号}，均为10ms整数倍，间隔至少200ms，脉冲至少20ms，留出至少50ms断电。配 once_low、cycles=1 的低有效传感输入。直线关节 slide 从0出发，sine 往返一次，phase=0，动画周期等于最小触发间隔，仅为行程示意。须列独立供电的 driver 和 actuator，在 systems.low_side 填 [{driver:驱动板ID,load:负载ID,max_a:持续输出电流上限,flyback:true}]，驱动板自身电流不含负载。驱动板 pos/neg 接电源，out_pos/out_neg 分别只接负载 pos/neg，单路低边驱动。续流保护以型号资料为准，未知不填并暂停通电。先核实硬件下拉、限流、热保护和允许占空比。'
 _LOW_VOLTAGE = 24
 PROMPT+="\n"+m6_fasteners.PROMPT
+PROMPT+=m6_stock_cuts.PROMPT
 PROMPT+="\n"+m6_isolation.PROMPT
 PROMPT+="\n电容并联目标设有可拔隔离点时，在电容组件声明 tap_side 为 supply（接头电源侧）或 device（接头负载侧），两极在同一侧，并说明断开后的回路。外电侧电容拔下负载后仍可能有电。不能仅凭逻辑并联确定位置或引线长度。"
 
@@ -362,6 +363,12 @@ def _guide(data):
         return escape(str(text)).replace("[","&#91;").replace("]","&#93;").replace("|","&#124;")
     out = [f"# r{data['revision']:03d} 制作核对单", "",
            "按本版零件 ID 核对各项声明。本页不表示已经实测、通电或验证安全。",""]
+    if data.get("stock_cuts"):
+        out.extend(["## 矩形裁片","","按本版 STEP 读回尺寸裁切，每个零件取一片。",""])
+        for group in data["stock_cuts"]:
+            out.extend([f"备料第 {group['line']} 行 · {safe(group['material'])}。"+m6_stock_cuts.note(group),""])
+            out.extend(f"- {p['part']}　{p['length_mm']:g} × {p['width_mm']:g} mm" for p in group["pieces"])
+            out.append("")
     if "circuit" in data:
         c = data["circuit"]
         out.extend(["## 先断电，按实际端子逐一核对", "",
@@ -410,6 +417,10 @@ def _guide(data):
         if fw["enable"]:
             mode={"while_low":"低电平时运行","while_high":"高电平时运行","toggle_low":"低电平触发一次切换",
                   "once_low":f"短按一次往返 {fw['enable'].get('cycles')} 次，长按不重复。起点指令保持 {m6_control.RUN_HOME_MS} ms 后停脉冲，实物回位与保持待测"}[fw["enable"]["mode"]]
+            if fw.get("input_kind") and fw["enable"]["mode"]=="once_low":
+                event="低电平触发" if fw["input_kind"]=="signal" else "触点闭合"
+                mode=(f"{fw['enable']['part']} {event}一次往返 {fw['enable']['cycles']} 次，持续有效不重复。"
+                      f"起点指令保持 {m6_control.RUN_HOME_MS} ms 后停脉冲，实物回位与保持待测")
             if fw["outputs"][0]["kind"]=="pulse":
                 mode="上电先释放。低电平触发一次，持续闭合不重复，间隔内触发会丢弃。动画行程为示意，回位待测"
             out.append(f"- GPIO{fw['enable']['pin']}　{mode}，正式程序软件消抖 {m6_control.RUN_DEBOUNCE_MS} ms")
@@ -456,7 +467,7 @@ def apply(stage, report, work=None):
     patterns=any(m.get("kind")=="hole_pattern" for m in report["design"].get("mates",[]))
     if (raw is None or raw=={}) and not patterns:
         return None
-    spec = obj({} if raw is None else raw,"components wires wire_routes reserve_pct control prints fasteners isolation solder can_solder connection moving_masses low_side","systems")
+    spec = obj({} if raw is None else raw,"components wires wire_routes reserve_pct control prints fasteners isolation solder can_solder connection moving_masses low_side stock_cuts","systems")
     checks = []
     data = {"revision":report["revision"],"project":report["project"],"spec_sha256":digest(spec),
             "checks":checks,"artifacts":["systems.json","build-guide.md"]}
@@ -466,7 +477,7 @@ def apply(stage, report, work=None):
         raise ValueError("断开位置须对应本版控制计划")
     if "moving_masses" in spec and (not spec.get("control") or not report.get("motion")):
         raise ValueError("运动件质量须绑定到本版已检查的运动关节和控制输出")
-    if set(spec)-{"prints","fasteners","isolation"}:
+    if set(spec)-{"prints","fasteners","isolation","stock_cuts"}:
         data["circuit"] = _power(spec,report,checks)
         motion=report["design"].get("motion",{})
         receipt=report.get("motion")
@@ -506,6 +517,11 @@ def apply(stage, report, work=None):
         data["prints"] = m6_print.build(stage,spec["prints"],report,checks,data["artifacts"])
     elif "prints" in spec:
         seq(spec["prints"],16,"打印件")
+    if "stock_cuts" in spec:
+        data["stock_cuts"]=m6_stock_cuts.derive(report,(work or {}).get("source_items",[]))
+        for g in data["stock_cuts"]:
+            check(checks,f"stock_cut/{g['line']}","矩形裁片与原料行对应",True,m6_stock_cuts.note(g),
+                  [p["part"] for p in g["pieces"]])
     if not checks:
         return None
     if data.get("firmware",{}).get("generated") and report.get("motion"):

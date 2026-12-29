@@ -79,9 +79,9 @@ dialog{border:1px solid var(--line);border-radius:14px;width:min(420px,calc(100v
 .order-card summary{color:var(--teal);cursor:pointer;font-size:13px}.order-card details{margin-top:8px}
 .turn .order-card div{white-space:normal}.order-card details div{font-size:13px;margin:7px 0}
 #purchaseLink{font-size:13px;font-weight:600}.source-link{font-size:13px;display:inline-block;padding:4px 0}
-#purchaseTask,#draftTask,#fitTask{flex:none;flex-wrap:wrap;margin:4px 12px;padding:8px 10px;gap:6px;color:var(--teal);background:#eef7f5;border-radius:8px;font-size:13px}
-#purchaseTask small,#draftTask small,#fitTask small{display:block;line-height:1.5}
-#purchaseTask>div:first-child,#draftTask>div:first-child,#fitTask>div:first-child{flex:1 1 185px;overflow-wrap:anywhere}
+#purchaseTask,#draftTask,#fitTask,#offlineTask{flex:none;flex-wrap:wrap;margin:4px 12px;padding:8px 10px;gap:6px;color:var(--teal);background:#eef7f5;border-radius:8px;font-size:13px}
+#purchaseTask small,#draftTask small,#fitTask small,#offlineTask small{display:block;line-height:1.5}
+#purchaseTask>div:first-child,#draftTask>div:first-child,#fitTask>div:first-child,#offlineTask>div:first-child{flex:1 1 185px;overflow-wrap:anywhere}
 #purchaseTask .procureActions{display:flex;gap:5px;flex-wrap:wrap}
 #purchaseTask #visualOrderLink{color:white;background:var(--teal);border-color:var(--teal);padding:5px 9px}
 #purchaseTask button,#draftTask button{padding:5px 9px}
@@ -208,6 +208,10 @@ dialog{border:1px solid var(--line);border-radius:14px;width:min(420px,calc(100v
     </details>
     <p id="feedback" role="alert" hidden></p>
     <p id="draftReview" role="status" hidden></p>
+    <div id="offlineTask" class="split" hidden>
+      <div><strong>暂缓采购，沿用这份草稿</strong><small id="offlineScope">保留物料需求，用暂定尺寸重新建模和检查。通过后可生成试制版，未核实的零件仍待选型。模型推理仍使用已配置的服务。</small></div>
+      <button type="button" id="continueOffline" aria-describedby="offlineScope">先继续设计</button>
+    </div>
     <div id="job" class="split" hidden><div><span id="step" role="status">正在处理</span><small id="studyProgress" hidden></small></div><span id="clock" class="mono"></span></div>
     <p id="bindingNote" hidden></p>
     <form id="composer">
@@ -552,6 +556,8 @@ function controls() {
   $('resume').disabled = disabled;
   $('resume').textContent=procurement && shoppingURL()?'继续设计':'继续任务';
   $('resume').title = work==='waiting' ? '按已有条件继续尝试，待确认的选择仍由你决定' : '';
+  $('offlineTask').hidden = !canContinueOffline();
+  $('continueOffline').disabled = disabled || $('offlineTask').hidden;
   fitLabels(disabled,active);
   $('job').hidden = !active;
 }
@@ -1833,7 +1839,8 @@ function list() {
       row('控制程序 · '+fw.controller,'目标板 '+fw.target+'。尚未烧录或验证设备行为。',fw.compile?.status==='pass'?'编译完成':'编译待核','wait');
       if(fw.virtual_io){
         const run=fw.virtual_io;
-        row('按键与舵机指令模拟',run.summary+' 仍须测信号、空载和装机复验。',
+        const title=run.mode==='pulse'?'传感触发与单脉冲模拟':fw.input_kind||run.input_kind?'输入触发与舵机指令模拟':'按键与舵机指令模拟';
+        row(title,run.summary+' 仍须测信号、空载和装机复验。',
           ({pass:'模拟通过',fail:'模拟失败',pending:'模拟待核'})[run.status],run.status==='pass'?'ok':run.status==='fail'?'fail':'wait');
       }
       for(const out of fw.outputs||[]){
@@ -2004,7 +2011,15 @@ async function openProject(name,refresh=false) {
   } catch(err) { connectionFailed(err); }
   finally { loading=false; controls(); }
 }
-async function command(action,platform) {
+function canContinueOffline() {
+  const work=state.work;
+  return !disconnected && !busy && !draftRequest && !state.busy && selected===0 &&
+    state.project===project && work?.can_continue_offline===true && work.revision===state.revision &&
+    !!work.candidate && !work.fit_preview && ['paused','waiting','blocked'].includes(work.status) &&
+    state.procurement?.status!=='running' && !!shoppingURL() && !$('request').value.trim() && !visualDrafts.has(project);
+}
+async function command(action,platform,offlineDraft=false) {
+  if (offlineDraft && (action!=='ask' || !canContinueOffline())) return;
   if(action==='resume' && state.work?.fit_preview)return;
   if (busy||draftRequest||loading||control||state.busy||disconnected||!Number.isInteger(state.revision)) return;
   const study=action==='purchase_study', purchase=action==='purchase_resume' || study;
@@ -2014,7 +2029,8 @@ async function command(action,platform) {
   const write=action==='ask'||action==='resume'||purchase;
   const draft=$('request').value;
   const visual=action==='ask'?visualDrafts.get(project):undefined;
-  const message=draft.trim() || (visual?'请按本次提交的外观要求检查和调整设计，保留其他要求。':'');
+  const message=offlineDraft?'沿用当前草稿，先离线继续设计，暂缓采购。保留原有功能和约束，按暂定尺寸重新构建并检查，标明待核项。':
+    draft.trim() || (visual?'请按本次提交的外观要求检查和调整设计，保留其他要求。':'');
   let echo;
   if (action==='ask' && !message) return;
   if (action==='ask') {
@@ -2452,6 +2468,7 @@ $('createForm').onsubmit=e=>{
   $('create').close(); openProject(name);
 };
 $('composer').onsubmit=e=>{e.preventDefault();command('ask');};
+$('continueOffline').onclick=e=>{if(e.isTrusted)command('ask',undefined,true);};
 $('request').oninput=controls;
 $('request').onkeydown=e=>{
   if (e.key!=='Enter' || e.shiftKey || e.isComposing || e.keyCode===229) return;

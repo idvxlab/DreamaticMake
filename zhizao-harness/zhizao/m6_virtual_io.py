@@ -8,7 +8,7 @@ from hashlib import sha256
 from math import cos, isclose, pi
 from types import SimpleNamespace
 
-from . import m6_control, m6_avr
+from . import m6_control, m6_avr, m6_input
 from .m6_types import num
 
 
@@ -99,17 +99,18 @@ def _plan(outputs,gate):
     return channels,control
 
 
-def _schedule(motion_ms):
+def _schedule(motion_ms, input_kind=None):
     # Test an already-held button at boot, a sub-debounce pulse, a released
     # short press, a hold extending well past stop, then re-arm and repeat.
     span=(motion_ms+_STEP-1)//_STEP*_STEP+m6_control.RUN_HOME_MS
     held=400+span+300
     again=held+span+600
-    return [("boot_held","上电时已按住",0,150,False),
-            ("bounce","短抖动",250,20,False),
-            ("short","短按一次",400,100,True),
-            ("held","持续按住",held,span+400,True),
-            ("repress","松开再按",again,100,True)],again+span+300
+    boot,bounce,short,hold,repeat=m6_input.labels(input_kind)
+    return [("boot_held",boot,0,150,False),
+            ("bounce",bounce,250,20,False),
+            ("short",short,400,100,True),
+            ("held",hold,held,span+400,True),
+            ("repress",repeat,again,100,True)],again+span+300
 
 
 def _capture(template,channels,gate,stages,end):
@@ -273,7 +274,7 @@ def _pulse(row,gate,fw,source_bytes,base):
         raise _Pending("缺少本版源程序或摘要")
     _require(type(source_bytes) is bytes and source_bytes in (expected,expected.replace(b"\n",b"\r\n"))
              and sha256(source_bytes).hexdigest()==fw["source_sha256"],"单脉冲程序或摘要与本版不一致")
-    stages,end=_schedule(period)
+    stages,end=_schedule(period,fw.get("input_kind"))
     # Include a short, debounced closure before lockout expires.
     stages.insert(3,("lockout","间隔内重触发",530,50,False))
     if end//_STEP>_MAX_SAMPLES:
@@ -311,6 +312,9 @@ def evaluate(fw,source_bytes,*,image=None):
     if type(gate) is not dict or gate.get("mode")!="once_low":
         return {}
     base={"physical_status":"pending","scope":_SCOPE}
+    kind=fw.get("input_kind")
+    if kind:
+        base["input_kind"]=kind
     try:
         if fw.get("runtime")==m6_avr.TARGET:
             if source_bytes is None or image is None:
@@ -338,7 +342,7 @@ def evaluate(fw,source_bytes,*,image=None):
         period=channels[0]["drive"][1]
         cycles=control["cycles"]
         motion=period*cycles
-        stages,end=_schedule(motion)
+        stages,end=_schedule(motion,kind)
         base.update(button_pin=control["pin"],cycles=cycles,period_ms=period,motion_ms=motion,
                     home_ms=m6_control.RUN_HOME_MS,sample_ms=_STEP)
         if end//_STEP*len(channels)>_MAX_SAMPLES:
@@ -351,15 +355,16 @@ def evaluate(fw,source_bytes,*,image=None):
             base["stages"]=rows
             results.append(entry)
         observed=rows[-1]["active_ms"]-m6_control.RUN_HOME_MS
-        summary=(f"上电按住和短抖动均未触发。短按、持续按住、松开再按各触发一次，每次往返 {cycles} 次，"
+        start=m6_input.simulation(kind) if kind else "上电按住和短抖动均未触发。短按、持续按住、松开再按各触发一次"
+        summary=(f"{start}，每次往返 {cycles} 次，"
                  f"再发起点指令 {m6_control.RUN_HOME_MS} ms 后停发。")
         if observed!=motion:
             summary+=f"按 {_STEP} ms 采样，往返段比名义时长多 {observed-motion} ms。"
         return dict(base,status="pass",summary=summary,channels=results,
                     observed_motion_ms=observed,timing_error_ms=observed-motion)
     except _Pending as e:
-        return dict(base,status="pending",summary=f"按键模拟待核。{e}。")
+        return dict(base,status="pending",summary=f"{'触发' if kind else '按键'}模拟待核。{e}。")
     except ValueError as e:
-        return dict(base,status="fail",summary=f"按键模拟未通过。{e}。请核对本版程序和控制声明，暂缓通电。")
+        return dict(base,status="fail",summary=f"{'触发' if kind else '按键'}模拟未通过。{e}。请核对本版程序和控制声明，暂缓通电。")
     except (ArithmeticError,KeyError,TypeError,IndexError,NameError,AttributeError,SyntaxError,RuntimeError):
         return dict(base,status="pending",summary="未能完成模拟。请核对控制模板和输入，暂缓通电。")

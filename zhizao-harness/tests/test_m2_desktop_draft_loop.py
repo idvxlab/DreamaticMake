@@ -15,6 +15,8 @@ else:
 
 
 class DraftReviewLoop(TestCase):
+    LOCAL = "沿用当前草稿，先离线继续设计，暂缓采购。"
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -218,6 +220,138 @@ class DraftReviewLoop(TestCase):
         self.assertEqual(updated["status"],"published",updated["message"])
         self.assertIn("desktop_design",updated["purchase"]["items"][0])
         self.assertNotIn("desktop_design",updated["purchase"]["items"][2])
+
+    def test_local_continuation_rechecks_the_paused_candidate_and_keeps_the_bill_offline(self):
+        first = self.draft()
+        self.select(first, 0)
+        state = self.store.read()
+        state["work"]["plan"] = [dict(id="old",task="访问商城",after=[],status="open",detail="")]
+        state["work"]["plan_started"] = True
+        state["work"]["requests"].append("全程免焊。")
+        self.store.save(state)
+        status = m1.execute(self.store.base, "status")
+        self.assertTrue(status["work"]["candidate"]["previous"])
+        self.assertTrue(status["work"]["can_continue_offline"])
+        self.assertEqual(self.store.read(),state)
+
+        def revise(context):
+            self.assertTrue(context["offline"])
+            self.assertFalse(context["sourcing_policy"]["search"])
+            self.assertEqual(context["work_order"], state["work"]["requests"]+[self.LOCAL])
+            self.assertEqual(context["plan"], [])
+            self.assertEqual(context["current_design"]["parts"], state["work"]["draft"]["parts"])
+            self.assertNotIn("desktop_selection", context["coordination"])
+            self.assertEqual(len(context["current_purchase"]), 6)
+            self.assertEqual(self.store.read()["purchase"], state["purchase"])
+            if "publish" not in context["operations"]:
+                self.assertTrue(context["coordination"]["gaps"])
+                return proposal(), {}
+            self.assertFalse(context["coordination"]["gaps"])
+            return dict(action="publish", message="本地重新构建，实物待核。"), {}
+
+        result = m1.execute(self.store.base, "ask", self.LOCAL, 0, "local-check", planner=revise)
+        self.assertEqual((result["status"],result["revision"]),("published",1),result["message"])
+        self.assertTrue(result["trial"]["available"])
+        self.assertTrue(result["integration"]["offline"])
+        self.assertEqual(result["study_channels"], ["JD"])
+        self.assertEqual(result["metrics"]["builds"],1)
+        now=self.store.read()
+        self.assertTrue(self.store.verify(now)["ok"])
+        self.assertTrue(now["purchase"]["offline"])
+        self.assertNotEqual(now["purchase"]["batch"],state["purchase"]["batch"])
+        self.assertEqual(now["purchase"]["items"],state["purchase"]["items"])
+        self.assertFalse(now["purchase"]["receipts"])
+        self.assertFalse(any(row.get("desktop_design") for row in result["purchase"]["items"]))
+        self.market.assert_called_once()
+        self.assertTrue(m1.execute(self.store.base,"ask",self.LOCAL,0,"local-check",
+                                   planner=lambda _:self.fail("duplicate"))["replayed"])
+
+    def test_local_continuation_rejects_an_unrelated_order_or_project_without_a_write(self):
+        self.draft()
+        state = self.store.read()
+        for section, fields in [
+                ("work",dict(project="other")), ("work",dict(order_id="other")),
+                ("work",dict(draft={})), ("work",dict(layout={})),
+                ("purchase",dict(items=state["purchase"]["items"][:-1]))]:
+            with self.subTest(section=section,field=next(iter(fields))):
+                invalid=deepcopy(state)
+                invalid[section].update(fields)
+                self.assertFalse(m1._can_continue_offline(self.store,invalid,{}))
+        state["purchase"]["batch"]="other"
+        self.store.save(state)
+        self.assertFalse(m1.execute(self.store.base,"status")["work"]["can_continue_offline"])
+        with self.assertRaisesRegex(ValueError,"清单"):
+            m1.execute(self.store.base,"ask",self.LOCAL,0,planner=lambda _:self.fail("unrelated"))
+        self.assertEqual(self.store.read(),state)
+
+    def test_local_intent_requires_continuity_without_a_negated_edit(self):
+        for prompt in (self.LOCAL,"先绕开自动选型，基于现有草稿继续做。",
+                       "先离线，继续这版草稿，不用采购。","沿用之前的装配草稿，禁止联网。"):
+            self.assertTrue(m1._continue_locally(prompt),prompt)
+        for prompt in ("按当前草稿继续联网选型","先离线做个别的项目","不要使用原来的草稿，先离线。",
+                       "暂缓采购，不沿用草稿","离线，不要继续当前草稿","沿用草稿，但另起一个项目，禁止联网"):
+            self.assertFalse(m1._continue_locally(prompt),prompt)
+
+    def test_local_hold_rejects_changed_bill_on_resume(self):
+        self.draft()
+        def interrupt(context):
+            self.assertTrue(context["offline"])
+            raise ValueError("停在复核前")
+        result=m1.execute(self.store.base,"ask","先绕开选型，沿用现有草稿继续做。",0,planner=interrupt)
+        self.assertEqual(result["status"],"blocked")
+        state=self.store.read()
+        state["purchase"]["batch"]="changed"
+        self.store.save(state)
+        stopped=m1.execute(self.store.base,"resume",expected=0,planner=lambda _:self.fail("invalidated"))
+        self.assertEqual(stopped["status"],"stale_order")
+        self.assertEqual(self.store.read(),state)
+        self.market.assert_called_once()
+
+    def test_local_planner_cannot_turn_a_network_request_into_a_purchase_receipt(self):
+        self.draft()
+        original=self.store.read()["purchase"]
+        calls=iter([dict(action="tools", message="尝试联网",
+                         calls=[dict(name="market_search",arguments='{"query":"控制板","platform":"JD"}')]),
+                    proposal(),dict(action="publish",message="试排完成。")])
+        def planner(ctx):
+            self.assertTrue(ctx["offline"])
+            self.assertEqual(self.store.read()["purchase"],original)
+            return next(calls),{}
+        with patch("zhizao.m2_resources._run", side_effect=AssertionError("offline network access")):
+            result=m1.execute(self.store.base,"ask",self.LOCAL,0,planner=planner)
+        self.assertEqual(result["status"],"published",result["message"])
+        state=self.store.read()
+        self.assertFalse(state["purchase"]["receipts"])
+        self.assertTrue(all(not item.get("urls") for item in state["purchase"]["items"]))
+        tool=state["last_run"]["tools"][0]
+        self.assertEqual((tool["name"],tool["status"]),("market_search","error"))
+        operation=json.loads((self.store.meta/"operations"/(tool["id"]+".json")).read_bytes())
+        self.assertIn("禁止联网",operation["result"]["error"])
+        self.assertEqual(operation["input"],{})
+        self.market.assert_called_once()
+
+    def test_local_failure_preserves_order_and_resume_stays_offline(self):
+        self.draft()
+        before=self.store.read()
+        def interrupt(context):
+            self.assertTrue(context["offline"])
+            raise ValueError("测试暂停")
+        result=m1.execute(self.store.base,"ask",self.LOCAL,0,planner=interrupt)
+        self.assertEqual((result["status"],result["revision"]),("blocked",0))
+        self.assertFalse(result["work"]["can_continue_offline"])
+        self.assertEqual(self.store.read()["purchase"],before["purchase"])
+        self.assertEqual(self.store.read()["work"]["draft"],before["work"]["draft"])
+        def retry(context):
+            self.assertTrue(context["offline"])
+            self.assertEqual(len(context["current_purchase"]),6)
+            self.assertEqual(self.store.read()["purchase"],before["purchase"])
+            if "publish" not in context["operations"]:
+                return proposal(),{}
+            return dict(action="publish",message="已复检"),{}
+        result=m1.execute(self.store.base,"resume",expected=0,planner=retry)
+        self.assertEqual(result["status"],"published",result["message"])
+        self.assertTrue(self.store.read()["purchase"]["offline"])
+        self.market.assert_called_once()
 
     def test_paused_first_draft_rebuilds_then_reopens_only_the_original_channel(self):
         first = self.draft()

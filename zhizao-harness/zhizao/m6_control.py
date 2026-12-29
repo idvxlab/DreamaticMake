@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from .m6_types import check, file_hash, ident, label, num, obj, seq
-from . import m6_pulse, m6_avr
+from . import m6_pulse, m6_avr, m6_input
 
 
 _WINDOWS_MPY = "a566def289ba50aa40f748a5a3f264f5bc647c82516d6f97a421e7b9818e6dda"
@@ -201,7 +201,7 @@ def calibration_copy(source_bytes, fw, pin):
             or source_bytes.count(marker)!=1 or marker not in source_bytes.splitlines()
             or cal!=_calibration(fw["outputs"],gate)
             or source_bytes.replace(b"\r\n",b"\n")!=_source(fw["outputs"],gate).encode("utf-8")):
-        raise ValueError("校准副本须对应本版原程序、常开按键和已声明的舵机引脚")
+        raise ValueError("校准副本须对应本版原程序、常开触点和已声明的舵机引脚")
     return source_bytes.replace(marker,f"BENCH_PIN = {pin}".encode("ascii"))
 
 
@@ -215,6 +215,8 @@ def commissioning(fw):
     rows=[]
     targets={r["pin"]:r["part"] for r in fw["outputs"]}
     board=fw["controller"]
+    contact=fw.get("input_kind")
+    device=m6_input.nominal(fw)
     def add(step,program,source,connected,text):
         rows.append(dict(step=step,program=program,source=source,connected=connected,text=text))
     for channel in [*cal["channels"],None]:
@@ -231,10 +233,12 @@ def commissioning(fw):
             image="恢复未改动的本版原程序 `main.py`，确认 `BENCH_PIN = None`。"
             receivers=list(dict.fromkeys(targets.values()))
             gate=fw["enable"]
-            test=f"复位后先稳定松开按钮至少 {RUN_DEBOUNCE_MS} ms，再按正式触发方式测待机、起动、完整周期和停机波形。"
+            released="保持触点断开" if contact else "稳定松开按钮"
+            test=f"复位后先{released}至少 {RUN_DEBOUNCE_MS} ms，再按正式触发方式测待机、起动、完整周期和停机波形。"
             wiring="按运行接线接回全部受控模块，保持传动脱开。"
             if gate["mode"]=="once_low":
-                test+=f"一次触发应往返 {gate['cycles']} 次，结束时发起点指令 {RUN_HOME_MS} ms 后停发。长按不应重复触发。"
+                held="持续闭合" if contact else "长按"
+                test+=f"一次触发应往返 {gate['cycles']} 次，结束时发起点指令 {RUN_HOME_MS} ms 后停发。{held}不应重复触发。"
                 action="空载验证触发次数、停止和实际回位。停发不保证保持位置。"
             else:
                 action="空载验证触发与停止。停发不会主动回位，安装传动前须重新确认起点。"
@@ -243,8 +247,8 @@ def commissioning(fw):
             "隔离裸露端。确认无其他供电路径后单独接电脑 USB。"+image+"核对板上文件后拔掉电脑 USB。")
         add("signals",program,"external",[board],
             f"仅测控制板 {board}。电脑 USB 保持拔出，执行器的电源、地和信号全部断开。"
-            "断电接好板端外部供电线和常开按钮，检查极性、绝缘与无短路后接外部限流电源。"
-            "测复位和按键信号。"+test+"结果不符或无法测量时停止。完全断电并测残压后再改线。")
+            f"断电接好板端外部供电线和{device}，检查极性、绝缘与无短路后接外部限流电源。"
+            f"测复位和{'触点' if contact else '按键'}信号。"+test+"结果不符或无法测量时停止。完全断电并测残压后再改线。")
         add("unloaded",program,"external",[board,*receivers],
             "信号核对通过且无残压后，"+wiring+
             "复核极性、共地及绝缘后再接外部限流电源。"+action+
@@ -345,14 +349,17 @@ def _direction_note(channel):
 def _button_guide(fw):
     cal=fw["calibration"]
     key = cal["offline_button"]
-    out = ["", "#### 先用按键做离线空载校准", "",
+    contact=fw.get("input_kind")
+    out = ["", "#### "+m6_input.calibration_title(fw), "",
            "先拆开传动与舵盘，固定舵机。按实际板卡和舵机资料核对供电、共地、信号电平和整段脉宽。"
            "资料不符或缺少安全范围时先停下。准备可立即断电的限流电源。首次中点指令也可能引起大幅转动。",
            "固定控制板前先断电试插下载口，确认装机后仍可拔插。先备份并停用旧启动程序。"
            "试制包缺少对应校准副本时先停止，重新核对版本与文件完整性。"
            "若仅有独立源码，复制本版原件，仅在副本中把 `BENCH_PIN = None` 改为所列值。"
            "请勿同时安装正常程序或其字节码。", "",
-           f"常开按钮 NO 接 GPIO{key['pin']}，COM 接控制板地。每路校准通过后再继续下一路，最后恢复正式程序。",""]
+           f"{m6_input.nominal(fw)} NO 接 GPIO{key['pin']}，COM 接控制板地。每路校准通过后再继续下一路，最后恢复正式程序。",""]
+    if contact:
+        out.extend([m6_input.test_contact(fw)+"禁止将触点接到电源正极或有源输出。",""])
     outputs={r["pin"]:r for r in fw["outputs"]}
     for row in cal["channels"]:
         pin = row["pin"]
@@ -363,14 +370,23 @@ def _button_guide(fw):
     for i,row in enumerate(commissioning(fw),1):
         out.append(f"{i}. {row['text']}")
     out.extend(["","上述空载检查通过后才可断电安装传动，按已校准的起点定位。断电复查全行程，再进行带载试验。","",
-           "**点动方法（仅在校准副本运行时使用）**","",
-           f"上电后先稳定松开按钮。按下与松开均需通过 {key['debounce_ms']} ms 消抖，两种状态各留至少 0.1 秒。"
+           "**点动方法（仅在校准副本运行时使用）**",""])
+    if contact:
+        out.append(
+           f"上电后先保持触点断开。闭合和断开均需通过 {key['debounce_ms']} ms 消抖，两种状态各留至少 0.1 秒。"
+           "每次闭合后再断开才发指令。第一次只发中点指令，与闭合时长无关。"
+           f"之后闭合不足 {key['hold_ms']/1000:g} 秒增大脉宽，闭合 {key['hold_ms']/1000:g} 秒至不足 "
+           f"{key['home_ms']/1000:g} 秒减小，闭合至少 {key['home_ms']/1000:g} 秒再断开只向程序起点靠近一步。"
+           f"增减只指脉宽。每步最多 {cal['step_us']} μs，约 {cal['pulse_train_ms']} ms 后停发。"
+           "每次间隔至少 1 秒，持续闭合不连发，已到端点时继续向外调无输出。复位后从中点重新开始。")
+    else:
+        out.append(f"上电后先稳定松开按钮。按下与松开均需通过 {key['debounce_ms']} ms 消抖，两种状态各留至少 0.1 秒。"
            "松开后才发指令。首次有效按键只发中点指令，与按住时长无关。"
            f"之后短按不足 {key['hold_ms']/1000:g} 秒增大脉宽，长按 {key['hold_ms']/1000:g} 秒至不足 "
            f"{key['home_ms']/1000:g} 秒减小，按住至少 {key['home_ms']/1000:g} 秒再松开只向程序起点靠近一步。"
            f"增减只指脉宽。每步最多 {cal['step_us']} μs，约 {cal['pulse_train_ms']} ms 后停发。"
-           "每次间隔至少 1 秒，按住不连发，已到端点时继续向外按无输出。复位后从中点重新开始。",
-           "逐步记录本版号、零件 ID、按键操作、实测脉宽、角度、方向及端点余量。不要靠撞限位寻找端点。"
+           "每次间隔至少 1 秒，按住不连发，已到端点时继续向外按无输出。复位后从中点重新开始。")
+    out.extend([f"逐步记录本版号、零件 ID、{'触点操作' if contact else '按键操作'}、实测脉宽、角度、方向及端点余量。不要靠撞限位寻找端点。"
            "停发不保证保持或回位，异常立即切断动力。方向或范围不符时先修改设计并重新生成。",""])
     return out
 
@@ -643,6 +659,8 @@ if __name__ == "__main__":
 def virtual_run_note(result):
     status={"pass":"符合预期","pending":"尚未完成","fail":"发现冲突"}[result["status"]]
     title="传感触发和单脉冲模拟" if result.get("mode")=="pulse" else "按钮和舵机指令模拟"
+    if result.get("input_kind") and result.get("mode")!="pulse":
+        title="输入触发与舵机指令模拟"
     return (title+status+"。"+result["summary"].rstrip("。")+
             "。模拟不含实物接线、板卡时钟误差和机械负载，仍须测信号、空载和装机复验。")
 
@@ -709,6 +727,7 @@ def build(stage, raw, parts, checks, *, motion=None, check_wiring=None, report=N
         raise ValueError("单脉冲须由独立驱动器输出，绑定直线关节，采用 once_low 且 cycles 为 1")
     if gate is not None:
         obj(gate,"part port pin mode dry_contact cycles","控制输入")
+        presentation=m6_input.presentation(gate,report)
         if gate.get("mode") not in ("toggle_low","while_high","while_low","once_low"):
             raise ValueError("输入模式应为 toggle_low、while_high、while_low 或 once_low")
         if gate["mode"]=="once_low":
@@ -718,8 +737,9 @@ def build(stage, raw, parts, checks, *, motion=None, check_wiring=None, report=N
             for channel in channels:
                 link=channel.get("joint_evidence")
                 state=(count==link["cycles"]) if link else None
-                check(checks,f"burst/{channel['pin']}","单次触发与动画往返次数",state,
-                      f"按下触发 {count} 次，松开不打断，长按不重复。"+
+                trigger=(f"触发一次往返 {count} 次，持续有效不重复。" if presentation else
+                         f"按下触发 {count} 次，松开不打断，长按不重复。")
+                check(checks,f"burst/{channel['pin']}","单次触发与动画往返次数",state,trigger+
                       (f"动画为 {link['cycles']} 次。" if link else "未找到对应动画。"),
                       [board,channel["part"],*(link or {}).get("parts",[])])
         elif "cycles" in gate:
@@ -737,7 +757,7 @@ def build(stage, raw, parts, checks, *, motion=None, check_wiring=None, report=N
             endpoints.add((part,"no"))
             signals.extend([[part+".NO",f"{board}.GPIO{pin}"],[part+".COM",board+".GND"]])
             check(checks,"contact/"+part,"无源常开触点",None,
-                  "使用控制器内部上拉，未按下时应开路，按下时将输入接地。断电核对 NO 与 COM，禁止接电源或有源输出。",
+                  "使用控制器内部上拉，触点断开时应开路，闭合时将输入接地。断电核对 NO 与 COM，禁止接电源或有源输出。",
                   [part,board])
         else:
             connect(gate,"in")
@@ -755,6 +775,8 @@ def build(stage, raw, parts, checks, *, motion=None, check_wiring=None, report=N
            else "。未提供可用引脚清单，须核对控制板的实际引脚与复用资源。"),[board])
     result = {"controller":board,"target":label(raw.get("board","MicroPython，具体控制板待核对")),
               "signals":signals,"outputs":channels,"enable":gate,"uploaded":False,"tested_on_board":False}
+    if gate:
+        result.update(presentation)
     if avr:
         result.update(runtime=m6_avr.TARGET,target=m6_avr.BOARD)
         m6_avr.validate(raw,parts,checks,report)
@@ -781,7 +803,8 @@ def build(stage, raw, parts, checks, *, motion=None, check_wiring=None, report=N
         simulation=m6_virtual_io.evaluate(result,source.read_bytes())
         if simulation:
             result["virtual_io"]=simulation
-            check(checks,"virtual_io","传感触发与单脉冲模拟" if pulse else "按键与舵机指令模拟",
+            check(checks,"virtual_io","传感触发与单脉冲模拟" if pulse else
+                  ("输入触发与舵机指令模拟" if presentation else "按键与舵机指令模拟"),
                   {"pass":True,"fail":False,"pending":None}[simulation["status"]],
                   virtual_run_note(simulation),involved)
     try:
