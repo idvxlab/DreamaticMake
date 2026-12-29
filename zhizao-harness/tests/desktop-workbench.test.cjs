@@ -1388,6 +1388,88 @@ test('双平台暂停后分别恢复原窗口和复核授权，新任务默认�
   assert.equal(env.seen.length,5);
 });
 
+test('京东验证超时从完整回执恢复，历史、上轮和结束提示均可直接看到，原文件不变',async t=>{
+  const env=await setup(t);
+  const {fields,next}=await localPage(env);
+  const button=fields.desktopBatchActions.querySelectorAll('button').find(b=>b.dataset.desktopBatch==='JD');
+  const work=button.onclick({isTrusted:true});
+  await next();
+  const worker=env.seen[0];
+  const event=(type,stage,message='观察当前页面。')=>worker.event({type,stage,message});
+  event('progress','search_sent');
+  event('progress','switch');
+  event('handoff','verification');
+  for(let i=0;i<51;i++)event('progress','loading','仍在原页等待 '+i);
+  worker.finish({status:'stopped',stage:'timeout',message:'等待页面恢复超时。'});
+  const state=await env.idle();
+  const row=state.desktop_history[0].latest;
+  assert.equal(row.stage,'timeout');
+  assert.equal(row.events.some(e=>e.stage==='verification'),false);
+  assert.deepEqual(row.stop_context,{reason:'verification',lookup:'results',timed_out:true});
+  assert.deepEqual(state.desktop_batches.JD.last.stop_context,row.stop_context);
+  const file=path.join(env.dir,'desktop-selection',row.run_id+'.json'),before=await fs.readFile(file,'utf8');
+  assert.equal(JSON.parse(before).stop_context,undefined);
+  await next();await work;
+  const visible=fields.items.children[0].desktopPanel.children.filter(e=>e.tag==='p').map(e=>e.textContent).join(' ');
+  for(const text of [fields.live.textContent,fields.desktopSummary.textContent,visible]){
+    assert.match(text,/本人验证.*超时.*已有检索结果页记录/);
+    assert.doesNotMatch(text,/限频|账号封禁/);
+  }
+  assert.equal(await fs.readFile(file,'utf8'),before);
+});
+
+test('历史超时仅归到未恢复的最后一次交接，点击意向和缺失日志均不推断已发出或未发出',async t=>{
+  const env=await setup(t);
+  let plan;
+  for(const [steps,reason,lookup,explanation] of [
+    [[{stage:'verification'},'resumed','loading'],'timeout','unknown',/没有明确的受阻原因.*记录不足/],
+    [['submit',{stage:'page_error'}],'page_error','intent',/页面显示异常.*原因未确定.*只记录了准备提交/],
+    [['search_sent',{stage:'verification'},{stage:'obscured'}],'obscured','sent',/可能有遮挡.*已点击搜索/],
+    [[{stage:'signin'},'loading'],'signin','unknown',/本人登录.*超时/],
+    [['resume_results',{stage:'verification'},'resumed','reading_titles'],'timeout','results',/没有明确的受阻原因.*结果页记录/],
+    [[{stage:'signin'},'detail'],'timeout','results',/没有明确的受阻原因.*结果页记录/],
+    [[], 'timeout','unknown',/没有明确的受阻原因.*记录不足/]
+  ]){
+    ({plan}=await stopQueuedRow(env,plan,'timeout',steps));
+    assert.deepEqual(plan.last.stop_context,{reason,lookup,timed_out:true});
+    const {fields}=await localPage(env);
+    assert.match(fields.desktopSummary.textContent,explanation);
+    assert.doesNotMatch(fields.desktopSummary.textContent,/本人验证|未发出检索|账号封禁|限频/);
+  }
+});
+
+test('入口保护、平台限频和本人反馈使用不同的原因，历史反馈不会改变检索证据',async t=>{
+  const env=await setup(t);
+  const first=await stopQueuedRow(env,null,'location_unconfirmed',['storefront_check']);
+  assert.equal(first.plan.last.stop_context.lookup,'unknown');
+  assert.match((await localPage(env)).fields.desktopSummary.textContent,/入口检查停止.*地址栏.*记录不足/);
+  const limited=await stopQueuedRow(env,first.plan,'site_throttled',['search_sent']);
+  assert.equal(limited.plan.blocked,true);
+  assert.match((await localPage(env)).fields.desktopSummary.textContent,/访问过于频繁.*已点击搜索/);
+  const second=(await env.post({...batch,platform:'Taobao'})).desktop;
+  await env.control(second.run_id,'account_abnormal');
+  env.seen.at(-1).finish(noMatch);
+  const report=(await env.idle()).desktop_batches.Taobao;
+  assert.equal(report.blocked,true);
+  assert.equal(report.last.stop_context.reason,'account_report');
+  assert.match((await localPage(env)).fields.desktopSummary.textContent,/本人报告账号异常.*记录不足/);
+});
+
+test('结束返回时的平台限制与该件的商品候选分开呈现',async t=>{
+  const env=await setup(t,{homeReceipt:{ready:false,stage:'restricted',message:'访问受限。'}});
+  await env.post({...batch,items:[0]});
+  env.seen[0].event({type:'progress',stage:'shortlist',message:'已获取结果。'});
+  env.seen[0].finish({...result(),stage:'assessed'});
+  const state=await env.idle(),row=state.desktop_history[0].latest;
+  assert.equal(row.status,'candidate');
+  assert.equal(row.stage,'assessed');
+  assert.equal(row.stop_context.reason,'restricted');
+  assert.equal(state.desktop_batches.JD.blocked,true);
+  const {fields}=await localPage(env);
+  assert.match(fields.desktopSummary.textContent,/页面提示访问受限.*结果页记录/);
+  assert.match(contents(fields.items.children[0].desktopPanel),/返回检索入口时.*访问受限.*结果页记录/);
+});
+
 test('历史准备点击不当作已搜索，单件和批次入口停止均不误报手动干预或验证',async t=>{
   const env=await setup(t);
   const {fields,next}=await localPage(env);

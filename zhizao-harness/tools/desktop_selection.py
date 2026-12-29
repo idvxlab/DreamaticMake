@@ -769,7 +769,7 @@ class Selection:
                 raise Hold("private") from None
         if picture is None:
             picture=capture(view)
-        frame=(self.query,tuple((n.product,v.plain(n.name)) for n in nodes))
+        frame=self.navigation.frame(self.query,v.result_titles(view[0],view[2]) or nodes)
         self.note("observe_results","正在根据这一屏商品和已查结果决定下一步。")
         action,index=self.navigation.list_action(
             self,frame,options,nodes,picture,can_scroll=bool(key[1]) and not v.empty_results(view[2]))
@@ -794,6 +794,10 @@ class Selection:
         elif action=="finish":
             self.note("end_comparison","已根据当前画面结束本件比选，保留实际核对结果。")
         return action,index
+
+    def seen_without_specs(self,node):
+        return any(node.product==url if node.product else v.plain(node.name)==title
+                   for title,url in self.recent)
 
     def shortlist(self):
         def eligible(n):
@@ -855,8 +859,7 @@ class Selection:
             options=[] if empty else [n for n in v.cards(result[0],result[2],self.query) if eligible(n)]
             # Prefer new options without turning history into a hard filter.
             # If those are unsuitable, evaluate the deferred cards as usual.
-            fresh=[n for n in options if not any(
-                n.product==url if n.product else v.plain(n.name)==title for title,url in self.recent)]
+            fresh=[n for n in options if not self.seen_without_specs(n)]
             deferred=bool(fresh and len(fresh)<len(options))
             if deferred and self.navigation:
                 options=fresh+[n for n in options if n not in fresh]
@@ -1808,6 +1811,8 @@ class Selection:
                     # but nothing from this landing is usable as evidence.
                     self.note("back","无法核对商品身份。放弃这件，沿原路径返回本次检索列表。")
                     self.window.discard_landing(self.window.last)
+                    if self.navigation:
+                        self.navigation.skipped("identity_unclear")
                     self.note("compare_next","已回到原列表，未采用刚才的商品或参数。")
                     visits+=1
                     unresolved=True
@@ -1817,6 +1822,8 @@ class Selection:
                 duplicate=self.product in self.seen_products
                 self.seen_products.add(self.product)
                 reason="同一商品已查看。"
+                if duplicate and self.navigation:
+                    self.navigation.skipped("duplicate")
                 if not duplicate:
                     try:
                         self.select_variant()
@@ -1824,6 +1831,8 @@ class Selection:
                         if self.switched:
                             if not self._discard_failed_switch(str(exc)):
                                 raise
+                            if self.navigation:
+                                self.navigation.skipped("switch_unconfirmed")
                             unresolved=True
                             compare=self.alternatives and can_visit()
                             self._clear_detail()
@@ -1835,6 +1844,8 @@ class Selection:
                                 str(exc) in ("different_variant","changes","private") and self._can_leave_unread_variant()):
                             raise
                         unresolved=True
+                        if self.navigation:
+                            self.navigation.skipped("choice_unclear")
                         reason="未能确认具体款式，未采用该页参数。"
                     else:
                         self.seen_products.add(self.product)
@@ -1844,7 +1855,7 @@ class Selection:
                                 preference(best["decision"]),reference_rank(best["page_rows"])):
                             best=result
                         if self.navigation:
-                            self.navigation.record(advice,self.variant)
+                            self.navigation.record(advice,self.variant,has_specs=bool(result.get("rows")))
                         if (advice["status"]=="recommend" or not self.navigation and
                                 advice["recommended"] and advice["status"]!="revise"):
                             self.check()

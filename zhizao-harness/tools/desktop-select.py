@@ -271,10 +271,11 @@ def run(args,ctrl):
                                   message=f"正在返回原 {label} 搜索框，准备检索下一件。" if attached else
                                           "正在核对原采购窗口和本行要求，准备检索下一件。"))
                         window.next_line(task.check)
-                    if attached and ctrl.batch:
-                        from zhizao.m2_desktop_proof import recent_unresolved
-                        task._desktop_recent=recent_unresolved(m1.Store(args.project.resolve(strict=True)),task)
-                        task.check()
+                    # Single and batch jobs use the same exact-scope hints.
+                    # They affect ranking only, never the query or authorization.
+                    from zhizao.m2_desktop_proof import recent_unresolved
+                    task._desktop_recent=recent_unresolved(m1.Store(args.project.resolve(strict=True)),task)
+                    task.check()
                     window.return_report=hint
                     job=Selection(task,window,emit,ctrl)
                     if not attached:

@@ -385,6 +385,35 @@ function readBatch(data,saved,sheet){
 // focusing the search box is not evidence that a lookup actually took place.
 const lookupStages=new Set(['search_sent','resume_results','reading_titles','shortlist','opening',
   'identity_check','compare_next','choose','switch','selected','reading','crosscheck','reviewed']);
+// Display only. Read the full receipt before trimming the visible event log.
+// Never use this reconstruction for dispatch, cooldowns, evidence or retries.
+function stopContext(entry,data){
+  const stage=entry.observation?'account_report':
+    blocked.has(data.batch?.return_stage)?data.batch.return_stage:entry.stage;
+  if(!blocked.has(stage) && !entry.observation && !['failed','stopped','handoff','cancelled'].includes(entry.status))return;
+  let pending,lookup='unknown';
+  for(const e of data.events){
+    if(e?.kind==='handoff'){
+      pending=e.stage;
+      continue;
+    }
+    if(e?.kind!=='progress')continue;
+    // A confirmation request or a loading frame does not prove recovery.
+    const observed=lookupStages.has(e.stage) ||
+      ['empty_results','observe_results','browse_results','detail','opening_specs','read_sheet'].includes(e.stage);
+    if(observed || ['resumed','attached','search_ready','search_readback','submit','home_ready'].includes(e.stage))
+      pending=undefined;
+    if(e.stage==='search_sent'){
+      if(lookup!=='results')lookup='sent';
+    }else if(observed){
+      lookup='results';
+    }else if(e.stage==='submit' && lookup==='unknown')lookup='intent';
+  }
+  const waiting=stage==='timeout' && ['signin','verification','page_error','browser_prompt','obscured',
+    'location_unconfirmed','entry_input_focused','store_field_obscured','store_button_obscured',
+    'user_input','focus_changed','target_changed'].includes(pending);
+  return {reason:waiting?pending:stage,lookup,timed_out:['timeout','verification_timeout','signin_timeout'].includes(stage)};
+}
 const recognitionStops=new Set(['edge_ambiguous','edge_scope','changes','different_variant','identity',
   'cards_unavailable','results_unreadable']);
 function deferRepeatedRow(records,latest,pending){
@@ -455,7 +484,8 @@ function plans(saved,sheet,list,limits){
       browser:resume?latest.browser:undefined,
       completed:resume?prior.items.filter(i=>!pending.includes(i)):[],
       last:prior && {batch_id:prior.batch_id,total:prior.total,position:prior.position,
-        status:stopped?'blocked':prior.status,message:latest.message}};
+        status:stopped?'blocked':prior.status,message:latest.message,stage:latest.stage,
+        stop_context:latest.stop_context}};
   }
   return result;
 }
@@ -577,6 +607,7 @@ function records({cleanPath,reject,launchDesktop=launch}) {
         Object.assign(entry,{status:'stopped',stage:'account_abnormal',decision:undefined,url:undefined,
           message:'本人报告账号异常，本次选型已暂停使用，请先在商城核实。'});
       }
+      entry.stop_context=stopContext(entry,data);
       entry.can_review=canReview(entry);
       list.push(entry);
     }

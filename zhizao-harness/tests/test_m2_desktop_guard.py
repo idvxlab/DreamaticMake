@@ -6,14 +6,56 @@ import unittest
 from unittest.mock import Mock, patch
 
 from zhizao import m2_browser, m2_discovery, m2_order, m2_resources
-from zhizao.m2_desktop_guard import classify, Recovery, MESSAGES, HARD_STOPS, PLATFORM_STOPS
+from zhizao.m2_desktop_guard import classify, cooldown_seconds, Recovery, MESSAGES, HARD_STOPS, PLATFORM_STOPS
 
 
-def label(name, role=50020, product=""):
-    return SimpleNamespace(name=name, role=role, product=product)
+def label(name, role=50020, product="", **attributes):
+    return SimpleNamespace(name=name, role=role, product=product, **attributes)
 
 
 class DesktopGuard(unittest.TestCase):
+
+    def test_distant_fragments_pause_without_manufacturing_an_account_or_rate_limit(self):
+        home = "https://www.jd.com/"
+        for first, second, reason in (("我的账号", "异常订单", "account_abnormal"),
+                                      ("访问", "受限", "restricted"),
+                                      ("安全", "验证", "verification")):
+            origin = label(first, box=(20, 100, 116, 122))
+            distant = [origin, label(second, box=(1070, 638, 1290, 668))]
+            state = classify(home, distant)
+            self.assertEqual(state, "page_error")
+            self.assertEqual(Recovery("home").observe(state), "handoff")
+            for adjacent in ((121, 101, 221, 121), (22, 130, 195, 152), None):
+                self.assertEqual(classify(home, [origin, label(second, box=adjacent)]), reason)
+            self.assertEqual(classify(home, distant + [label("账号已被限制登录")]), "account_abnormal")
+            self.assertEqual(classify(home, distant + [label("访问过于频繁")]), "restricted")
+
+    def test_optional_prompts_require_public_content_and_no_modal_or_other_gate(self):
+        url = "https://item.taobao.com/item.htm?id=42"
+        for offer in ("登录后查看更多评价", "登录后查看更多优惠", "登录后可查看更多评论"):
+            labels = [label("商品规格"), label(offer)]
+            self.assertEqual(classify(url, labels, "Taobao"), "detail")
+            self.assertEqual(classify(url, [label(offer)], "Taobao"), "signin")
+            self.assertEqual(classify("https://login.taobao.com/", labels, "Taobao"), "signin")
+            self.assertEqual(classify("https://sec.taobao.com/", labels, "Taobao"), "verification")
+            for row, reason in ((label(offer, props="modal=true"), "signin"),
+                                (label("登录后查看商品详情"), "signin"), (label("请先登录"), "signin"),
+                                (label("请完成安全验证"), "verification"), (label("账号异常"), "account_abnormal")):
+                self.assertEqual(classify(url, labels + [row], "Taobao"), reason)
+        self.assertEqual(classify("https://www.jd.com/", [label("搜索", 50004), label("搜索", 50000),
+                                                          label("登录后查看更多优惠")]), "home")
+
+    def test_split_restriction_preserves_wait_and_minimum(self):
+        rows = [label(s, box=(110, 115+i*24, 325, 135+i*24))
+                for i, s in enumerate(("访问", "过于频繁", "请 等 待 2", "小时后重试"))]
+        self.assertEqual(classify("https://www.jd.com/", rows), "restricted")
+        self.assertEqual(cooldown_seconds(rows), 7200)
+        self.assertEqual(cooldown_seconds(rows + [label("预购3天后发货", box=(880, 712, 1000, 742))]), 7200)
+        self.assertEqual(cooldown_seconds(rows + [label("请在3小时后再试", box=(880, 712, 1000, 742))]), 10800)
+        self.assertEqual(cooldown_seconds(rows + [label("4小时后重试", box=(880, 712, 1000, 742))]), 14400)
+        self.assertEqual(cooldown_seconds([label("访问过于频繁，等待15分钟后重试")]), 3600)
+        self.assertEqual(cooldown_seconds([label("请在3小时后再试")]), 3600)
+        self.assertEqual(cooldown_seconds([label("访问受限"), label("请等待3天后重试", role=50004)]), 3600)
 
     def test_public_pages_and_nonblocking_header(self):
         promos = [label("你好，请登录"), label("扫码登录领优惠券"), label("扫码登录设备 支持密码登录"),

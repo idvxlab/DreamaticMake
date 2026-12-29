@@ -116,6 +116,7 @@ class Batch(TestCase):
         if late:
             window.confirm_line.side_effect=Hold(late)
         self.bindings=[]
+        self.hints=[]
         self.events=[]
         self.actions=[]
         self.results=[]
@@ -152,6 +153,7 @@ class Batch(TestCase):
         def select(task,active,emit,controller):
             self.assertIs(active,window)
             self.assertIs(ctrl,controller)
+            self.hints.append(task._desktop_recent)
             outcome=next(outcomes)
             self.actions.append(outcome)
             def run():
@@ -176,8 +178,8 @@ class Batch(TestCase):
         self.assertEqual(self.open,0)
         self.assertEqual(self.actions.count("lock"),1)
         self.assertEqual(self.actions[-1],"unlock")
-        self.assertEqual(launch.call_count,int(browser!="edge"))
-        self.assertEqual(attach.call_count,int(browser=="edge"))
+        self.assertEqual(launch.call_count,int(browser not in ("edge","chrome")))
+        self.assertEqual(attach.call_count,int(browser in ("edge","chrome")))
         return [r["stage"] for r in self.results]
 
     def test_edge_attaches_once_for_batch_never_falls_back_on_error(self):
@@ -207,6 +209,17 @@ class Batch(TestCase):
         self.assertNotIn("ZX-900",str(self.events))
         self.assertEqual([r.get("usage") for r in self.results],
             [{"model_calls":2},{"model_calls":1},{"model_calls":2},{},{},{"model_calls":1}])
+
+    def test_each_row_fetches_its_own_prior_hints_without_replacing_the_query(self):
+        for browser in ("chrome","edge","dedicated"):
+            for batch in (True,False):
+                with self.subTest(browser=browser,batch=batch),patch(
+                        "zhizao.m2_desktop_proof.recent_unresolved",return_value=(("公开标题","旧商品"),)) as history:
+                    self.execute(["candidate"],browser=browser,batch=batch)
+                    self.assertEqual(self.hints,[(("公开标题","旧商品"),)])
+                    history.assert_called_once()
+                    self.assertEqual(history.call_args.args[1]._desktop_queries,("螺母",))
+                    self.assertNotIn("旧商品",repr(self.events))
 
     def test_one_line_still_exits_without_waiting_for_a_command(self):
         self.assertEqual(self.execute(["no_match"],batch=False),["no_match"])

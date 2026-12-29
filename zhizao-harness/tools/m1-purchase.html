@@ -1121,12 +1121,32 @@ function desktopText(row){
   if(row?.stage!=='user_input' && !match)return text;
   return (match?text.slice(0,match.index):'')+'输入状态发生变化，原因未确认。浏览器自动填充或页面更新也可能引起变化。';
 }
-function stopSummary(row){
-  const text=desktopText(row);
-  if(['field_focus_changed','field_changed','input_unreadable','input_readonly','not_search_field','unknown_input','store_field_obscured',
-      'store_button_obscured','entry_input_focused','location_unconfirmed'].includes(row?.stage))
-    return '入口检查停止。'+text;
-  return text;
+const platformStop=row=>['account_report','account_abnormal','restricted','site_throttled'].includes(row?.stop_context?.reason||row?.stage);
+function stopSummary(row,detail){
+  const info=row?.stop_context,reason=info?.reason||row?.stage;
+  const messages={
+    verification:'平台要求本人验证。',signin:'平台要求本人登录。',
+    verification_timeout:'等待本人完成平台验证超时。',signin_timeout:'等待本人登录超时。',
+    page_error:'页面显示异常，受阻原因未确定。',browser_prompt:'浏览器弹窗尚未处理。',
+    obscured:'无法确认点击位置，页面可能有遮挡。',location_unconfirmed:'未能核实当前标签的地址栏。',
+    store_field_obscured:'无法确认搜索框的位置。',store_button_obscured:'无法确认搜索按钮的位置。',
+    user_input:'输入状态发生变化，原因未确认。浏览器自动填充或页面更新也可能引起变化。',
+    entry_input_focused:'输入框仍有焦点，已保留原内容。',focus_changed:'原窗口已失去焦点。',
+    target_changed:'当前页面与原任务不一致。',edge_not_ready:'未能接入前台商城页面。',
+    chrome_not_ready:'未能接入前台商城页面。',edge_ambiguous:'无法唯一识别当前标签。',
+    edge_scope:'无法确认当前标签或地址属于本次检索。',identity:'商品详情与原列表无法对应。',
+    changes:'页面内容变化，未沿用旧读数。',different_variant:'未能确认选中的款式。',
+    private:'无法单独读取公开商品区域。',timeout:'等待超时，记录中没有明确的受阻原因。',
+    account_report:'本人报告账号异常，已停止访问。',account_abnormal:'页面提示账号异常，已停止访问。',
+    restricted:'页面提示访问受限。',site_throttled:'页面提示访问过于频繁。'
+  };
+  const entry=['edge_not_ready','chrome_not_ready','field_focus_changed','field_changed','input_unreadable','input_readonly',
+    'not_search_field','unknown_input','store_field_obscured','store_button_obscured','entry_input_focused','location_unconfirmed'];
+  const cause=detail||(Object.hasOwn(messages,reason)?messages[reason]:desktopText(row));
+  const lookup={results:'本件已有检索结果页记录。',sent:'本件已点击搜索，尚未确认结果页。',
+    intent:'只记录了准备提交，无法确认是否已点击。',unknown:'记录不足，无法确认是否已发出检索。'};
+  return (entry.includes(reason)?'入口检查停止。':'')+cause+
+    (info?.timed_out && row.stage==='timeout' && reason!=='timeout'?'等待恢复超时。':'')+(lookup[info?.lookup]||'');
 }
 function showBrowserHint(){
   const b=desktopBrowserMode();
@@ -1195,7 +1215,8 @@ function showDesktopBatch(state,sheet){
     }
     if(plan.blocked){
       const until=plan.retry_after?'至少等到 '+new Date(plan.retry_after).toLocaleString('zh-CN')+'，再刷新清单。':'';
-      scope.push(name+'已停止整单访问。'+until+(plan.needs_account_check?'请本人核实账号，恢复后先试查一件。':'不会自动刷新或更换浏览器重试。'));
+      const reason=!state.desktop && !state.busy && platformStop(plan.last)?stopSummary(plan.last):'已停止整单访问。';
+      scope.push(name+' · '+reason+until+(plan.needs_account_check?'请本人核实账号，恢复后先试查一件。':'不会自动刷新或更换浏览器重试。'));
       continue;
     }
     if(plan.probe)scope.push(name+'等待期结束。本次会先试查一件，确认正常后才继续。');
@@ -1204,6 +1225,7 @@ function showDesktopBatch(state,sheet){
       const summary={paused:'已暂停',cancelled:'已取消',complete:'已查完',interrupted:'中断',stale:'版本变化，已停止'};
       const previous=paused && plan.browser?'，使用'+desktopBrowserName(plan.browser):'';
       scope.push(name+'上轮'+(summary[last.status]||'已记录')+previous+'，进行到第 '+last.position+' / '+last.total+' 件。');
+      if(last.stop_context && ['interrupted','cancelled','blocked'].includes(last.status))scope.push(stopSummary(last));
       if(paused && Number.isInteger(plan.deferred) && sheet.items[plan.deferred]){
         scope.push('「'+sheet.items[plan.deferred].name+'」多次在识别商品时中断，仍待查。继续后先查其他物料，最后再查这件。');
       }
@@ -1485,14 +1507,16 @@ function optionReference(panel,listing){
 function desktopResult(panel,{latest,candidate,observation,observation_step,reference_summary},material){
   if(!latest)return;
   panel.hidden=false;
-  panel.dataset.warn=String(!!observation || ['restricted','account_abnormal','site_throttled'].includes(latest.stage));
+  panel.dataset.warn=String(!!observation || platformStop(latest));
+  if(latest.status==='candidate' && platformStop(latest))
+    panel.append(el('p','返回检索入口时，'+stopSummary(latest)));
   if(latest.status!=='candidate'){
     const label={stopped:'已停止',cancelled:'已取消',failed:'未完成',handoff:'当时'+waitingReason(latest.stage)+'，任务已结束',no_match:'本次未确认合适款式'};
     const date=Date.parse(latest.finished_at || latest.started_at);
     const when=Number.isFinite(date)?new Date(date).toLocaleString('zh-CN',{hour12:false})+' · ':'';
     const source=latest.batch?'整单第 '+latest.batch.position+' / '+latest.batch.total+' 件':'单件';
-    const message=latest.stage==='different_variant' && latest.reviewed?.length && !observation ?
-      '最后一件的款式未能确认，已放弃该页读数。此前查看的 '+latest.reviewed.length+' 个款式保留供复核。':desktopText(latest);
+    const message=stopSummary(latest,latest.stage==='different_variant' && latest.reviewed?.length && !observation ?
+      '最后一件的款式未能确认，已放弃该页读数。此前查看的 '+latest.reviewed.length+' 个款式保留供复核。':undefined);
     panel.append(el('strong','历史记录 · '+when+platforms[latest.platform]+' · '+source+' · '+(label[latest.status]||'已结束')),
       el('p',message||statuses[latest.stage]));
   }
@@ -2672,6 +2696,8 @@ async function follow(state) {
         '没有可用于复核设计的新候选，设计保持不变。':'请查看各项的选型结论和待核对内容。'),paused:'已暂停，可继续未查物料。',
         cancelled:'已取消整单，已查记录保留。',blocked:batchPlan?.needs_account_check?
           '平台提示账号异常，已停止整单，请本人核实。':'平台限制访问，已停止整单。请查看上方等待时间。'};
+      if(ok && last.status==='blocked' && platformStop(last))
+        message.blocked=stopSummary(last)+'请查看上方的等待和核实要求。';
       live(ok?message[last.status]||'本轮已中断。'+stopSummary(lastRow||last):'工作单已变更或本机记录未能保存，请检查工程状态。',
         ok && ['complete','paused','cancelled'].includes(last.status)?'done':'error');
       updates?.postMessage({project,revision:state.desktop.revision});

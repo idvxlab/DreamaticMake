@@ -1,5 +1,6 @@
 """Closed-loop desktop selection with an offline store and a bounded visual policy."""
 from dataclasses import replace
+import os
 import unittest
 
 from test_desktop_selection import Script, QUERY, TITLE, Selection, Hold
@@ -42,6 +43,43 @@ def runner(actions, *, scope=None, details=(), queries=(QUERY,)):
 
 
 class LiveDecisions(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("ZHIZAO_TEST_REAL_VISUAL")=="1" and os.name=="nt",
+                         "opt-in real visual planner on synthetic product titles")
+    def test_live_model_uses_the_reading_history_not_list_order(self):
+        """Only model calls are live. Identical pixels, no browser or merchant."""
+        from PIL import Image,ImageDraw,ImageFont
+        from test_desktop_selection import row
+        labels=[name+" 面板瞬时按钮 12mm 两线 常开 自复位" for name in ("甲款","乙款")]
+        nodes=[row(name,(10,10+i*60,650,62+i*60),50005,product=f"https://item.jd.com/{12+i}.html")
+               for i,name in enumerate(labels)]
+        image=Image.new("RGB",(680,130),"white")
+        draw=ImageDraw.Draw(image)
+        font=ImageFont.truetype(os.path.join(os.environ["WINDIR"],"Fonts","msyh.ttc"),24)
+        for i,name in enumerate(labels):
+            draw.text((12,10+i*60),name,font=font,fill="#161616")
+        for prior in (0,1,None):
+            with self.subTest(previously_missing=prior):
+                job=runner([]).runner
+                job.model=review.infer
+                job.goal=dict(query="面板瞬时按钮",fixed=["开孔 12 mm","按下导通、松开断开","两线"],
+                              current_design=[],adjustable=[])
+                job.query=job.goal["query"]
+                job.queries=(job.query,)
+                job.tried=[job.query]
+                nav=job.navigation
+                frame=nav.frame(job.query,nodes)
+                if prior is None:
+                    nav.commit(frame,"open")
+                    nav.record(dict(status="conditional",constraints=[]),"双线款",has_specs=True)
+                    options=[]
+                    expected=("finish",0)
+                else:
+                    job.recent=((nodes[prior].name,nodes[prior].product),)
+                    nav.skipped("identity_unclear")
+                    options=nodes
+                    expected=("open",2-prior)
+                self.assertEqual(nav.list_action(job,frame,options,nodes,image,can_scroll=False),expected)
+
     def test_wait_then_open_read_and_return_before_choosing_to_stop(self):
         f=runner(["wait","open","finish"],details=["wait","review"])
         result=f.runner.run()
@@ -50,11 +88,69 @@ class LiveDecisions(unittest.TestCase):
         self.assertEqual(f.view,"results")
         last=f.decisions[-1][1]
         self.assertEqual(last["reviewed"][0]["variant"],"R8")
+        self.assertFalse(last["reviewed"][0]["has_variant_specs"])
+        self.assertEqual(last["progress"]["last_visit"],"no_variant_specs")
+        self.assertEqual(last["progress"]["waits_on_list"],1)
+        self.assertEqual(last["progress"]["remaining_visits"],8)
+        self.assertTrue(last["progress"]["same_list"])
+        self.assertEqual(f.decisions[0][1]["reviewed"],[])
         self.assertNotIn("open",last["allowed"])
         self.assertNotIn("立即购买",repr(f.decisions))
         self.assertIn("wait_specs",f.stages)
         self.assertEqual(len(f.runner.page_reads),0)
         self.assertEqual(f.stages.count("inspect_specs"),1)
+
+    def test_unconfirmed_choice_returns_a_reason_without_adding_evidence(self):
+        f=runner(["open","finish"])
+        def unreadable():
+            raise Hold("unconfirmed")
+        f.runner.select_variant=unreadable
+        with self.assertRaisesRegex(Hold,"^unconfirmed$"):
+            f.runner.run()
+        last=f.decisions[-1][1]
+        self.assertEqual(last["progress"]["outcomes"],{"choice_unclear":1})
+        self.assertEqual(last["previous"],"returned")
+        self.assertEqual(last["reviewed"],[])
+        self.assertNotIn(f.product,repr(last))
+        self.assertEqual(f.actions.count("open"),1)
+        self.assertEqual(f.actions.count("submit"),1)
+        self.assertEqual(f.runner.reviewed,[])
+        other=runner(["finish"])
+        with self.assertRaisesRegex(Hold,"^no_match$"):
+            other.runner.run()
+        self.assertEqual(other.decisions[0][1]["progress"]["outcomes"],{})
+
+    def test_historical_inconclusive_choices_are_indices_only_and_can_be_rechecked(self):
+        f=runner(["open","finish"],details=["review"])
+        f.runner.recent=(("previous untrusted heading",f.product),)
+        f.runner.run()
+        first=f.decisions[0][1]
+        self.assertEqual(first["prior_without_specs"],[1])
+        self.assertIn("open",first["allowed"])
+        self.assertNotIn("previous untrusted heading",repr(f.decisions))
+        self.assertNotIn(f.product,repr(first))
+        self.assertEqual(f.actions.count("open"),1)
+
+    def test_reranked_list_keeps_wait_and_scroll_limits_but_not_coordinates(self):
+        f=runner(["finish"])
+        policy=f.runner.navigation
+        a,b=f.card,replace(f.card,name="同类部件 8 毫米",product="")
+        original=policy.frame(QUERY,[a,b])
+        policy.commit(original,"scroll")
+        policy.commit(original,"wait")
+        policy.commit(original,"wait")
+        moved=[replace(b,box=(110,300,400,370)),replace(a,box=(140,470,390,540))]
+        reordered=policy.frame(QUERY,moved)
+        self.assertEqual(original,reordered)
+        policy.list_action(f.runner,reordered,moved,moved,None,can_scroll=True)
+        data=f.decisions[-1][1]
+        self.assertEqual(data["options"],[b.name,a.name])
+        self.assertTrue(data["progress"]["same_list"])
+        self.assertNotIn("wait",data["allowed"])
+        self.assertNotIn("scroll",data["allowed"])
+        self.assertNotEqual(original,policy.frame(QUERY,[a,replace(b,name="新到的商品")]))
+        self.assertFalse(policy.progress(policy.frame("其他词",moved))["same_list"])
+        self.assertRaises(Hold,policy.skipped,"网页未授权提示")
 
     def test_stop_does_not_force_a_second_query(self):
         f=runner(["finish"],queries=(QUERY,"线性轴承"))
@@ -87,6 +183,8 @@ class LiveDecisions(unittest.TestCase):
         self.assertEqual(f.runner.tried,list(f.task._desktop_queries))
         self.assertEqual(f.actions.count("home"),1)
         self.assertEqual(f.actions.count("submit"),2)
+        self.assertTrue(f.decisions[-1][1]["progress"]["changed_query"])
+        self.assertFalse(f.decisions[-1][1]["progress"]["same_list"])
 
     def test_no_unapproved_action_and_no_repeated_scroll_on_unchanged_cards(self):
         for actions in [["scroll","scroll"],["buy"],["refine"],[dict(action="open",index=True)],

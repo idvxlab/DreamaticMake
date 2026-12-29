@@ -22,7 +22,7 @@ MESSAGES = {
     "verification": "请在原窗口完成平台验证，恢复原任务页面后会自动继续。",
     "obscured": "暂时无法确认点击位置。若有遮挡请移开，系统会在原页面重新检查，无需手动搜索。",
     "browser_prompt": "浏览器有弹窗（例如“还原页面”）。请在原窗口处理提示，保持该窗口在前台，系统会自动复查。",
-    "page_error": "页面提示异常，已暂停操作。原页面恢复后再继续。",
+    "page_error": "页面出现异常提示，或分散的文字无法确认是否属于同一条提示。已暂停，待原页面恢复后复查。",
     "account_abnormal": "账号异常，已停止该会话的所有自动操作。请本人在平台核实，系统不会重试。",
     "restricted": "平台限制了访问，已停止该会话的所有自动操作，不会重复搜索或换窗口重试。",
     "unknown_origin": "离开了指定平台的只读范围，已停止操作。",
@@ -68,46 +68,82 @@ _SIGNIN = re.compile(
     r"手机扫码安全登录.{0,120}(?:密码登录|短信登录)|(?:密码登录|短信登录).{0,120}手机扫码安全登录|"
     r"请先登录(?:后|[，,。!！]|$)|登录后(?:方可|即可|才能|才可|可)?(?:继续|搜索|查看更多|查看商品|查看详情)|"
     r"^(?:京东(?:商城)?[-_·—]?(?:用户|会员|账号|欢迎)?登录|欢迎登录(?:京东(?:商城)?|淘宝(?:网)?)?)$")
+_LOGIN_OFFER = re.compile(r"登录后(?:即可|可)?查看更多(?:评价|评论|优惠|优惠券)[。!！]?")
 _FORBIDDEN_QUERY = re.compile(
     r"^(?:action|do|method|checkout|trade|addcart|addtocart|buy|buynow|pay|order|submit|redirect|redirecturl|returnurl|targeturl)$",
     re.I)
 
 
-def cooldown_seconds(rows):
-    """Extract only an explicit duration from a public platform warning."""
-    labels=[getattr(n,"name","")[:250] for n in rows if getattr(n,"role",0) not in (50003,50004)
-            and not getattr(n,"product","") and isinstance(getattr(n,"name",""),str)]
-    text=" ".join(labels)
-    seconds=3600
-    for hit in _RESTRICTED.finditer(text):
-        notice=text[max(0,hit.start()-18):hit.end()+88]
-        for n,unit in re.findall(r"(?:请等待|等待|请于|请在|间隔|请过|限流|暂停|限制)?\s*(\d{1,6})\s*(小时|分钟|天|秒)"
-                                 r"\s*(?:以后|后|再试|重试|再访问|恢复)",notice):
-            seconds=max(seconds,int(n)*{"小时":3600,"分钟":60,"天":86400,"秒":1}[unit])
-    return seconds
+def _adjacent(a, b):
+    # Hosts with no coordinates retain conservative split-line detection.
+    if not all(isinstance(box, (list, tuple)) and len(box) == 4
+               and all(isinstance(x, (float, int)) for x in box) for box in (a, b)):
+        return True
+    gap = max(16, min(48, a[3]-a[1], b[3]-b[1]))
+    return max(a[0]-b[2], b[0]-a[2]) <= 2*gap and max(a[1]-b[3], b[1]-a[3]) <= gap
 
 
-def _notice(rows):
-    # Use only rendered labels, never edit values, product links or metadata.
-    # Treat split lines in a dialog ("账号" + "异常") as a single warning too.
-    labels = []
+def _notice_groups(rows):
+    """Join adjacent rendered labels only. Ignore input values and product links."""
+    groups = []
+    previous = None
     for row in rows:
         if getattr(row, "product", "") or getattr(row, "role", 0) in (50003, 50004):
             continue
         name = getattr(row, "name", "")
-        if isinstance(name, str) and name:
-            labels.append(re.sub(r"[\s\u200b-\u200d\ufeff]+", "", name[:512]))
-    joined = "".join(labels)
-    if _ACCOUNT.search(joined):
-        return "account_abnormal"
-    if _RESTRICTED.search(joined):
-        return "restricted"
-    if _CHALLENGE.search(joined):
-        return "verification"
-    if _PAGE_ERROR.search(joined):
-        return "page_error"
-    if any(_SIGNIN.search(label) for label in labels):
+        if not isinstance(name, str) or not name:
+            continue
+        box = getattr(row, "box", None)
+        if not groups or not _adjacent(previous, box):
+            groups.append([])
+        groups[-1].append(re.sub(r"[\s\u200b-\u200d\ufeff]+", "", name[:512]))
+        previous = box
+    return groups
+
+
+def cooldown_seconds(rows):
+    """Use the same split-line text as the restriction detector."""
+    seconds = 3600
+    blocks = ["".join(group) for group in _notice_groups(rows)]
+    if not any(_RESTRICTED.search(text) for text in blocks):
+        return seconds
+    for text in blocks:
+        for duration in re.finditer(r"(\d{1,6})(小时|分钟|天|秒)(以?后)?(再试|重试|再访问|恢复|再尝试|再次访问)?", text):
+            # A separate instruction can say "2小时后重试". A detached
+            # shipping estimate ending in "2天后" cannot extend the wait.
+            if not duration[4] and not (duration[3] and _RESTRICTED.search(
+                    text[max(0, duration.start()-88):duration.end()+18])):
+                continue
+            seconds = max(seconds, int(duration[1])*{"小时":3600, "分钟":60, "天":86400, "秒":1}[duration[2]])
+    return seconds
+
+
+def _public_controls(rows):
+    from .m2_desktop_views import DETAIL, SEARCH
+    if any(getattr(row, "role", 0) == 50032 or "modal=true" in str(getattr(row, "props", "")).lower()
+           for row in rows):
+        return False
+    names = [getattr(row, "name", "") for row in rows if getattr(row, "role", 0) in (50000, 50005, 50020)]
+    return (any(name in DETAIL or name == "商品规格" for name in names) or any(getattr(row, "product", "") for row in rows)
+            or any(name in SEARCH for name in names) and any(getattr(row, "role", 0) in (50003, 50004) for row in rows))
+
+
+def _notice(rows):
+    groups = _notice_groups(rows)
+    blocks = ["".join(group) for group in groups]
+    for pattern, reason in ((_ACCOUNT, "account_abnormal"), (_RESTRICTED, "restricted"),
+                            (_CHALLENGE, "verification"), (_PAGE_ERROR, "page_error")):
+        if any(pattern.search(text) for text in blocks):
+            return reason
+    prompts = [label for group in groups for label in group if _SIGNIN.search(label)]
+    if prompts and (not all(_LOGIN_OFFER.fullmatch(p) for p in prompts) or not _public_controls(rows)):
         return "signin"
+    # A warning assembled only across distant regions still pauses input,
+    # but cannot justify an account lock or a platform-wide cooldown.
+    if len(blocks) > 1:
+        joined = "".join(blocks)
+        if any(p.search(joined) for p in (_ACCOUNT, _RESTRICTED, _CHALLENGE, _PAGE_ERROR)):
+            return "page_error"
     return None
 
 
