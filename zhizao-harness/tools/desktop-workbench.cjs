@@ -203,7 +203,10 @@ function cleanResult(event,platform) {
   const reviewed=reviewedListings(event,platform,stage);
   if(status!=='candidate') return {status,stage,message:message(event.message),query:data.query,usage,reviewed,
     ...(blocked.has(stage) && waitSeconds(event.retry_after_seconds)?{retry_after_seconds:event.retry_after_seconds}:{}),
-    scope:reviewed?.[0]?.scope};
+    // A stopped visual search may have reached the original list without
+    // producing a confirmed variant. Keep its scope, never a candidate.
+    scope:reviewed?.[0]?.scope ?? (status==='stopped' && !blocked.has(stage) &&
+      typeof event.scope==='string' && /^[a-f0-9]{64}$/.test(event.scope) ? event.scope : undefined)};
   if(!data.url || !data.title || !data.variant || !safe(event.message,520) || event.source!=='merchant' ||
       !/^[a-f0-9]{64}$/.test(event.scope||'') || typeof event.observed_at!=='string' ||
       event.observed_at.length>40 || !Number.isFinite(Date.parse(event.observed_at)) ||
@@ -634,8 +637,13 @@ function records({cleanPath,reject,launchDesktop=launch}) {
     const d=job.data;
     const previous_step=kind==='operator' && stage==='account_abnormal'?previousStep(d.events):undefined;
     d.events.push({kind,stage,message:text,at:new Date().toISOString(),previous_step});
-    if (d.events.length>96) d.events.splice(d.events.findIndex(e=>e.kind==='progress')<0?0:
-      d.events.findIndex(e=>e.kind==='progress'),1);
+    // Long visual comparisons can use more than 96 events. A single retry
+    // needs the launch and every handoff to survive, not just the tail.
+    if (d.events.length>(d.batch?96:192)) {
+      if(!d.batch)d.events_truncated=true;
+      const index=d.events.findIndex(e=>e.kind==='progress');
+      d.events.splice(Math.max(index,0),1);
+    }
   }
   function update(job,e){
     if(active!==job || job.stop || job.data.finished_at) return;

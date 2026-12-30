@@ -14,6 +14,17 @@ const project='trial', id='a'.repeat(32), revision=0;
 const start={action:'purchase_desktop',revision,id,item:0,platform:'JD'};
 const product='https://item.jd.com/123456.html';
 const scope='e'.repeat(64);
+test('单件没有确认款式时保留有效任务范围，不据此生成候选',()=>{
+  const row={status:'stopped',stage:'unconfirmed',scope,reviewed:[],url:product,variant:'其他版本'};
+  const kept=cleanResult(row,'JD');
+  assert.equal(kept.scope,scope);
+  assert.equal(kept.reviewed,undefined);
+  assert.equal(kept.url,undefined);
+  assert.equal(kept.variant,undefined);
+  for(const bad of [null,'',scope.toUpperCase(),scope+'0',[scope],{scope}])
+    assert.equal(cleanResult({...row,scope:bad},'JD').scope,undefined);
+  assert.equal(cleanResult({...row,stage:'account_abnormal'},'JD').scope,undefined);
+});
 test('已查看的同款可在下一件定位失败时保留，但不成为建议，也不跨平台、版本或账号异常',()=>{
   const reviewed={...result(),summary:'同款已回读，尺寸未确认。',heading:'5 V 焊针版',verified:true,recommended:true};
   const row={status:'stopped',stage:'obscured',scope,reviewed:[reviewed]};

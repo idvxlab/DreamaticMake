@@ -22,11 +22,25 @@ def _label(s):
     return v._SKU_LABEL.fullmatch(s) or _LABEL.fullmatch(s)
 
 
+def _static_props(n):
+    # Chromium also marks non-editable document text as readonly. It says
+    # nothing about whether a chip containing that text is disabled. Only
+    # strip the inert pair observed on Chromium static text. A standalone
+    # disclosure state or an expanded control is never a text target.
+    if n.role!=50020:
+        return n.props
+    fields=[p.strip() for p in n.props.split(";") if p.strip()]
+    if not any(re.fullmatch(r"readonly\s*=\s*true",p,re.I) for p in fields):
+        return n.props
+    return ";".join(p for p in fields if not re.fullmatch(
+        r"readonly\s*=\s*true|expanded\s*=\s*false",p,re.I))
+
+
 def _plain(box,n):
     l,t,r,b=n.box
     return (n.role==50020 and not n.product and not n.focused and v.visible(box,n)
             and v.public(n.name,115) and not v._DISABLED.search(n.props)
-            and not _STATE.search(n.props) and 5<=r-l<=660 and 11<=b-t<=54)
+            and not _STATE.search(_static_props(n)) and 5<=r-l<=660 and 11<=b-t<=54)
 
 
 def _option(box,n):

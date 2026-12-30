@@ -60,12 +60,17 @@ def _screen_interruption(last):
     Require the worker's refusal immediately after the intent. Neither
     screen outcome can stand in for a platform or operator handoff.
     """
-    from .m2_desktop_guard import HANDOFF, HARD_STOPS
     stage=last.get("stage")
     batch=last["batch"]
     events=last["events"]
-    if (stage not in ("obscured","screen_blocked") or batch.get("status")!="interrupted"
-            or batch.get("pausing") or batch.get("probe") or not events
+    if batch.get("status")!="interrupted" or batch.get("pausing") or batch.get("probe"):
+        return False
+    return _refused_screen(stage,events)
+
+
+def _refused_screen(stage,events):
+    from .m2_desktop_guard import HANDOFF, HARD_STOPS
+    if (stage not in ("obscured","screen_blocked") or not events
             or not isinstance(events[-1],dict) or events[-1].get("kind")!="result"
             or events[-1].get("stage")!=stage):
         return False
@@ -92,6 +97,119 @@ def _screen_interruption(last):
                         "wait_results","browse_results"):
             return False
     return False
+
+
+def _single_list_stop(last):
+    """A return intent alone cannot authorize a new look at a borrowed tab."""
+    from .m2_desktop_guard import HANDOFF, HARD_STOPS
+    from .m2_desktop_plan import _time, _ATTACH_HINTS
+    events=last.get("events")
+    stage=last.get("stage")
+    # On overflow the workbench drops early progress events. A truncated
+    # journal cannot rule out an account challenge or manual intervention.
+    if (last.get("events_truncated") or not isinstance(events,list) or not 5<=len(events)<=192
+            or not isinstance(events[-1],dict) or events[-1].get("kind")!="result"
+            or events[-1].get("stage")!=stage):
+        return False
+    steps=[]
+    previous=_time(last["started_at"])
+    finish=_time(last["finished_at"])
+    for i,e in enumerate(events):
+        final=i==len(events)-1
+        if not isinstance(e,dict) or e.get("kind")!=("result" if final else "progress"):
+            return False
+        at=_time(e.get("at"))
+        if not previous<=at<=(finish+1 if final else finish):
+            return False
+        previous=at
+        if final:
+            if at<finish:
+                return False
+            break
+        action=e.get("stage")
+        if (not isinstance(action,str) or action in HANDOFF or action in HARD_STOPS
+                or action in ("pause","recheck","resumed","verification_timeout","signin_timeout",
+                              "edge_scope","return_unconfirmed","refine","change_search","unknown_input",
+                              "input_busy","entry_input_focused","location_unconfirmed","field_changed")):
+            return False
+        steps.append(action)
+    if (steps[:2]!=["start","launch"] or steps.count("attached")!=1
+            or any(s not in _ATTACH_HINTS for s in steps[2:steps.index("attached")])):
+        return False
+    sent=[i for i,s in enumerate(steps) if s in ("search_sent","resume_results")]
+    if len(sent)!=1 or sent[0]<=steps.index("attached"):
+        return False
+    if stage in ("obscured","screen_blocked"):
+        return _refused_screen(stage,events)
+    observations={"loading","screen_scope","observe_screen","observe_results","reobserve_titles",
+                  "wait_results","browse_results","screening","reading_titles","shortlist",
+                  "unstable_titles","end_comparison","empty_results"}
+    after=steps[sent[0]+1:]
+    if stage=="unconfirmed":
+        # Only compare_next is emitted *after* the pinned list has been
+        # recovered and verified. A later unreturned landing invalidates it.
+        if "compare_next" not in after or "opening" not in after:
+            return False
+        returned=max(i for i,s in enumerate(after) if s=="compare_next")
+        after=after[returned+1:]
+    elif stage not in ("results_unreadable","changes"):
+        return False
+    return all(s in observations for s in after)
+
+
+def single_resumable_query(store,task,query,browser):
+    """Permit a fresh read of this explicit single-line retry's first route."""
+    from .m2_desktop_plan import _load, _time
+    source=getattr(task,"_source",{})
+    index=getattr(task,"_desktop_item",None)
+    routes=getattr(task,"_desktop_queries",())
+    scope=getattr(task,"scope",None)
+    if (browser not in ("chrome","edge") or source.get("environment") not in ("JD","Taobao")
+            or not isinstance(scope,str) or not re.fullmatch("[a-f0-9]{64}",scope)
+            or type(index) is not int or index<0 or not source.get("sheet_id")
+            or source.get("revision") is None or not routes or not query or query!=routes[0]):
+        return ""
+    expected=dict(project=store.base.name,revision=source["revision"],id=source["sheet_id"],
+                  part=source.get("part") or "",item=index,platform=source["environment"],browser=browser)
+    folder=store.meta/"desktop-selection"
+    if not folder.exists():
+        return ""
+    _check(folder,directory=True)
+    def same_task(row):
+        return all(type(v) is type(row.get(k)) and v==row.get(k) for k,v in expected.items())
+
+    last=None
+    newest=0
+    pending=False
+    for path in folder.glob("*.json"):
+        row=_load(folder,path.stem)
+        if not row:
+            continue
+        started=_time(row.get("started_at"))
+        # The workbench persists the current request before starting us.
+        # Never walk back past a newer, failed or unrelated completed run.
+        events=row.get("events")
+        if (not pending and not row.get("finished_at") and row.get("status")=="running"
+                and row.get("stage")=="start" and same_task(row) and "batch" not in row
+                and isinstance(events,list) and len(events)==1 and isinstance(events[0],dict)
+                and events[0].get("kind")=="progress" and events[0].get("stage")=="start"
+                and 0<=datetime.now().timestamp()-started<=120):
+            pending=True
+            continue
+        if not started:
+            return ""
+        if started>newest:
+            last,newest=row,started
+        elif started==newest:
+            last=None
+    if (not last or not last.get("finished_at") or not same_task(last) or "batch" in last
+            or last.get("observation") or last.get("status")!="stopped"
+            or last.get("scope")!=scope or last.get("route")!="Windows 原生" or last.get("query")!=query):
+        return ""
+    finish=_time(last["finished_at"])
+    if not 0<newest<=finish or not 0<=datetime.now().timestamp()-finish<=1800:
+        return ""
+    return query if _single_list_stop(last) else ""
 
 
 def refine_after_mismatch(store,task):

@@ -129,7 +129,14 @@ def find_options(job,ready=None):
             return view
         if not job.enough_for_visit():
             break
-        picture, more, wheel = _capture(job,view,header)
+        from desktop_visible_choice import viewport, inspect_visible
+        reasons=[]
+        panel=viewport(job,view,header,reasons=reasons)
+        if panel:
+            _,_,more,wheel=_controls(view,header)
+            wheel=[n for n in wheel if n in panel[1] or n==panel[0]]
+        else:
+            picture,more,wheel=_capture(job,view,header)
         allowed = ["return","blocked"]
         # A second wait is useful only when the layout actually moved or
         # the site still shows a loader. Do not loop on static layouts.
@@ -138,7 +145,7 @@ def find_options(job,ready=None):
         last_nodes=nodes
         if waits < 2 and (waits==0 or changed or any(v.LOADING.search(n.name) for n in view[2])):
             allowed.append("wait")
-        if more and not expanded:
+        if not panel and more and not expanded:
             allowed.append("expand")
         if scrolls < 2 and any(job.window.hit(n,n.center) for n in wheel):
             allowed.append("scroll")
@@ -149,12 +156,19 @@ def find_options(job,ready=None):
                    bool(v._SKU_LABEL.fullmatch(v.plain(n.name))) for n in view[2])
         quantity=any(n.role==50020 and v.visible(region,n) and
                      v._QUANTITY.fullmatch(re.sub(r"\s+","",v.plain(n.name))) for n in view[2])
+        hint=f"{reasons[0]}。" if reasons and reasons[0] else ""
         job.note("observe_options",f"模型正在查看商品的公开款式区，可{available}。"
-                 f"可见 {labels} 处规格标签，{'已' if quantity else '未'}看到数量栏，尚未确认款式。")
+                 f"可见 {labels} 处规格标签，{'已' if quantity else '未'}看到数量栏。{hint}")
         data = dict(job.goal,product=job.title,allowed=allowed,waits=waits,scrolls=scrolls,
                     previous=previous,layout_changed=changed,visible_labels=labels,quantity_visible=quantity,
-                    expand_label=more.name if "expand" in allowed else "")
-        answer = job.ask("navigate_options",data,picture)
+                    expand_label=more.name if "expand" in allowed else "",restriction=hint)
+        if panel:
+            outcome=inspect_visible(job,view,header,panel,data)
+            if job.variant:
+                return outcome
+            answer={"action":outcome}
+        else:
+            answer = job.ask("navigate_options",data,picture)
         live = job.window.observe()
         current = _inspect(job,live,view)
         if not isinstance(answer,dict) or set(answer)!={"action"} or answer["action"] not in allowed:
@@ -163,7 +177,8 @@ def find_options(job,ready=None):
         if action == "blocked":
             raise Hold("screen_blocked")
         if action == "return":
-            break
+            job.note("variant_check","模型判断本屏没有值得继续核对的款式，决定返回。")
+            raise Hold("unconfirmed")
         if visible(live,current):
             job.header = current
             return live
@@ -173,14 +188,25 @@ def find_options(job,ready=None):
             job.note("wait_options","留在同一商品等待款式加载，稍后复查。")
             job.sleep(1.4)
         else:
-            fresh, button, points = _capture(job,live,current)
+            if panel:
+                # The option decision was made on a verified group crop;
+                # find the wheel anchor there, never on a nearby button.
+                new_panel=viewport(job,live,current)
+                if new_panel!=panel:
+                    previous="changed_without_input"
+                    view=live
+                    continue
+                _,_,button,points=_controls(live,current)
+                points=[n for n in points if n in panel[1] or n==panel[0]]
+            else:
+                fresh, button, points = _capture(job,live,current)
             # The model requests a wheel movement, not a specific screen
             # point. Find an unchanged, public target in BOTH observations.
             # Animated sale text must not displace another stable anchor.
             anchor=None
             if action=="scroll" and current==header:
                 anchor=next((n for n in points if n in wheel
-                             and (fresh==picture or _scroll_still_visible(picture,fresh,live[0],current,n))
+                             and (panel or fresh==picture or _scroll_still_visible(picture,fresh,live[0],current,n))
                              and job.window.hit(n,n.center)),None)
             if (current!=header or more!=button or (action=="scroll" and not anchor)
                     or (action=="expand" and fresh!=picture)):

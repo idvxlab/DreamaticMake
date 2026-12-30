@@ -16,8 +16,10 @@ PRIVATE = re.compile(
     r"\b(token|cookie|api.?key|password|login|checkout|buy now|sign in|order|payment|credential)\b",re.I)
 LOADING = re.compile(r"正在加载|加载中|请稍候|正在更新|加载款式|数据加载|参数更新中|拼命加载")
 SEARCH = ("搜索","搜商品","搜宝贝","搜全网","搜淘宝")
-DETAIL = ("规格参数","产品参数","商品参数","规格与包装","商品详情","图文详情","商品介绍","产品详情","详情介绍")
-NEIGHBOR = ("大家评","评价","宝贝评价","商品评价","用户评价","参数","售后保障","售后服务","规格与包装","店铺","推荐","商品参数","商品介绍","商品详情","图文详情","宝贝详情","规格参数")
+_PARAMETER_TABS = ("规格参数","产品参数","商品参数","规格与包装")
+_DESCRIPTION_TABS = ("商品详情","图文详情","商品介绍","产品详情","详情介绍")
+DETAIL = _PARAMETER_TABS+_DESCRIPTION_TABS
+NEIGHBOR = ("大家评","评价","宝贝评价","商品评价","用户评价","参数","参数信息","售后保障","售后服务","规格与包装","店铺","推荐","商品参数","商品介绍","商品详情","图文详情","宝贝详情","规格参数")
 BAD_VARIANT = re.compile(r"无货|缺货|已售罄|售完|已下架|到货通知|暂不支持|不可选")
 MORE = re.compile(r"^(?:展开全部|显示全部|展开|查看更多|更多|全部|收起)(?:商品)?(?:规格|款式|选项|颜色分类|颜色|参数|分类|型号|详情)?$")
 
@@ -578,22 +580,106 @@ def option_ids(url):
                  for value in values if value.strip())
 
 
-def section_tab(box,rows):
-    for label in DETAIL:
-        candidates=[n for n in rows if n.role in (50000,50020,50005,50019) and n.name==label and visible(box,n)
-                    and any(m.name in NEIGHBOR and m.name!=label and abs(m.center[1]-n.center[1])<15 for m in rows)]
+# Short navigation labels must not by themselves qualify a page as public
+# (the sign-in guard also uses DETAIL). Only admit them inside a verified bar.
+_SECTION_ALIASES=("参数信息","参数","宝贝详情")
+PARAMETER_SECTIONS=_PARAMETER_TABS+("参数信息","参数")
+SECTION_LABELS=_PARAMETER_TABS+("参数信息",)+_DESCRIPTION_TABS+("参数","宝贝详情")
+_TAB_ROLES=(50000,50005,50019,50020)
+
+
+def _section_bar(box,rows,*,requested=None):
+    if any(n.role==50032 or "modal=true" in n.props.lower() for n in rows):
+        return None,()
+    def usable(n):
+        if (n.role not in _TAB_ROLES or n.name not in DETAIL+NEIGHBOR or not visible(box,n)
+                or n.product or getattr(n,"browse_only",False) or _DISABLED.search(n.props)):
+            return False
+        # A gallery can have its own "参数" action. It is not the shop's
+        # details bar, even when an unrelated review label lines up with it.
+        if n.name=="参数" and any(m.name in ("视频","图集") and visible(box,m)
+                and abs(m.center[1]-n.center[1])<15 and 0<=n.box[0]-m.box[2]<=180 for m in rows):
+            return False
+        for other in rows:
+            if other is n or not overlap(n.box,other.box):
+                continue
+            # Accessibility trees can include the TabItem and its own text.
+            # Only the enabled parent receives the action and the hit test.
+            if (n.role!=50020 and other.role==50020 and other.name==n.name
+                    and visible(n.box,other) and not _DISABLED.search(other.props)):
+                continue
+            if (other.role in _TAB_ROLES+(50002,50003,50004,50007,50011,50013)
+                    or _restricted(other)):
+                return False
+        return True
+    bar=[n for n in rows if usable(n)]
+    def adjacent(n,m):
+        if m.name==n.name or m.name not in NEIGHBOR+DETAIL or abs(m.center[1]-n.center[1])>=15:
+            return False
+        a,b=sorted((n,m),key=lambda x:x.box[0])
+        if (not 0<=b.box[0]-a.box[2]<=min(360,(box[2]-box[0])*.28)
+                or min(a.box[3],b.box[3])<=max(a.box[1],b.box[1])):
+            return False
+        between=(a.box[2],max(a.box[1],b.box[1]),b.box[0],min(a.box[3],b.box[3]))
+        return not any(overlap(between,k.box) and (_restricted(k) or k.product or
+                       getattr(k,"browse_only",False)) for k in rows)
+    for label in ((requested,) if requested else SECTION_LABELS):
+        candidates=[]
+        for n in bar:
+            if n.name!=label:
+                continue
+            peers=[m for m in bar if adjacent(n,m)]
+            if not peers:
+                continue
+            if label=="参数信息" and not any(m.name in _DESCRIPTION_TABS+(
+                    "宝贝详情","用户评价","商品评价","宝贝评价","大家评") for m in peers):
+                continue
+            # Two generic text cells in a product table are not a tab bar.
+            if (label=="参数" and n.role==50020 and
+                    not any(m.role!=50020 or m.name not in ("参数","评价","店铺","推荐")
+                            for m in peers) and len({m.name for m in peers})<2):
+                continue
+            candidates.append((n,(n,*peers)))
         if len(candidates)==1:
             return candidates[0]
-    return None
+        if candidates:
+            return None,()
+    return None,()
+
+
+def section_tab(box,rows):
+    return _section_bar(box,rows)[0]
+
+
+def section_witness(box,rows,target):
+    """Bind a proposed detail click to the same public bar through hover."""
+    first,strip=_section_bar(box,rows)
+    if not first or target.name not in SECTION_LABELS:
+        return None
+    if first!=target:
+        # The alternate can be farther along the same bar. It must be a
+        # unique opposite section and share a visible anchor with the first.
+        other,near=_section_bar(box,rows,requested=target.name)
+        if (other!=target or abs(first.center[1]-target.center[1])>=15 or
+                not any(n in strip for n in near)):
+            return None
+        strip=strip+tuple(n for n in near if n not in strip)
+        alternatives=[n for n in strip if n.name in SECTION_LABELS
+                      and (n.name in PARAMETER_SECTIONS)!=(first.name in PARAMETER_SECTIONS)]
+        if alternatives!=[target]:
+            return None
+    return first,tuple(sorted(strip,key=lambda n:(n.box,n.name,n.role)))
 
 
 def public_column(box,rows,header,site):
     """Anchor the crop to the sticky details bar and keep user/checkout panels outside."""
     l,t,r,b=box
-    tab=section_tab(box,rows)
+    tab,near=_section_bar(box,rows)
     if not tab or tab.box[1]>t+(b-t)*.25:
         return None
-    near=[n for n in rows if n.name in NEIGHBOR+DETAIL and abs(n.center[1]-tab.center[1])<15]
+    if tab.name in _SECTION_ALIASES and (re.search(r"(selected|pressed|checked)=false",tab.props)
+            or any(n is not tab and re.search(r"(selected|pressed|checked)=true",n.props) for n in near)):
+        return None
     left=max(l+8,min(n.box[0] for n in near)-28)
     split=header.box[0]>l+.42*(r-l)
     right=min(header.box[0]-38,r-12) if split else r-int((r-l)*.22)

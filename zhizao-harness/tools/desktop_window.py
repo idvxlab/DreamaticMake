@@ -10,7 +10,8 @@ import subprocess
 from time import monotonic,sleep
 
 import desktop_native as win
-from zhizao.m2_desktop_views import canonical, matches_query, search_pair, same_search_field, scroll_targets
+from zhizao.m2_desktop_views import (canonical, matches_query, search_pair, same_search_field,
+                                     scroll_targets, SECTION_LABELS, section_witness)
 from zhizao.m2_desktop_guard import classify, SAFE_PAGES
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -882,6 +883,15 @@ class Window:
         if self.attached and self.edge.retreat:
             raise win.Hold("edge_scope")
         bounds,url,_=view
+        section=None
+        if (operation=="click" and target and target.name in SECTION_LABELS
+                and classify(url,(),self.site)=="detail"):
+            status=classify(url,view[2],self.site)
+            if status!="detail":
+                raise win.Hold(status)
+            section=section_witness(bounds,view[2],target)
+            if not section or point!=target.center:
+                raise win.Hold("changes")
         def verify():
             current,address,rows=self.reader.snapshot()
             status=classify(address,rows,self.site)
@@ -899,6 +909,8 @@ class Window:
                 raise win.Hold(status)
             if bounds!=current or url!=address:
                 raise win.Hold("target_changed")
+            if section and (status!="detail" or section_witness(current,rows,target)!=section):
+                raise win.Hold("changes")
             if operation=="click" and any(getattr(n,"browse_only",False) and n.contains(*point)
                                           for n in rows):
                 raise win.Hold("obscured")

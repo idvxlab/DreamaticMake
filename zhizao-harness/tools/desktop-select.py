@@ -239,14 +239,18 @@ def run(args,ctrl):
                         emit(dict(type="progress",stage=stage,route="Windows 原生",message=message))
                     if window is None and attached:
                         site="京东" if args.platform=="JD" else "淘宝"
+                        from zhizao.m2_desktop_proof import resumable_query,refine_after_mismatch,single_resumable_query
+                        store=m1.Store(args.project.resolve(strict=True))
+                        prior="" if ctrl.batch else single_resumable_query(store,task,query,browser)
+                        entry=f"「{query}」的原搜索结果页或空白搜索框的首页" if prior else "首页，留空搜索框"
                         emit(dict(type="progress",stage="launch",route="Windows 原生",query=query,
-                                  message=f"请在 25 秒内切到已打开的 {label} {site}首页，留空搜索框并保持前台。不会新开浏览器。"))
-                        from zhizao.m2_desktop_proof import resumable_query,refine_after_mismatch
-                        if ctrl.batch and refine_after_mismatch(m1.Store(args.project.resolve(strict=True)),task):
+                                  message=f"请在 25 秒内切到已打开的 {label} {site}{entry}并保持前台。不会新开浏览器。"))
+                        if ctrl.batch and refine_after_mismatch(store,task):
                             query=approved_routes(task)[0]
                             emit(dict(type="progress",stage="refine",route="Windows 原生",query=query,
                                       message=f"按本行已有检索条件继续查「{query}」，不沿用旧商品型号。"))
-                        prior=resumable_query(m1.Store(args.project.resolve(strict=True)),task,query) if ctrl.batch else ""
+                        if ctrl.batch:
+                            prior=resumable_query(store,task,query)
                         window=Window.attach(args.platform,task.check,browser,hint,resume=ctrl.batch,resume_query=prior)
                         if ctrl.batch and getattr(window.edge,"campaign",False) is True:
                             hint("storefront_check","正在核对当前公开栏目是否有唯一可用的商城搜索框。")
@@ -271,10 +275,11 @@ def run(args,ctrl):
                                   message=f"正在返回原 {label} 搜索框，准备检索下一件。" if attached else
                                           "正在核对原采购窗口和本行要求，准备检索下一件。"))
                         window.next_line(task.check)
-                    # Single and batch jobs use the same exact-scope hints.
-                    # They affect ranking only, never the query or authorization.
+                    # On a single-line list retry read the screen from scratch,
+                    # without even the previous unresolved ranking hints.
                     from zhizao.m2_desktop_proof import recent_unresolved
-                    task._desktop_recent=recent_unresolved(m1.Store(args.project.resolve(strict=True)),task)
+                    fresh_list=not ctrl.batch and attached and getattr(window.edge,"resume_query","")==query
+                    task._desktop_recent=() if fresh_list else recent_unresolved(m1.Store(args.project.resolve(strict=True)),task)
                     task.check()
                     window.return_report=hint
                     job=Selection(task,window,emit,ctrl)

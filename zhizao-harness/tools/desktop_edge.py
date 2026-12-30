@@ -492,6 +492,19 @@ def home_hint(path):
     return "other_home"
 
 
+def _single_result_url(url,site,query):
+    """Allow exactly one unambiguous keyword on a public results page."""
+    if not isinstance(query,str) or not query or classify(url,(),site)!="results":
+        return False
+    p=urlsplit(url)
+    key="keyword" if site=="JD" else "q"
+    try:
+        fields=parse_qsl(p.query,keep_blank_values=True,max_num_fields=128,errors="strict")
+    except ValueError:
+        return False
+    return not p.fragment and [(k,v) for k,v in fields if k.casefold()==key]==[(key,query)]
+
+
 def attach(cls,site,check,timeout=25,*,browser="edge",report=None,resume=False,resume_query=""):
     """Wait for a user-presented homepage. Never pick a background window."""
     if os.name!="nt":
@@ -545,7 +558,10 @@ def attach(cls,site,check,timeout=25,*,browser="edge",report=None,resume=False,r
             win.front(h,pid)
             _,_,url=instance.reader.document()
             status=classify(url,(),site)
-            exact_list=resume and status=="results" and resume_query and matches_query(url,site,resume_query)
+            # A single-line grant is strictly narrower than batch resume.
+            # It never authorizes detail or storefront recovery.
+            exact_list=status=="results" and resume_query and (
+                matches_query(url,site,resume_query) if resume else _single_result_url(url,site,resume_query))
             if (status!="home" and not exact_list and not (resume and status=="campaign")
                     and not (resume and status=="detail" and canonical(url,site))):
                 if status in ("unknown_page","campaign"):

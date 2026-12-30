@@ -163,6 +163,7 @@ class Selection:
         self.steps=0
         self.product=""
         self.variant=""
+        self.visible_subset=False
         self.title=""
         self.page_reads=[]
         self.usage=dict(input_tokens=0,output_tokens=0,model_calls=0)
@@ -371,7 +372,7 @@ class Selection:
         self.check()
         return answer
 
-    def guarded(self,page,view,perform,ready,*,link="",retry_changes=True):
+    def guarded(self,page,view,perform,ready,*,link="",retry_changes=True,check_submit=None):
         """Only reads or guards refused *before* SendInput may be retried."""
         for attempt in range(3):
             try:
@@ -384,6 +385,19 @@ class Selection:
                     raise
                 if attempt==2:
                     raise Hold("changes")
+                if code=="obscured" and attempt==0 and check_submit is not None:
+                    # Driver.click raises obscured only from its pre-SendInput
+                    # guards. A partial or uncertain dispatch never enters here.
+                    try:
+                        clear=check_submit()
+                    except Hold as probe:
+                        if str(probe) not in ("signin","verification","browser_prompt","page_error"):
+                            raise
+                        code=str(probe)
+                    else:
+                        if clear is not None:
+                            view=clear
+                            continue
                 if code=="obscured" and self.dismiss_banner(page,view):
                     view=self.wait(page,ready,link=link)
                     continue
@@ -391,7 +405,7 @@ class Selection:
                     self.sleep(.6)
                 view=self.wait(page,ready,link=link,initial=code)
 
-    def click(self,page,view,node,point=None,*,edit=None,link=""):
+    def click(self,page,view,node,point=None,*,edit=None,link="",check_submit=None):
         point=point or node.center
         def ready(s):
             if self.attached and page=="home" and node.role in (50003,50004):
@@ -407,8 +421,7 @@ class Selection:
                 if current.name!=node.name:
                     self.note("search_label","搜索框的提示文字已变化。已重新核对控件，将单独核对输入值。")
             self.window.deliver(s,"click",target=current,point=point,edit=edit)
-        self.guarded(page,view,
-            dispatch,ready,link=link)
+        self.guarded(page,view,dispatch,ready,link=link,check_submit=check_submit)
 
     def open_title(self,view,card):
         node=v.title_target(card)
@@ -563,8 +576,7 @@ class Selection:
                 self.note("resume_results","本件检索词与上一件相同，重新按本件要求比较当前列表，未重复搜索。",query=self.query)
                 return
             self.note("reuse_results","已回到上次的淘宝结果页，正在核对搜索框，准备在原标签换词。",query=self.query)
-        if (self.attached and getattr(self.control,"batch",False)
-                and getattr(self.window.edge,"resume_query","")==self.query):
+        if self.attached and getattr(self.window.edge,"resume_query","")==self.query:
             self.window.resume_results(self.query)
             self.note("resume_results","已确认本件原搜索结果，继续比较商品，未再次提交检索。",
                       query=self.query,route="Windows 原生")
@@ -664,7 +676,40 @@ class Selection:
             point=self.window.store_hit_point(button)
             if not point:
                 raise Hold("store_button_obscured")
-        self.click("home",view,button,point=point,edit=(field.box,self.query))
+        def check_submit():
+            """Read only, on the original page, without rewriting the query."""
+            if self.submitted:
+                raise Hold("query")
+            self.note("submit_settling","搜索按钮暂时被挡住，尚未点击。正在原处复核按钮和检索词。")
+            stable=0
+            for delay in (.12,.18,.24):
+                self.sleep(delay)
+                self.check()
+                try:
+                    current=self.window.observe()
+                    state=classify(current[1],current[2],self.site)
+                    if state=="campaign" and storefront:
+                        state=self.window.public_kind(current)
+                    if state not in SAFE_PAGES:
+                        raise Hold(state)
+                    if not v.same_search_field(view,current):
+                        raise Hold("field_changed")
+                    box,value=self.window.focused()
+                    if box!=field.box:
+                        raise Hold("field_focus_changed")
+                    if value!=self.query:
+                        raise Hold("query_changed")
+                    clear=self.window.hit(button,point or button.center)
+                except Hold as exc:
+                    if str(exc)!="obscured":
+                        raise
+                    clear=False
+                stable=stable+1 if clear else 0
+                if stable==2:
+                    return current
+            return None
+        self.click("home",view,button,point=point,edit=(field.box,self.query),
+                   check_submit=check_submit if self.attached and wrote else None)
         if reuse:
             self.window.edge.expect_refresh(self.window.return_path,self.query)
         elif self.attached:
@@ -1151,6 +1196,8 @@ class Selection:
                 raise
             from desktop_detail import find_options
             view=find_options(self,ready)
+            if self.variant:
+                return
         if watch and option_groups(self,view):
             return choose_combination(self,view)
         choices=available(view)
@@ -1345,7 +1392,7 @@ class Selection:
         tab=v.section_tab(view[0],view[2])
         if (not tab or tab.product or (tab.role,tab.name)!=(prior[2].role,prior[2].name)
                 or re.search(r"(selected|pressed|checked)=false",tab.props)
-                or any(n!=tab and n.name in v.DETAIL and
+                or any(n!=tab and n.name in v.SECTION_LABELS and
                        re.search(r"(selected|pressed|checked)=true",n.props) for n in view[2])):
             return None
         return tab
@@ -1706,11 +1753,12 @@ class Selection:
 
     @staticmethod
     def _other_section(view,first):
-        params=("规格参数","产品参数","商品参数","规格与包装")
-        labels=tuple(name for name in v.DETAIL if (name in params)!=(first.name in params))
+        params=v.PARAMETER_SECTIONS
+        labels=tuple(name for name in v.SECTION_LABELS if (name in params)!=(first.name in params))
         candidates=[n for n in view[2] if n.name in labels and n.role in (50000,50020,50005,50019)
                     and not n.product and v.visible(view[0],n)
-                    and abs(n.center[1]-first.center[1])<15 and not v.overlap(first.box,n.box)]
+                    and abs(n.center[1]-first.center[1])<15 and not v.overlap(first.box,n.box)
+                    and v.section_witness(view[0],view[2],n)]
         return candidates[0] if len(candidates)==1 else None
 
     def assess(self):
@@ -1731,6 +1779,11 @@ class Selection:
             rows,heading=[],""
             self.note("unreadable_specs",("无法安全分离公开参数区" if str(exc)=="private" else
                                           "参数区尚未稳定")+"，已放弃这次读数，只保留确认过的款式。")
+        if self.visible_subset and rows and v.plain(heading)!=v.plain(self.variant):
+            # Other versions in a long list may share a model code. A
+            # unique match *among visible rows* proves no such uniqueness.
+            self.note("scope_specs","只看到了部分款式，未把系列名或缩写对应的参数归到当前款。")
+            rows,heading=[],""
         self.check()
         self.note("assess","按实际用途检查适配性，分别判断设计、加工、购买和通电条件。")
         reviewed=m2_decision.from_rows(self.task._fit_context,variant=self.variant,rows=rows,
@@ -1763,6 +1816,7 @@ class Selection:
 
     def _clear_detail(self):
         self.bound_card=None
+        self.visible_subset=False
         self.title=self.variant=self.product=""
         self.option_reference=None
         # Screen counts and alternate tabs are per product. The next

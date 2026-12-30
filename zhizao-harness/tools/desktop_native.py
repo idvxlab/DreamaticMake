@@ -291,7 +291,7 @@ class Reader:
             if p.right <= max(l,p.left) or p.bottom <= max(t,p.top) or p.top>=b or p.left>=r:
                 continue
             role = e.CachedControlType
-            if role in (50004,50003,50000,50005,50002,50013,50007,50011,50006,50008,50020,50031,50032,50026,50029,50030,50033):
+            if role in (50004,50003,50000,50005,50002,50013,50007,50011,50006,50008,50019,50020,50031,50032,50026,50029,50030,50033):
                 name = (e.CachedName or "").strip()
                 if not name and role not in (50004,50003):
                     continue
@@ -403,13 +403,14 @@ class Reader:
         e=self.a.ElementFromPoint(self.point_type(*point))
         walker=self.a.ControlViewWalker
         for _ in range(6):
-            if not e or e.CurrentIsPassword or e.CurrentControlType==50030:
+            if (not e or e.CurrentIsPassword or e.CurrentControlType==50030
+                    or not getattr(e,"CurrentIsEnabled",True)):
                 break
             rect=e.CurrentBoundingRectangle
             if (e.CurrentControlType==node.role and (e.CurrentName or "").strip()==node.name
                     and (rect.left,rect.top,rect.right,rect.bottom)==node.box):
                 return True
-            if e.CurrentControlType in (50000,50004,50005,50003,50013):
+            if e.CurrentControlType in (50000,50004,50005,50003,50013,50019):
                 break
             e=walker.GetParentElement(e)
         return False
