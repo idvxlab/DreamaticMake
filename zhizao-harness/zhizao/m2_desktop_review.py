@@ -73,6 +73,7 @@ restriction 是本机本次没有提供可点击款式的原因。若是位置�
 不要点筛选、推荐搜索、广告跳转、店名、交易或账号控件。不可从图片发明网址、坐标、型号、参数或库存。
 fixed 是必须保留的要求，current_design 和 adjustable 可调整。没有写全参数时仍可打开详情核实。
 结合 reviewed 和 progress 选择能补充新信息的目标。已经有合适候选且再看无益时 finish。
+conflicting_specs 表示上件商品的参数标注互相冲突，已排除这些读数，不能据此推断其他商品。
 previous 为 hover_refused 表示刚才的目标悬停后无法核对，尚未点击。它已从这次可选项中剔除，请按新编号重新判断。
 加载中用 wait。商品已经可见却没有合适的可点击标号时可 scroll 查看下方。方向错误才用 refine。
 scroll_only 是本屏仅可浏览的推广卡数量。没有编号或只剩推广不等于遮挡，优先向下找新的直达商品，无法继续时 finish。
@@ -87,6 +88,7 @@ fixed 是必须保留的条件，current_design 和 adjustable 都属于当前�
 开关的常开、常闭可能采用不同参考位置。优先看实际触发和释放动作，标题只用于初筛。
 结合 progress 和 reviewed 决定这一步能补充什么证据。progress.last_visit 是上次查看结果，outcomes 是本行累计次数。
 identity_unclear 表示商品身份未核对，choice_unclear 或 switch_unconfirmed 表示款式未核对，duplicate 是重复商品。
+conflicting_specs 表示上件商品的参数标注互相冲突，已排除这些读数，不能据此推断其他商品。
 no_variant_specs 表示只确认了选项，未读到对应参数。这些都不能说明缺货、商品不适用或账号受限。
 prior_without_specs 是同一行上次未查到独立参数的候选序号。条件相近时优先看有新信息的候选，可以重新核实旧候选。
 same_list 表示可见商品集合未变。商品仅换排序时不反复滚动。剩余次数是上限，不需要用完。

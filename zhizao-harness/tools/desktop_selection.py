@@ -1952,6 +1952,7 @@ class Selection:
         visits=0
         unresolved=False
         budget_stop=False
+        conflict=False
         def can_visit():
             nonlocal budget_stop
             if self.navigation:
@@ -2047,18 +2048,41 @@ class Selection:
                         reason="未能确认具体款式，未采用该页参数。"
                     else:
                         self.seen_products.add(self.product)
-                        result=self.assess()
-                        advice=result["decision"]
-                        if not best or (preference(advice),reference_rank(self.page_rows))>(
-                                preference(best["decision"]),reference_rank(best["page_rows"])):
-                            best=result
-                        if self.navigation:
-                            self.navigation.record(advice,self.variant,has_specs=bool(result.get("rows")))
-                        if (advice["status"]=="recommend" or not self.navigation and
-                                advice["recommended"] and advice["status"]!="revise"):
+                        try:
+                            result=self.assess()
+                        except Hold as exc:
+                            # A contradiction belongs to this product. Never
+                            # overwrite other independently observed items, or
+                            # retain any draft readings from the failed page.
+                            if (str(exc)!="contradiction" or not self.navigation or not self.variant
+                                    or any(r["url"]==self.product for r in self.reviewed)):
+                                raise
+                            self.wait("detail",link=self.product)
                             self.check()
-                            return best
-                        reason=self.variant+" · "+advice["summary"]
+                            self.page_rows=[]
+                            self.option_reference=None
+                            conflict=True
+                            self.navigation.skipped("conflicting_specs")
+                            reason="这款商品的参数标注互相冲突，已排除这款的全部读数。"
+                            self.note("conflicting_specs",reason)
+                            if best:
+                                # Finalize while the tab is still verified.
+                                # A speculative return for one more comparison
+                                # must not cost the earlier reviewed result.
+                                self.check()
+                                return best
+                        else:
+                            advice=result["decision"]
+                            if not best or (preference(advice),reference_rank(self.page_rows))>(
+                                    preference(best["decision"]),reference_rank(best["page_rows"])):
+                                best=result
+                            if self.navigation:
+                                self.navigation.record(advice,self.variant,has_specs=bool(result.get("rows")))
+                            if (advice["status"]=="recommend" or not self.navigation and
+                                    advice["recommended"] and advice["status"]!="revise"):
+                                self.check()
+                                return best
+                            reason=self.variant+" · "+advice["summary"]
                 if not self.alternatives or not self.results_pin or not can_visit():
                     break
                 self.note("skip",reason+" 尝试查看原列表中其他商品。")
@@ -2074,10 +2098,12 @@ class Selection:
         self.check()
         if budget_stop:
             self.note("end_comparison",VISIT_LIMIT)
-            if not best and not unresolved:
+            if not best and not unresolved and not conflict:
                 raise Hold("review_limit")
         if best:
             return best
+        if conflict:
+            raise Hold("contradiction")
         if unresolved:
             raise Hold("unconfirmed")
         if self.grid_seen and not self.steps and hasattr(self.task,"_desktop_queries"):

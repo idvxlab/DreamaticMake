@@ -38,7 +38,7 @@ class Navigation:
     def skipped(self,reason):
         # Only the controller can add an observation. Do not carry page text,
         # rejected card names, URLs, or a model's free-form account diagnosis.
-        if reason not in ("identity_unclear","choice_unclear","switch_unconfirmed","duplicate"):
+        if reason not in ("identity_unclear","choice_unclear","switch_unconfirmed","duplicate","conflicting_specs"):
             raise Hold("unconfirmed")
         self.outcomes.append(reason)
         self.previous="returned"
