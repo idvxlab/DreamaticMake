@@ -159,6 +159,7 @@ def _return(window, path, goal, view):
 
 def next_line(window, check, reuse=False):
     """Prefer our own visible list form between rows. Always release to the original entry."""
+    from desktop_screen import listing_keys
     window.check = check
     window.previous_query = ""
     window.reuse_form = None
@@ -175,7 +176,7 @@ def next_line(window, check, reuse=False):
         # Two consecutive empty pages provide no way to prove a redraw.
         # On an empty list we can safely fall back before any input.
         if (state=="results" and window.edge.owns_list(path) and pair
-                and not empty_results(rows) and result_titles(box,rows)
+                and not empty_results(rows) and (result_titles(box,rows) or listing_keys(box,rows,window.site))
                 and all(window.hit(n,n.center) for n in pair)):
             window.reuse_form = path[1]
             window.previous_query = window.edge.list_query

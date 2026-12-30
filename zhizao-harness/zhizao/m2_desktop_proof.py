@@ -53,6 +53,47 @@ def _recent_batch(store,task):
     return last
 
 
+def _screen_interruption(last):
+    """Only authorize re-observing the list on explicit batch re-entry.
+
+    An 'opening' event is intent, not proof that the click was withheld.
+    Require the worker's refusal immediately after the intent. Neither
+    screen outcome can stand in for a platform or operator handoff.
+    """
+    from .m2_desktop_guard import HANDOFF, HARD_STOPS
+    stage=last.get("stage")
+    batch=last["batch"]
+    events=last["events"]
+    if (stage not in ("obscured","screen_blocked") or batch.get("status")!="interrupted"
+            or batch.get("pausing") or batch.get("probe") or not events
+            or not isinstance(events[-1],dict) or events[-1].get("kind")!="result"
+            or events[-1].get("stage")!=stage):
+        return False
+    steps=[]
+    for event in events[:-1]:
+        if not isinstance(event,dict) or event.get("kind")!="progress":
+            return False
+        name=event.get("stage")
+        if (not isinstance(name,str) or name in HANDOFF or name in HARD_STOPS
+                or name in ("pause","recheck","resumed","verification_timeout","signin_timeout")):
+            return False
+        steps.append(name)
+    tail=["observe_screen"]
+    if stage=="obscured":
+        tail.extend(("opening","listing_refused"))
+    if steps[-len(tail):]!=tail:
+        return False
+    # Look only at the current query. A previous search followed by a new
+    # refine/submit or an unconfirmed visit cannot justify this re-entry.
+    for name in reversed(steps[:-len(tail)]):
+        if name in ("search_sent","resume_results"):
+            return True
+        if name not in ("loading","screen_scope","observe_screen","reobserve_titles",
+                        "wait_results","browse_results"):
+            return False
+    return False
+
+
 def refine_after_mismatch(store,task):
     """Try the next existing engineering route, never words from a failed SKU."""
     routes=getattr(task,"_desktop_queries",())
@@ -62,10 +103,11 @@ def refine_after_mismatch(store,task):
     if not last:
         return False
     stages={e["stage"] for e in last["events"] if isinstance(e,dict) and isinstance(e.get("stage"),str)}
+    lookup_interrupted=(last.get("stage") in ("timeout","changes","results_unreadable","edge_scope","target_changed")
+                        and stages.intersection(("search_focus","search_sent","resume_results")))
     if last.get("stage")=="different_variant" and "variant_check" in stages and last["query"]==routes[0]:
         task._desktop_queries=routes[1:]+routes[:1]
-    elif (last["query"]!=routes[0] and last.get("stage") in ("timeout","changes","results_unreadable",
-          "edge_scope","target_changed") and stages.intersection(("search_focus","search_sent","resume_results"))):
+    elif last["query"]!=routes[0] and (lookup_interrupted or _screen_interruption(last)):
         # Prioritize only a current approved route, without carrying over any
         # product, address, evidence or text outside the existing route set.
         task._desktop_queries=tuple(sorted(routes,key=lambda q:q!=last["query"]))
@@ -77,8 +119,11 @@ def refine_after_mismatch(store,task):
 def resumable_query(store,task,query):
     """An interrupted results capture can resume only its own recent search."""
     last=_recent_batch(store,task)
-    if (not last or last.get("query")!=query
-            or last.get("stage") not in ("changes","results_unreadable","edge_scope","target_changed")):
+    if not last or last.get("query")!=query:
+        return ""
+    if last.get("stage") in ("obscured","screen_blocked"):
+        return query if _screen_interruption(last) else ""
+    if last.get("stage") not in ("changes","results_unreadable","edge_scope","target_changed"):
         return ""
     return query if any(isinstance(e,dict) and e.get("stage") in ("search_sent","resume_results")
                         for e in last["events"]) else ""

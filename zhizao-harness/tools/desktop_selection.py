@@ -51,6 +51,7 @@ NOTICES={
     "no_match":"已查看本次检索的部分结果，尚未确认合适款式。这不能说明商城无货。",
     "cards_unavailable":"已看到商品列表，但没有提取到可安全比较的商品卡片。未进入详情，不能据此判断是否有货。",
     "results_unreadable":"没有读到可核对的商品列表或明确的空结果，已保留页面，未重复搜索。",
+    "screen_blocked":"模型无法确认画面可安全浏览，已保留原页面。请检查是否有提示或遮挡。",
     "review_limit":"已达到本次观察上限，未将未确认的信息当成适配结果。",
     "identity":"落地商品和预选商品未能对应，已停止查阅。",
     "unconfirmed":"尚未确认当前选中款式，未把页面参数用于设计。",
@@ -674,11 +675,16 @@ class Selection:
     @staticmethod
     def _list_content(view):
         # Compare public titles, not geometry or rotating placeholders.
-        box,_,rows=view
-        return frozenset(v.plain(n.name) for n in v.result_titles(box,rows))
+        from desktop_screen import listing_keys
+        box,url,rows=view
+        prior=frozenset(v.plain(n.name) for n in v.result_titles(box,rows))
+        if classify(url,rows,"Taobao")=="results":
+            return prior | listing_keys(box,rows,"Taobao")
+        return prior
 
     def result_page(self,*,previous=None):
         fresh=None
+        started=self.clock()
         def ready(s):
             nonlocal fresh
             box,_,rows=s
@@ -694,7 +700,11 @@ class Selection:
                 return stable
             if v.empty_results(rows) or v.result_titles(box,rows):
                 return True
-            return not any(v.LOADING.search(n.name) for n in rows) and v.result_grid(box,rows)
+            if not any(v.LOADING.search(n.name) for n in rows) and v.result_grid(box,rows):
+                return True
+            # A verified query and a stable public document are enough to LOOK.
+            # Price parsing and title extraction are not prerequisites for vision.
+            return self.screen_enabled() and self.clock()-started>=3 and bool(rows)
         view=self.wait("results",ready,previous=previous,max_ready=40)
         if self.scrolled_view and view[:2]!=self.scrolled_view:
             raise Hold("target_changed")
@@ -702,6 +712,10 @@ class Selection:
             self.window.record_page(view)
         self.prior_list=None
         return view
+
+    def screen_enabled(self):
+        return (self.navigation is not None and self.attached and self.submitted
+                and self.site in ("Taobao","JD"))
 
     def browse_more(self,view,*,snapshot=None):
         """One wheel action per approved observation. Never resubmit."""
@@ -857,6 +871,24 @@ class Selection:
                     raise Hold("no_match")
             self.grid_seen=True
             options=[] if empty else [n for n in v.cards(result[0],result[2],self.query) if eligible(n)]
+            if not empty and self.screen_enabled() and not v.cards(result[0],result[2],self.query):
+                from desktop_screen import screen_step
+                try:
+                    action,card=screen_step(self,result,eligible)
+                except Hold as exc:
+                    if str(exc)!="changes" or redraws>=2:
+                        raise
+                    redraws+=1
+                    self.note("reobserve_titles","画面发生变化，已放弃上次判断，重新观察当前页面。")
+                    continue
+                if action in ("scroll","wait"):
+                    continue
+                if action=="refine":
+                    self.refine_requested=True
+                    raise Hold("no_match")
+                if action=="finish":
+                    return None
+                return card
             # Prefer new options without turning history into a hard filter.
             # If those are unsuitable, evaluate the deferred cards as usual.
             fresh=[n for n in options if not self.seen_without_specs(n)]

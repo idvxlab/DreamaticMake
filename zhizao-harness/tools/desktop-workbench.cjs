@@ -400,7 +400,7 @@ function stopContext(entry,data){
     if(e?.kind!=='progress')continue;
     // A confirmation request or a loading frame does not prove recovery.
     const observed=lookupStages.has(e.stage) ||
-      ['empty_results','observe_results','browse_results','detail','opening_specs','read_sheet'].includes(e.stage);
+      ['empty_results','observe_results','observe_screen','browse_results','detail','opening_specs','read_sheet'].includes(e.stage);
     if(observed || ['resumed','attached','search_ready','search_readback','submit','home_ready'].includes(e.stage))
       pending=undefined;
     if(e.stage==='search_sent'){

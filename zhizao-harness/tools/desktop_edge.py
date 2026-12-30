@@ -79,6 +79,37 @@ def selected(tabs):
     return current[0],keys
 
 
+def same_taobao_results(before,after,query):
+    """Only first-page defaults and attribution may vary on an unbound list."""
+    import re
+    from urllib.parse import parse_qsl,urlsplit
+    if not query:
+        return False
+    defaults={"page":"1","tab":"all","ie":"utf8","commend":"all","search_type":"item",
+              "preLoadOrigin":"https://www.taobao.com"}
+    tags={"spm":r"[A-Za-z0-9_.-]{1,256}", "clientPreloadId":r"preload-[0-9]{8,22}",
+          "initiative_id":r"tbindex[a-z]?_[0-9]{8}","sourceId":r"[A-Za-z0-9_.-]{0,96}",
+          "ssid":r"[A-Za-z0-9_.-]{0,96}"}
+    for url in (before,after):
+        if classify(url,(),"Taobao")!="results":
+            return False
+        p=urlsplit(url)
+        if p.path!="/search" or p.fragment:
+            return False
+        try:
+            pairs=parse_qsl(p.query,keep_blank_values=True,strict_parsing=True,
+                            errors="strict",max_num_fields=1+len(defaults)+len(tags))
+        except ValueError:
+            return False
+        fields=dict(pairs)
+        if (len(fields)!=len(pairs) or fields.keys()-{"q"}-defaults.keys()-tags.keys()
+                or fields.get("q")!=query
+                or any(k in fields and fields[k]!=v for k,v in defaults.items())
+                or any(k in fields and not re.fullmatch(pattern,fields[k]) for k,pattern in tags.items())):
+            return False
+    return True
+
+
 def same_public_item(before,after):
     """Compare only public product identity. No navigation or URL persistence."""
     from urllib.parse import parse_qsl,urlsplit
@@ -204,6 +235,16 @@ class Scope:
             return page
         if self.landing is not None:
             if page!=self.landing:
+                # The search page may add page=1 and tab=all while loading.
+                # check_tab already pinned the active tab and the tab set.
+                # Discard this snapshot and read the whole new document again.
+                if (observing and self.site=="Taobao" and self.transition
+                        and self.transition[0]=="results" and not self.retreat
+                        and not self.returns and self.landing_updates<2
+                        and same_taobao_results(self.landing[1],url,self.transition[1])):
+                    self.landing=page
+                    self.landing_updates+=1
+                    raise win.Hold("no_document")
                 before=canonical(self.landing[1],self.site)
                 if before and before==canonical(url,self.site):
                     # During the first load JD may rewrite attribution data

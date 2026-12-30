@@ -10,7 +10,7 @@ import subprocess
 from time import monotonic,sleep
 
 import desktop_native as win
-from zhizao.m2_desktop_views import canonical, matches_query, search_pair, same_search_field
+from zhizao.m2_desktop_views import canonical, matches_query, search_pair, same_search_field, scroll_targets
 from zhizao.m2_desktop_guard import classify, SAFE_PAGES
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -184,6 +184,22 @@ class Window:
             return "home"
         return status
 
+    def _focused_result_query(self,view,query):
+        """A storefront can autofocus the query it has just displayed."""
+        box,url,rows=view
+        if (not query or classify(url,rows,self.site)!="results" or
+                not matches_query(url,self.site,query)):
+            return False
+        pair=search_pair(box,rows)
+        if not pair:
+            return False
+        try:
+            return self.reader.focused_edit(pair[0].box)==(pair[0].box,query)
+        except win.Hold as exc:
+            if str(exc) in ("not_search_field","field_focus_changed","unknown_input"):
+                return False
+            raise
+
     def restore_storefront(self):
         """Return a confirmed detail, resumed list or public campaign to the store.
 
@@ -224,7 +240,8 @@ class Window:
             return False
         dest=HOMES[self.site]
         before=self.reader.a.GetFocusedElement()
-        if before and before.CurrentControlType in (50003,50004) and before.CurrentHasKeyboardFocus:
+        if (before and before.CurrentControlType in (50003,50004) and before.CurrentHasKeyboardFocus
+                and not (from_results and self._focused_result_query(view,self.edge.resume_query))):
             raise win.Hold("entry_input_focused")
         def ensure(expected=None):
             self.guard_source(origin)
@@ -533,7 +550,9 @@ class Window:
                 self.return_report("kept_tab","无法确认本次新标签的关闭按钮，保留该页，仅切回原标签。")
             return False
         focus=self.reader.a.GetFocusedElement()
-        if focus and focus.CurrentHasKeyboardFocus and focus.CurrentControlType in (50003,50004):
+        if (focus and focus.CurrentHasKeyboardFocus and focus.CurrentControlType in (50003,50004)
+                and not (self.last and self.last[1]==source[1] and
+                         Window._focused_result_query(self,self.last,self.edge.list_query))):
             raise win.Hold("entry_input_focused")
         self.edge.begin_close(self._tabs(),source,target,self.return_path)
         self.guard_source(source)
@@ -815,6 +834,7 @@ class Window:
     def deliver(self,view,operation,*,target=None,point=None,text=None,edit=None,dy=None):
         """Re-read the document and hit-test immediately before every input.
         Refusals have no side effect. We never retry an ambiguous dispatch."""
+        self.listing_refusal=""
         if self.attached and self.edge.retreat:
             raise win.Hold("edge_scope")
         bounds,url,_=view
@@ -835,11 +855,18 @@ class Window:
                 raise win.Hold(status)
             if bounds!=current or url!=address:
                 raise win.Hold("target_changed")
+            if (status=="results" and operation=="click" and target and target.role==50020
+                    and any(n.role==50005 and not n.product and n.contains(*point) for n in rows)):
+                raise win.Hold("obscured")
             if operation=="scroll" and target is not None:
-                # A named detail-tab alignment cannot land on a different
-                # variant, a newly focused edit, or a control that moved.
-                if status!="detail" or rows!=view[2]:
+                # Both list browsing and detail alignment must survive the
+                # hover recheck, including focus and variant state.
+                if status not in ("detail","results") or rows!=view[2]:
                     raise win.Hold("changes")
+                if status=="results" and (target,point) not in scroll_targets(current,rows):
+                    from desktop_screen import screen_scroll_targets
+                    if (target,point) not in screen_scroll_targets(current,rows):
+                        raise win.Hold("target_changed")
             if self.attached and operation=="click" and target and target.role in (50003,50004):
                 previous=search_pair(bounds,view[2])
                 updated=same_search_field(view,(current,address,rows))
@@ -849,6 +876,13 @@ class Window:
                     raise win.Hold("obscured")
                 if updated.name!=target.name:
                     self.search_label_changed=True
+            elif operation=="click" and status=="results" and target and target.product and target not in rows:
+                from desktop_screen import link_after_hover
+                reasons=[]
+                actual=link_after_hover(target,rows,point,self.site,reasons) if target in view[2] else None
+                if not actual or not self.reader.hits_node(actual,point):
+                    self.listing_refusal=reasons[0] if reasons else "悬停后未命中同一商品"
+                    raise win.Hold("obscured")
             elif target and (not any((n.role,n.name,n.box,n.product)==(target.role,target.name,target.box,target.product)
                                       for n in rows) or not self.reader.hits_node(target,point)):
                 raise win.Hold("obscured")

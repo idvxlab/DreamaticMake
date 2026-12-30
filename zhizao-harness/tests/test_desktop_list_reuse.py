@@ -68,6 +68,31 @@ class ListReuse(TestCase):
         return shop.Selection(self.f.task,self.w,self.f.events.append,self.f,
                               delay=self.f.advance,clock=lambda:self.f.now)
 
+    def test_whole_card_sales_label_can_reuse_owned_list_but_waits_for_new_product(self):
+        f,w=self.f,self.w
+        def page(url,card):
+            return shop.BOX,url,[f.field,f.submit,replace(card,name=card.name+" ¥ 28 100+人付款")]
+        original=page(f.results,f.card)
+        w.last=w.pages[route.B]=original
+        self.assertFalse(shop.views.result_titles(original[0],original[2]))
+        job=self.next_job()
+        job.search()
+        self.assertEqual(w.actions,["focus","replace_previous","submit"])
+        stale=page(self.url,f.card)
+        current=page(self.url,self.new)
+        self.frames.extend([original,stale,stale,current,current,current])
+        self.assertEqual(job.result_page(previous="home"),current)
+        self.assertEqual(w.edge.list_query,self.query)
+
+    def test_only_the_exact_bound_query_can_explain_autofocus(self):
+        from types import SimpleNamespace
+        edit=self.f.field.box
+        for value in [(edit,shop.QUERY),(edit,""),(edit,"其他内容"),((5,6,89,90),shop.QUERY)]:
+            fake=SimpleNamespace(site="Taobao",reader=SimpleNamespace(focused_edit=lambda box:value))
+            self.assertEqual(Window._focused_result_query(fake,self.old,shop.QUERY),value==(edit,shop.QUERY))
+            self.assertFalse(Window._focused_result_query(fake,self.old,self.query))
+            self.assertFalse(Window._focused_result_query(fake,self.fresh,shop.QUERY))
+
     def test_detail_to_list_then_lagging_url_and_stale_cards(self):
         w=self.w
         w.edge.expect("detail")

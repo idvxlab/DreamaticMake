@@ -349,6 +349,8 @@ def run(args,ctrl):
             result["message"]=entry_focus_message(window)
     if result["stage"]=="store_button_obscured" and getattr(window,"store_hint",""):
         result["message"]=window.store_hint
+    if result["stage"]=="obscured" and getattr(window,"listing_refusal",""):
+        result["message"]=window.listing_refusal+"。未点击商品，已保留原结果页。"
     if ctrl.batch and result["stage"] in STOP_NOTICES:
         result["message"]=STOP_NOTICES[result["stage"]]
     finish(args,job,result)
