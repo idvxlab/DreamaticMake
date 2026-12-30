@@ -338,6 +338,8 @@ class Window:
         self.reuse_form=None
         self.previous_query=""
         self.line_tab=None
+        self._observing=False
+        self.loading_product=""
         self.return_report=None
         self.driver=win.Driver(h,self.guard)
 
@@ -392,15 +394,31 @@ class Window:
     def authorize(self,url):
         self.check()
         win.front(self.h,self.pid)
-        self.edge.check(self._tabs(),url,observing=self.before is None)
+        observing=getattr(self,"_observing",False) is True and self.before is None
+        path=getattr(self,"return_path",None) if observing else None
+        loading=getattr(self,"loading_product","")
+        prior=self.edge.current
+        try:
+            self.edge.check(self._tabs(),url,observing=observing,refresh_path=path,
+                allow_default_sku=bool(path and loading and canonical(prior[1],self.site)==loading))
+        except win.Hold as exc:
+            if (str(exc)=="no_document" and self.edge.current!=prior
+                    and getattr(self,"return_report",None)):
+                self.return_report("page_refresh","同一页面加载了新信息，已丢弃旧画面，重新核对目标。")
+            raise
 
     def observe(self):
         navigating=(self.attached and not self.before and
                     (self.edge.transition or self.edge.returning_home or self.edge.returns))
         for attempt in range(4):
+            previous=getattr(getattr(self,"edge",None),"current",None)
             try:
                 self.guard()
-                result=self.reader.snapshot()
+                self._observing=True
+                try:
+                    result=self.reader.snapshot()
+                finally:
+                    self._observing=False
                 self.guard()
             except win.DocumentReplaced:
                 if navigating:
@@ -408,6 +426,13 @@ class Window:
                     raise win.Hold("no_document") from None
                 raise
             except win.Hold as exc:
+                if (str(exc)=="no_document" and previous and previous!=self.edge.current
+                        and not self.before and attempt<3):
+                    # Scope explicitly re-bound a late, equivalent URL. Do not
+                    # leak a stale frame, even to callers outside wait().
+                    self.check()
+                    sleep(.35)
+                    continue
                 # Only a previously dispatched transition can temporarily
                 # expose zero/two selected tabs or main documents. Never
                 # interact with them or choose a side of a split view.
@@ -426,6 +451,22 @@ class Window:
 
     def picture(self,area):
         return self.pictures([area])[0]
+
+    def listing_preview(self,area,verify):
+        """A proposal-only public listing crop. Other screenshots stay exact."""
+        if not self.attached or self.last is None or self.before is not None:
+            raise win.Hold("target_changed")
+        def guard():
+            self.guard()
+            live=self.reader.snapshot()
+            code=classify(live[1],live[2],self.site)
+            if code!="results":
+                raise win.Hold(code)
+            if live[:2]!=self.last[:2]:
+                raise win.Hold("target_changed")
+            verify(live)
+            self.guard()
+        return win.window_crops(self.h,[area],guard)[0]
 
     def pictures(self,areas):
         if self.last is None:
@@ -831,10 +872,13 @@ class Window:
         except (COMError,ValueError,TypeError,OSError):
             return False
 
-    def deliver(self,view,operation,*,target=None,point=None,text=None,edit=None,dy=None):
+    def deliver(self,view,operation,*,target=None,point=None,text=None,edit=None,dy=None,
+                verify_group=None,verify_wheel=None):
         """Re-read the document and hit-test immediately before every input.
         Refusals have no side effect. We never retry an ambiguous dispatch."""
         self.listing_refusal=""
+        if getattr(target,"browse_only",False) and operation!="scroll":
+            raise win.Hold("target_changed")
         if self.attached and self.edge.retreat:
             raise win.Hold("edge_scope")
         bounds,url,_=view
@@ -855,19 +899,40 @@ class Window:
                 raise win.Hold(status)
             if bounds!=current or url!=address:
                 raise win.Hold("target_changed")
+            if operation=="click" and any(getattr(n,"browse_only",False) and n.contains(*point)
+                                          for n in rows):
+                raise win.Hold("obscured")
+            if verify_group is not None:
+                if status!="detail" or operation!="click" or not verify_group((current,address,rows)):
+                    raise win.Hold("changes")
             if (status=="results" and operation=="click" and target and target.role==50020
                     and any(n.role==50005 and not n.product and n.contains(*point) for n in rows)):
                 raise win.Hold("obscured")
+            scroll_node=None
             if operation=="scroll" and target is not None:
+                if verify_wheel is not None:
+                    if (status!="detail" or target.role!=50020 or point!=target.center
+                            or target not in view[2] or target not in rows
+                            or not verify_wheel((current,address,rows))):
+                        raise win.Hold("changes")
+                    scroll_node=target
                 # Both list browsing and detail alignment must survive the
                 # hover recheck, including focus and variant state.
-                if status not in ("detail","results") or rows!=view[2]:
+                if status=="results" and (target.product or getattr(target,"browse_only",False)):
+                    from desktop_screen import verified_screen_scroll
+                    scroll_node=verified_screen_scroll(current,view[2],rows,target,point,self.site)
+                if getattr(target,"browse_only",False) and scroll_node is None:
                     raise win.Hold("changes")
-                if status=="results" and (target,point) not in scroll_targets(current,rows):
+                if status not in ("detail","results") or scroll_node is None and rows!=view[2]:
+                    raise win.Hold("changes")
+                if status=="results" and scroll_node is None and (target,point) not in scroll_targets(current,rows):
                     from desktop_screen import screen_scroll_targets
                     if (target,point) not in screen_scroll_targets(current,rows):
                         raise win.Hold("target_changed")
-            if self.attached and operation=="click" and target and target.role in (50003,50004):
+            if scroll_node is not None:
+                if not self.reader.hits_node(scroll_node,point):
+                    raise win.Hold("obscured")
+            elif self.attached and operation=="click" and target and target.role in (50003,50004):
                 previous=search_pair(bounds,view[2])
                 updated=same_search_field(view,(current,address,rows))
                 if not previous or previous[0]!=target or not updated:

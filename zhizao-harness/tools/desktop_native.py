@@ -150,6 +150,7 @@ class Node:
     focused: bool
     props: str
     product: str = ""
+    browse_only: bool = False
 
     @property
     def center(self):
@@ -159,6 +160,36 @@ class Node:
     def contains(self, x, y):
         l,t,r,b = self.box
         return l <= x < r and t <= y < b
+
+
+def promoted_surface(value,platform):
+    """Only a category, never retain, decode, request or follow a tracking URL."""
+    if platform!="Taobao" or not isinstance(value,str):
+        return False
+    return value.startswith(("https://click.simba.taobao.com/cc_im?",
+                             "https://mclick.simba.taobao.com/cc_im?"))
+
+
+def location_equal(expected,display):
+    """Compare Chrome's display spelling without decoding structural escapes.
+
+    A Chinese UTF-8 search term can be displayed literally in the address
+    field. Do not treat an encoded slash, '&', '+' or '#' as a delimiter.
+    """
+    from urllib.parse import quote
+    if not expected.startswith("https://") or not isinstance(display,str):
+        return False
+    if any(not c.isprintable() or c in "\\\r\n\t" for c in display):
+        return False
+    # Only non-ASCII text is re-encoded. Preserve every byte of ASCII syntax.
+    def address(s):
+        return "".join(c if c.isascii() else quote(c,safe="") for c in s)
+    value=address(display)
+    expected=address(expected)
+    forms={expected,expected.removeprefix("https://")}
+    if expected in ("https://www.taobao.com/","https://www.jd.com/"):
+        forms.update(x[:-1] for x in tuple(forms))
+    return value in forms
 
 
 class Reader:
@@ -265,12 +296,17 @@ class Reader:
                 if not name and role not in (50004,50003):
                     continue
                 product=""
+                browse_only=False
                 if role==50005 and self.product_link:
                     value=e.GetCachedPropertyValue(30093)
                     if isinstance(value,str):
                         product=self.product_link(value)
+                        browse_only=not product and promoted_surface(value,getattr(self,"platform",""))
+                props=(e.CachedAriaProperties or "")[:256]
+                if not getattr(e,"CachedIsEnabled",True):
+                    props="disabled=true;"+props
                 rows.append(Node(role, name[:480], (p.left,p.top,p.right,p.bottom),
-                                 bool(e.CachedHasKeyboardFocus), (e.CachedAriaProperties or "")[:256],product))
+                                 bool(e.CachedHasKeyboardFocus),props,product,browse_only))
         if getattr(self,"authorize",None):
             after,bounds,address=self.document()
             if address!=url or bounds!=box or not self.a.CompareElements(doc,after):
@@ -342,10 +378,7 @@ class Reader:
                 if not value:
                     return "empty"
                 for expected in expected_urls:
-                    accepted={expected,expected.removeprefix("https://")}
-                    if expected in ("https://www.taobao.com/","https://www.jd.com/"):
-                        accepted.update(x[:-1] for x in tuple(accepted))
-                    if value in accepted:
+                    if location_equal(expected,value):
                         return "matched"
                 return "different"
         return "outside"

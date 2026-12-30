@@ -66,7 +66,7 @@ class Navigation:
             raise Hold("unconfirmed")
         return action
 
-    def list_action(self,job,frame,options,nodes,picture,*,can_scroll,screen=False):
+    def list_action(self,job,frame,options,nodes,picture,*,can_scroll,screen=False,scroll_only=0):
         allowed=["finish","blocked"] if screen else ["finish"]
         if options:
             allowed.append("open")
@@ -83,6 +83,8 @@ class Navigation:
                      progress=self.progress(frame),
                      prior_without_specs=[i for i,n in enumerate(options,1) if job.seen_without_specs(n)],
                      next_query=routes[0] if routes else "",remaining_calls=job.model_budget-job.steps)
+        if screen:
+            context["scroll_only"]=scroll_only
         answer=job.ask("navigate_screen" if screen else "navigate_results",context,picture)
         action=self._read(answer,allowed)
         index=answer.get("index")

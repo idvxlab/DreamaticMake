@@ -176,6 +176,7 @@ class Selection:
         self.dismissed=False
         self.refine_requested=False
         self.prior_list=None
+        self.bound_card=None
 
     def dismiss_banner(self,page,view):
         """One verified, labelled dismiss action on an obstructed public page."""
@@ -814,9 +815,10 @@ class Selection:
                    for title,url in self.recent)
 
     def shortlist(self):
+        refused=set()
         def eligible(n):
             return (v.plain(n.name) not in self.seen_titles
-                    and (not n.product or n.product not in self.seen_products))
+                    and (not n.product or n.product not in self.seen_products and n.product not in refused))
         def unstable():
             self.note("unstable_titles","重新读取后仍未取得位置稳定、可安全读取的商品标题。未点击本次候选，也未重复搜索。")
             raise Hold("changes")
@@ -872,16 +874,26 @@ class Selection:
             self.grid_seen=True
             options=[] if empty else [n for n in v.cards(result[0],result[2],self.query) if eligible(n)]
             if not empty and self.screen_enabled() and not v.cards(result[0],result[2],self.query):
-                from desktop_screen import screen_step
+                from desktop_screen import screen_step, UnsentListing
                 try:
                     action,card=screen_step(self,result,eligible)
+                except UnsentListing as exc:
+                    if len(refused)>=2 or exc.product in refused:
+                        raise
+                    self.check()
+                    refused.add(exc.product)
+                    self.navigation.previous="hover_refused"
+                    self.note("reobserve_titles","原位置未能安全点击。本轮排除该商品，重新查看其余候选。")
+                    continue
                 except Hold as exc:
                     if str(exc)!="changes" or redraws>=2:
                         raise
                     redraws+=1
                     self.note("reobserve_titles","画面发生变化，已放弃上次判断，重新观察当前页面。")
+                    self.sleep(.65*redraws)
                     continue
                 if action in ("scroll","wait"):
+                    redraws=0
                     continue
                 if action=="refine":
                     self.refine_requested=True
@@ -989,6 +1001,7 @@ class Selection:
             raise Hold("identity")
         if self.attached:
             self.window.record_page(view)
+        self.bound_card=card
         self.note("detail","商品身份一致，正在查找可选规格。",title=self.title,url=self.product)
 
     def refuse_choice(self,reason):
@@ -1094,15 +1107,55 @@ class Selection:
             return
 
     def select_variant(self):
-        def available(s):
-            return v.choices(s[0],s[2],self.header)
+        # A default may load while the first picture is being interpreted.
+        # A changed picture is not authority to reuse a decision or a click.
+        # Re-bind to this listing before proposing any action on the new frame.
+        watch=self.attached and self.navigation and self.bound_card is not None
+        if watch:
+            self.window.loading_product=self.product
         try:
-            view=self.wait("detail",available,link=self.product,max_ready=9,prompt="unconfirmed")
+            for attempt in range(2):
+                try:
+                    return self._choose_variant(watch)
+                except Hold as exc:
+                    if (not watch or attempt or self.switched or self.variant
+                            or str(exc)!="recheck_default"):
+                        raise
+                    self.note("reobserve_options","商城补充了默认款式，已放弃上次判断，重新查看同一商品。")
+        finally:
+            if watch:
+                self.window.loading_product=""
+
+    def _choose_variant(self,watch):
+        from desktop_combinations import option_groups, choose_combination
+        from desktop_option_groups import requires_group_review
+        def available(s):
+            if watch and not self.switched:
+                current=v.recipient(s[0],s[2],self.bound_card,s[1],self.site)
+                if not current or v.canonical(s[1],self.site)!=self.product:
+                    return []
+                self.header=current
+            if watch and self.site=="Taobao" and requires_group_review(s[2],self.header):
+                return []
+            return v.choices(s[0],s[2],self.header)
+        def ready(s):
+            choices=available(s)
+            return choices or watch and option_groups(self,s)
+        try:
+            view=self.wait("detail",ready,link=self.product,max_ready=4 if watch else 9,prompt="unconfirmed")
         except Hold as exc:
-            if str(exc)=="unconfirmed":
+            if str(exc)!="unconfirmed":
+                raise
+            if not watch:
                 self.note("variant_check","商品页已打开，但没有读到能唯一定位的可选规格，未点击或采用标题参数。")
-            raise
+                raise
+            from desktop_detail import find_options
+            view=find_options(self,ready)
+        if watch and option_groups(self,view):
+            return choose_combination(self,view)
         choices=available(view)
+        if not choices:
+            raise Hold("unconfirmed")
         names=[c.name for c in choices]
         self.note("choose",f"正在比较 {len(choices)} 个款式并识别当前选中项。",count=len(choices))
         def capture(s,options):
@@ -1120,6 +1173,10 @@ class Selection:
         latest=self.wait("detail",available,link=self.product)
         fresh=available(latest)
         if v.sku_identity(latest[1])!=v.sku_identity(view[1]):
+            if watch and self.site=="Taobao" and not v.sku_identity(view[1]) and v.sku_identity(latest[1]):
+                from desktop_edge import same_taobao_item
+                if same_taobao_item(view[1],latest[1],allow_default_sku=True):
+                    raise Hold("recheck_default")
             self.note("variant_check","比较期间商品规格编号已变化，未沿用之前的选择。")
             raise Hold("different_variant")
         if current_choices(fresh)!=current_choices(choices):
@@ -1133,6 +1190,8 @@ class Selection:
                 raise Hold("different_variant")
             self.note("relocate","款式区整体上下移动，已重新核对同页选项、选中状态和画面，使用新位置。")
         chosen=names[i-1]
+        if watch:
+            self.window.loading_product=""
         if v.active(choices)<0:
             raise Hold("different_variant")
         selected=v.active(choices) or first["current"]
@@ -1141,8 +1200,16 @@ class Selection:
             self.note("switch","切换到更符合本行要求的款式，等待新参数加载。",variant=chosen)
             previous_ids=v.option_ids(latest[1])
             target=fresh[i-1].control
-            self.switched=True
-            self.click("detail",latest,target,link=self.product)
+            if target.role==50020 and watch:
+                def same_group(s):
+                    return (s[:2]==latest[:2] and v.recipient(s[0],s[2],self.bound_card,s[1],self.site)==self.header
+                            and not requires_group_review(s[2],self.header)
+                            and v.choices(s[0],s[2],self.header)==fresh)
+                self.window.deliver(latest,"click",target=target,point=target.center,verify_group=same_group)
+                self.switched=True
+            else:
+                self.switched=True
+                self.click("detail",latest,target,link=self.product)
             if self.attached:
                 self.window.edge.expect("variant")
             self.sleep(.8)
@@ -1235,7 +1302,7 @@ class Selection:
         if not active and any(re.search(r"(?:pressed|checked|selected)=false",c.control.props) for c in fresh):
             self.note("choice_state_conflict","控件未确认目标选中，不能用图片覆盖控件状态。")
             raise Hold("unconfirmed")
-        if not active and not review.full_option_in_title(self.title,chosen):
+        if not active and (fresh[i-1].control.role==50020 or not review.full_option_in_title(self.title,chosen)):
             again=self.reread_selection(view,latest,fresh,picture,i,confirmation)
         else:
             again=self.wait("detail",available,link=self.product)
@@ -1695,6 +1762,7 @@ class Selection:
               message=decision["summary"],verified=False)
 
     def _clear_detail(self):
+        self.bound_card=None
         self.title=self.variant=self.product=""
         self.option_reference=None
         # Screen counts and alternate tabs are per product. The next

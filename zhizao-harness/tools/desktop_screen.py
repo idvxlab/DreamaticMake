@@ -13,6 +13,13 @@ from zhizao import m2_desktop_review as review, m2_desktop_views as v
 from zhizao.m2_desktop_guard import classify
 
 
+class UnsentListing(Hold):
+    """The native guard refused a known link BEFORE the mouse button event."""
+    def __init__(self, product):
+        super().__init__("obscured")
+        self.product = product
+
+
 def _listing(node, site):
     """Chrome may expose the image, caption, price and sales as ONE link.
 
@@ -20,9 +27,14 @@ def _listing(node, site):
     exception is local to a canonical item link on the active results page.
     Keep every digit and run the ordinary privacy check on the rest.
     """
-    if (node.role != 50005 or not node.product or v.canonical(node.product, site) != node.product
+    if (node.role != 50005 or getattr(node,"browse_only",False) or not node.product
+            or v.canonical(node.product, site) != node.product
             or len(node.name) >= 480 or not re.search(r"[¥￥]\s*[0-9]", node.name)):
         return None
+    return _caption(node)
+
+
+def _caption(node):
     name = re.sub(r"([0-9][千万亿]?\s*\+?\s*人)\s*付款", r"\1", v.clean(node.name))
     if not v.public(name, 360):
         return None
@@ -30,6 +42,17 @@ def _listing(node, site):
     if not v.public(caption) or len(caption) < 6:
         return None
     return v.WrappedTitle(node, caption, node.box)
+
+
+def _wheel_only(node,site):
+    """Unnumbered public listing surfaces can receive a wheel but never a click."""
+    if (site!="Taobao" or node.role!=50005 or node.product or not getattr(node,"browse_only",False)
+            or len(node.name)>=480 or not re.search(r"[¥￥]\s*[0-9]",node.name)
+            or not re.search(r"[0-9][千万亿]?\s*\+?\s*人\s*付款",node.name)):
+        return None
+    label=re.sub(r"^(?:加入)?对比\s*","",v.clean(node.name))
+    label=re.sub(r"\s*(?:(?:搜|找|看)同款|找相似)\s*收藏(?:\s*不感兴趣关闭图标)?$","",label)
+    return _caption(replace(node,name=label))
 
 
 def _visible_links(job, area, rows):
@@ -92,8 +115,7 @@ def _area(job, view):
         raise Hold(code)
     if not job.screen_enabled() or not v.matches_query(url, job.site, job.query):
         raise Hold("edge_scope")
-    if not rows or any(n.role == 50032 or "modal=true" in n.props.lower()
-                       or n.role in (50003,50004) and "expanded=true" in n.props.lower() for n in rows):
+    if not rows or _document_obstructed(rows):
         raise Hold("private")
     l, t, r, b = box
     w, h = r-l, b-t
@@ -153,12 +175,12 @@ def _positions(job, area, rows, listings):
     return sorted(found, key=lambda n: (n.box[1], n.box[0]))[:24]
 
 
-def _capture(job, view, eligible):
-    from PIL import ImageDraw, ImageFont
-    area = _area(job, view)
-    rows = view[2]
+def _inventory(job,area,rows):
     listings = list(_visible_links(job, area, rows))
     captions = {card.target:card.name for card in listings}
+    for n in rows:
+        if (surface:=_wheel_only(n,job.site)):
+            captions[n]=surface.name
     # Only the crop mask and the model see the public caption. Hit tests and
     # dispatch always use the original, unmodified native link.
     public_rows = [replace(n, name=captions[n]) if n in captions else n for n in rows]
@@ -167,10 +189,33 @@ def _capture(job, view, eligible):
     runs = [n for n in rows if n.role == 50020 and v.visible(area,n) and v.public(n.name)]
     public_rows.extend(n for n in _lines(runs) if isinstance(n, v.WrappedTitle) and review._sensitive(n))
     positions = _positions(job, area, public_rows, listings)
+    return public_rows,positions
+
+
+def _capture(job, view, eligible):
+    from PIL import ImageDraw, ImageFont
+    area = _area(job, view)
+    public_rows,positions = _inventory(job,area,view[2])
     options = [n for n in positions if eligible(n)]
     # Native pictures() rechecks the page and all overlapping elements around
     # the single capture. Mask before downsampling or sending anything.
-    picture = review.public_picture(job.window, area, public_rows)
+    if callable(getattr(type(job.window),"listing_preview",None)):
+        # This image is never SKU evidence. Unrelated animation/price
+        # changes may occur, but every numbered position, action boundary
+        # and its caption must remain pinned on both sides of the capture.
+        def targets(nodes):
+            return [(n.name,n.box,n.product,v.title_target(n).box,v.title_target(n).role) for n in nodes]
+        def verify(current):
+            if current[:2]!=view[:2] or _area(job,current)!=area:
+                raise Hold("target_changed")
+            masks,stable=_inventory(job,area,current[2])
+            if targets(positions)!=targets(stable):
+                raise Hold("changes")
+            public_rows.extend(n for n in masks if review._sensitive(n))
+        image=job.window.listing_preview(area,verify)
+        picture=review.mask_public_picture(image,area,public_rows)
+    else:
+        picture = review.public_picture(job.window, area, public_rows)
     draw = ImageDraw.Draw(picture)
     sx = picture.width/(area[2]-area[0])
     sy = picture.height/(area[3]-area[1])
@@ -199,23 +244,58 @@ def _same_picture(first, second, area, card):
     return first.crop(crop).tobytes() == second.crop(crop).tobytes()
 
 
-def screen_scroll_targets(box, rows):
-    """A wheel can rest on public text without making it a click target."""
+def _document_obstructed(rows):
+    return any(n.role == 50032 or "modal=true" in n.props.lower()
+               or n.role in (50003,50004) and "expanded=true" in n.props.lower() for n in rows)
+
+
+def screen_scroll_targets(box, rows, site=None):
+    """Prefer static text, then verified item tiles. No bare page coordinates."""
+    if _document_obstructed(rows):
+        return
     l, t, r, b = box
+    tiles = []
     for n in rows:
-        if (n.role != 50020 or not v.visible(box, n) or not v.public(n.name)
-                or n.box[2]-n.box[0] < 16 or n.box[3]-n.box[1] > 105):
+        if n.role not in (50005, 50020):
             continue
         x, y = n.center
         if not (l+.10*(r-l) < x < l+.78*(r-l) and t+max(155, .32*(b-t)) < y < b-.07*(b-t)):
             continue
-        if not any(m.contains(x, y) and (review._sensitive(m) or m.role in (50000, 50032, 50013))
-                   for m in rows):
+        if n.role == 50005:
+            if (site in ("Taobao", "JD") and n.box[2]-n.box[0] >= 80 and n.box[3]-n.box[1] >= 90
+                    and (_listing(n, site) or _wheel_only(n,site)) and _uncovered(rows,n,n.center)):
+                tiles.append((n,n.center))
+        elif (v.visible(box,n) and v.public(n.name) and n.box[2]-n.box[0] >= 16
+              and n.box[3]-n.box[1] <= 105 and _uncovered(rows,n,n.center)):
             yield n, n.center
+    yield from sorted(tiles,key=lambda p:(not p[0].product,abs(p[1][0]-(l+r)//2)))
+
+
+def verified_screen_scroll(box, before_rows, after_rows, target, point, site):
+    """Rebind a wheel hit only on the original product, including after hover."""
+    if (not target or target.role != 50005
+            or (target,point) not in screen_scroll_targets(box, before_rows, site)
+            or _document_obstructed(after_rows)):
+        return None
+    if not target.product:
+        original=_wheel_only(target,site)
+        hits=[n for n in after_rows if n.role==50005 and n.contains(*point)]
+        if len(hits)!=1 or not original:
+            return None
+        hot=hits[0]
+        shown=_wheel_only(hot,site)
+        if (not shown or shown.name!=original.name or hot.box[:3]!=target.box[:3]
+                or not -48<=hot.box[3]-target.box[3]<=115):
+            return None
+    else:
+        hot = link_after_hover(target, after_rows, point, site)
+    if not hot or hot.focused != target.focused or not _uncovered(after_rows, hot, point):
+        return None
+    return hot
 
 
 def _scroll_target(job, view):
-    for n, point in screen_scroll_targets(view[0], view[2]):
+    for n, point in screen_scroll_targets(view[0], view[2], job.site):
         if job.window.hit(n, point):
             return n, point
     return None
@@ -223,7 +303,7 @@ def _scroll_target(job, view):
 
 def _uncovered(rows, target, point):
     return not any(n != target and n.contains(*point) and
-                   (n.role in (50000,50003,50004,50005,50013,50032) or review._sensitive(n))
+                   (n.role in (50000,50002,50003,50004,50005,50013,50032) or review._sensitive(n))
                    for n in rows)
 
 
@@ -231,11 +311,13 @@ def screen_step(job, view, eligible):
     """Propose one action and re-observe before dispatch. Never replay input."""
     picture, positions, options, area = _capture(job, view, eligible)
     nav = job.navigation
-    frame = nav.frame(job.query, positions)
-    can_scroll = frame not in nav.scrolled and bool(_scroll_target(job, view))
+    surfaces=[c for n in view[2] if v.inside(area,n) and (c:=_wheel_only(n,job.site))]
+    frame = nav.frame(job.query, positions or surfaces)
+    pair = None if frame in nav.scrolled else _scroll_target(job, view)
     links = len({n.product for n in view[2] if n.product})
     job.note("observe_screen", f"模型正在看商品区。页面有 {links} 个不同商品的直达链接，当前画面有 {len(options)} 个可选位置。", count=len(options))
-    action, index = nav.list_action(job, frame, options, (), picture, can_scroll=can_scroll, screen=True)
+    action, index = nav.list_action(job, frame, options, (), picture, can_scroll=bool(pair),
+                                    screen=True,scroll_only=len(surfaces))
     live = job.window.observe()
     code = classify(live[1], live[2], job.site)
     if code != "results":
@@ -251,21 +333,37 @@ def screen_step(job, view, eligible):
         job.note("wait_results", "模型判断画面尚未稳定，稍后再看，不重复提交搜索。")
         job.sleep(1.4)
         return action, None
-    current, anchors, choices, fresh_area = _capture(job, live, eligible)
-    selected = options[index-1] if action == "open" else None
-    if (anchors != positions or choices != options or fresh_area != area
-            or not _same_picture(picture, current, area, selected)):
-        raise Hold("changes")
-    nav.commit(frame, action)
-    if action == "scroll":
-        pair = _scroll_target(job, live)
-        if not pair:
+    if action=="scroll":
+        # This request does not act on a numbered choice. Recheck the
+        # viewport, the actual anchor and all blockers, without requiring
+        # every unrelated ad or price to stay fixed during a second capture.
+        if _area(job,live)!=area or not pair or pair not in screen_scroll_targets(live[0],live[2],job.site):
+            raise Hold("changes")
+        if not job.window.hit(*pair):
             raise Hold("obscured")
         job.note("browse_results", "模型决定留在当前列表，向下查看。")
         job.window.deliver(live, "scroll", target=pair[0], point=pair[1], dy=min(550, live[0][3]-live[0][1]))
+        nav.commit(frame, action)
         job.scrolled_view = live[:2]
         job.sleep(.8)
-    elif action == "open":
+        return action,None
+    current, anchors, choices, fresh_area = _capture(job, live, eligible)
+    selected = options[index-1] if action == "open" else None
+    if fresh_area != area:
+        raise Hold("changes")
+    if selected and selected.product:
+        # A non-selected card can change its price or image while the model
+        # looks. Still require this exact numbered target and its pixels.
+        if (len(choices) < index or choices[index-1] != selected
+                or not _same_picture(picture, current, area, selected)):
+            raise Hold("changes")
+    else:
+        if anchors != positions or choices != options:
+            raise Hold("changes")
+        need_pixels = action == "open" or not anchors
+        if need_pixels and not _same_picture(picture, current, area, selected):
+            raise Hold("changes")
+    if action == "open":
         card = choices[index-1]
         target = v.title_target(card)
         x,y,r,b = card.box
@@ -278,22 +376,30 @@ def screen_step(job, view, eligible):
         if not job.results_pin:
             raise Hold("edge_scope")
         job.alternatives = True
-        job.seen_titles.add(v.plain(card.name))
         job.note("opening", f"模型想查看「{v.clean(card.name)[:65]}」，正在确认点击位置。", title=v.clean(card.name))
         try:
             job.window.deliver(live, "click", target=target, point=point)
         except Hold as exc:
             if str(exc) == "obscured":
-                hint = getattr(job.window, "listing_refusal", "") or "悬停后原控件未命中"
-                job.note("listing_refused", hint+"，未发出点击。")
+                reason = getattr(job.window, "listing_refusal", "")
+                job.note("listing_refused", (reason or "悬停后原控件未命中")+"，未发出点击。")
+                # A positively identified pre-dispatch refusal differs from
+                # an uncertain click outcome. No generic exception is retried.
+                if (reason and card.product and len(choices)>1
+                        and v.canonical(card.product,job.site)==card.product):
+                    raise UnsentListing(card.product) from None
             raise
         job.window.edge.expect("detail")
+        job.seen_titles.add(v.plain(card.name))
+        nav.commit(frame, action)
         job.note("listing_clicked", "已点击模型选中的商品，等待核对详情页。")
         return action, card
     elif action == "finish":
         if not nav.outcomes:
             raise Hold("cards_unavailable")
+        nav.commit(frame, action)
         job.note("end_comparison", "模型已结束本件比选，只保留核对过的结果。")
     elif action == "refine":
+        nav.commit(frame, action)
         job.note("change_search", "模型决定使用本行下一组已批准的检索词。")
     return action, None

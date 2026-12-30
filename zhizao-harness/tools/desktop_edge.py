@@ -8,8 +8,10 @@ from __future__ import annotations
 import ctypes as ct
 from ctypes import wintypes as w
 import os
+import re
 from pathlib import Path, PureWindowsPath
 from time import monotonic, sleep
+from urllib.parse import parse_qsl, urlsplit
 
 import desktop_native as win
 from zhizao.m2_desktop_guard import classify, SAFE_PAGES
@@ -79,35 +81,112 @@ def selected(tabs):
     return current[0],keys
 
 
+_ATTRIBUTION={"spm","pvid","scm","scm_id","scm-url","abbucket","algo_pvid",
+              "utm_source","utm_medium","utm_campaign","ut_sk","track_id"}
+_SEARCH_DEFAULTS={"page":{"1"},"tab":{"all"},"ie":{"utf8","utf-8"},"commend":{"all"},
+                  "search_type":{"item"},"preLoadOrigin":{"https://www.taobao.com",
+                  "https://www.taobao.com/","https://s.taobao.com","https://s.taobao.com/"}}
+_SEARCH_TAGS={"clientPreloadId":r"preload[-_][0-9]{8,22}", "initiative_id":r"tbindex[a-z]?_[0-9]{8}",
+              "sourceId":r"[A-Za-z0-9_.-]{0,96}", "ssid":r"[A-Za-z0-9_.-]{0,96}"}
+_UNSAFE_KEY=re.compile(r"redirect|callback|target|returnurl|auth|account|password|token|verify|"
+                       r"captcha|login|checkout|payment|order|purchase|trade|address|cart|buynow|action",re.I)
+
+
+def _taobao_fields(url,kind):
+    """Local parse for continuity only. Never disclose keys, values or links."""
+    if classify(url,(),"Taobao")!=kind:
+        return None
+    p=urlsplit(url)
+    if p.fragment or (kind=="results" and p.path!="/search") or re.search(r"%(?![0-9A-Fa-f]{2})",p.query):
+        return None
+    try:
+        pairs=parse_qsl(p.query,keep_blank_values=True,strict_parsing=True,
+                        errors="strict",max_num_fields=128)
+    except ValueError:
+        return None
+    values={}
+    known=set()
+    for k,v in pairs:
+        if (not re.fullmatch(r"[A-Za-z0-9._-]{1,96}",k) or k.lower() in known
+                or _UNSAFE_KEY.search(k.replace("_","").replace("-",""))
+                or not v.isprintable()):
+            return None
+        known.add(k.lower())
+        if k=="spm":
+            # Taobao can include one escaped separator in its source tag.
+            # This is a query value, never a second URL or a target path.
+            if (len(v)>512 or ".." in v or
+                    not re.fullmatch(r"[A-Za-z0-9_~-][A-Za-z0-9_.~-]*(?:/[A-Za-z0-9_~-][A-Za-z0-9_.~-]*)?",v)):
+                return None
+        elif k in _ATTRIBUTION:
+            if not re.fullmatch(r"[A-Za-z0-9_.~-]{1,512}",v):
+                return None
+        elif kind=="results" and k in _SEARCH_DEFAULTS:
+            if v not in _SEARCH_DEFAULTS[k]:
+                return None
+        elif kind=="results" and k in _SEARCH_TAGS:
+            if not re.fullmatch(_SEARCH_TAGS[k],v):
+                return None
+        elif k!="q" and ("://" in v or v.startswith("//") or "\\" in v):
+            return None
+        else:
+            # Unknown marketing/merchant context can be present but must not
+            # be added, removed or changed merely because the item ID matches.
+            values[k]=v
+    return values
+
+
+def _search_change(before,after,query):
+    left=_taobao_fields(before,"results")
+    right=_taobao_fields(after,"results")
+    if not left or not right:
+        return "列表地址含无法确认的来源、页面或重复参数"
+    if not query or left.get("q")!=query or right.get("q")!=query:
+        return "列表检索词发生变化"
+    if left!=right:
+        return "列表筛选范围或附加条件发生变化"
+    return ""
+
+
 def same_taobao_results(before,after,query):
-    """Only first-page defaults and attribution may vary on an unbound list."""
-    import re
-    from urllib.parse import parse_qsl,urlsplit
-    if not query:
-        return False
-    defaults={"page":"1","tab":"all","ie":"utf8","commend":"all","search_type":"item",
-              "preLoadOrigin":"https://www.taobao.com"}
-    tags={"spm":r"[A-Za-z0-9_.-]{1,256}", "clientPreloadId":r"preload-[0-9]{8,22}",
-          "initiative_id":r"tbindex[a-z]?_[0-9]{8}","sourceId":r"[A-Za-z0-9_.-]{0,96}",
-          "ssid":r"[A-Za-z0-9_.-]{0,96}"}
-    for url in (before,after):
-        if classify(url,(),"Taobao")!="results":
-            return False
-        p=urlsplit(url)
-        if p.path!="/search" or p.fragment:
-            return False
-        try:
-            pairs=parse_qsl(p.query,keep_blank_values=True,strict_parsing=True,
-                            errors="strict",max_num_fields=1+len(defaults)+len(tags))
-        except ValueError:
-            return False
-        fields=dict(pairs)
-        if (len(fields)!=len(pairs) or fields.keys()-{"q"}-defaults.keys()-tags.keys()
-                or fields.get("q")!=query
-                or any(k in fields and fields[k]!=v for k,v in defaults.items())
-                or any(k in fields and not re.fullmatch(pattern,fields[k]) for k,pattern in tags.items())):
-            return False
-    return True
+    """Same decoded term, filters and paging. Only defaults and attribution vary."""
+    return not _search_change(before,after,query)
+
+
+def _item_change(before,after,allow_default_sku):
+    item=canonical(before,"Taobao")
+    if not item or item!=canonical(after,"Taobao"):
+        return "商品编号或商城来源变化"
+    first=_taobao_fields(before,"detail")
+    last=_taobao_fields(after,"detail")
+    if not first or not last:
+        return "商品地址含无法核对的参数"
+    # A card can open a not-yet-populated skuId. During the first read
+    # only, let the shop remove that placeholder or supply one concrete
+    # default. A placeholder can never replace a concrete ID, select an
+    # option, or appear as new information on the second frame.
+    empty_origin=(allow_default_sku and first.get("skuId") in ("","undefined","null")
+                  and len(sku_identity(before))==1)
+    if empty_origin:
+        del first["skuId"]
+    for fields in (first,last):
+        skus=[k for k in fields if k.casefold() in ("sku","sku_id","skuid")]
+        if len(skus)>1:
+            return "同一商品地址含多种款式编号"
+        if any(not re.fullmatch(r"[0-9]{1,20}",fields[k]) for k in skus):
+            return "商品款式编号为空或格式无法确认"
+    original=() if empty_origin else sku_identity(before)
+    if original!=sku_identity(after):
+        if not allow_default_sku or original or "skuId" not in last:
+            return "已确定的款式或规格参数发生变化"
+        del last["skuId"]
+    if first!=last:
+        return "商品页面的其他参数变化"
+    return ""
+
+
+def same_taobao_item(before,after,*,allow_default_sku=False):
+    return not _item_change(before,after,allow_default_sku)
 
 
 def same_public_item(before,after):
@@ -160,6 +239,8 @@ class Scope:
         self.retreat=False
         self.stop_detail=""
         self.landing_updates=0
+        self.confirmed_updates=0
+        self.confirmed_kind=None
 
     def _mismatch(self,detail):
         # Only static reason text leaves the scope. Never log tab keys,
@@ -217,7 +298,32 @@ class Scope:
             self._mismatch("没有待确认的跳转，但活动标签或标签数量变化")
         return key
 
-    def check(self,tabs,url,*,observing=False):
+    def _refresh_current(self,page,path,allow_default_sku):
+        """Discard an observation of an equivalent, changed URL.
+
+        Only the caller's existing path can be rebound, never an initial
+        borrowed entry, return destination, action target or selected SKU.
+        """
+        if (self.site!="Taobao" or self.retreat or self.returns or self.closing
+                or self.at_entry or page[0]!=self.current[0] or self.current==self.start
+                or type(path) is not list or not 2<=len(path)<=4
+                or path[0]!=self.start or path[-1]!=self.current or page in path[:-1]):
+            self._mismatch("地址变化时无法核实原浏览路径")
+        if self.confirmed_updates>=2:
+            self._mismatch("页面确认后地址仍多次变化")
+        if self.confirmed_kind=="results":
+            reason=_search_change(self.current[1],page[1],self.list_query)
+        elif self.confirmed_kind=="detail":
+            reason=_item_change(self.current[1],page[1],allow_default_sku is True)
+        else:
+            self._mismatch("当前步骤不允许变更已确认的页面")
+        if reason:
+            self._mismatch(reason)
+        self.confirmed_updates+=1
+        self.current=path[-1]=page
+        raise win.Hold("no_document")
+
+    def check(self,tabs,url,*,observing=False,refresh_path=None,allow_default_sku=False):
         key=self.check_tab(tabs)
         if url in ("","about:blank","about:blank/"):
             raise win.Hold("no_document")
@@ -235,13 +341,19 @@ class Scope:
             return page
         if self.landing is not None:
             if page!=self.landing:
-                # The search page may add page=1 and tab=all while loading.
-                # check_tab already pinned the active tab and the tab set.
-                # Discard this snapshot and read the whole new document again.
                 if (observing and self.site=="Taobao" and self.transition
-                        and self.transition[0]=="results" and not self.retreat
-                        and not self.returns and self.landing_updates<2
-                        and same_taobao_results(self.landing[1],url,self.transition[1])):
+                        and self.transition[0] in ("results","detail")
+                        and not self.retreat and not self.returns):
+                    if self.landing_updates>=2:
+                        self._mismatch("页面初次加载时地址多次变化")
+                    if self.transition[0]=="results":
+                        reason=_search_change(self.landing[1],url,self.transition[1])
+                    else:
+                        reason=_item_change(self.landing[1],url,True)
+                    if reason:
+                        self._mismatch(reason)
+                    # check_tab has already pinned the active tab and tab set.
+                    # No capture or input may use the intermediate document.
                     self.landing=page
                     self.landing_updates+=1
                     raise win.Hold("no_document")
@@ -262,6 +374,8 @@ class Scope:
         if page==self.current or page in self.returns:
             return page
         if not self.transition:
+            if observing and refresh_path is not None:
+                self._refresh_current(page,refresh_path,allow_default_sku)
             self._mismatch("未发出新的操作，但页面地址发生变化")
         kind,query=self.transition
         if kind=="results":
@@ -294,6 +408,8 @@ class Scope:
             self.children[key]=self.current
         self.current=page
         if self.transition:
+            self.confirmed_kind=self.transition[0]
+            self.confirmed_updates=0
             if self.transition[0]=="results":
                 self.list_query=self.transition[1]
             self.at_entry=False
@@ -351,6 +467,7 @@ class Scope:
             self.closing=None
         self.current=page
         self.at_entry=page==self.start and self.entry_return
+        self.confirmed_kind=None
         self.entry_return=False
         self.returns.clear()
         if classify(page[1],(),self.site)=="results":

@@ -19,7 +19,7 @@ SEARCH = ("搜索","搜商品","搜宝贝","搜全网","搜淘宝")
 DETAIL = ("规格参数","产品参数","商品参数","规格与包装","商品详情","图文详情","商品介绍","产品详情","详情介绍")
 NEIGHBOR = ("大家评","评价","宝贝评价","商品评价","用户评价","参数","售后保障","售后服务","规格与包装","店铺","推荐","商品参数","商品介绍","商品详情","图文详情","宝贝详情","规格参数")
 BAD_VARIANT = re.compile(r"无货|缺货|已售罄|售完|已下架|到货通知|暂不支持|不可选")
-MORE = re.compile(r"^(?:展开|查看更多|更多|全部|收起)(?:规格|款式|选项|颜色|参数|分类|型号|详情)?$")
+MORE = re.compile(r"^(?:展开全部|显示全部|展开|查看更多|更多|全部|收起)(?:商品)?(?:规格|款式|选项|颜色分类|颜色|参数|分类|型号|详情)?$")
 
 
 def plain(text):
@@ -244,7 +244,7 @@ def result_titles(box,rows):
     anchors={}
     regions=list(_title_regions(box,rows))
     supported,_=_grid(box,regions)
-    restricted=[n.box for n in rows if _restricted(n)]
+    restricted=[n.box for n in rows if _restricted(n) or getattr(n,"browse_only",False)]
     texts=[n for n in regions if n.role in (50020,50005) and visible(box,n) and public(n.name)
            and not any(overlap(n.box,hidden) for hidden in restricted)]
     for node in texts:
@@ -401,21 +401,105 @@ class Choice:
         return clean(self.text.name)
 
 
+_SKU_LABEL=re.compile(r"(?:选择)?(?:颜色分类|颜色|款式|型号|规格型号|规格|尺寸|尺码|套餐类型|套餐|版本|样式|套装):?")
+_QUANTITY=re.compile(r"(?:购买)?数量:?")
+_NOT_OPTION=re.compile(
+    r"数量|库存|有货|限购|配送|收件|发货|运费|包邮|到达|送达|快递|自提|优惠|领[取券]|券|折扣|满减|"
+    r"赠品|促销|单价|金额|到手价|价格|原价|降价|活动价|[¥$€£]|\d+(?:\.\d+)?元|人民币|支付|付款|定金|"
+    r"分期|花呗|白条|信用卡|免息|返现|下单|购买|提交|确认|抢购|买入|马上买|拼团|预售|订购|预订|加购|"
+    r"保障|评价|服务|退换|售后|推荐|详情|店铺|会员|分享|举报|更多|展开|收起|点击|查看|已选|选择|"
+    r"缺货|售罄|售完|无货|不可用|禁用|下架|\.{3}|…|(?:buy|pay)(?:now)?\b|"
+    r"(?:cart|order|checkout|coupon|shipping|rmb|cny|usd)\b",re.I)
+_DISABLED=re.compile(r"(?:disabled|hidden)\s*=\s*true",re.I)
+
+
+def text_option_regions(box,rows,header=None):
+    """Complete plain-text chip group, in reading order, plus isolated crop boxes.
+
+    Chromium may expose a SKU as only its text. Require both labels delimiting
+    the group, one repeated layout, and no unrelated node in that band. Never
+    synthesize a button, a selected state or an action point from pixels.
+    """
+    def key(n):
+        return re.sub(r"\s+","",plain(n.name))
+    labels=[n for n in rows if n.role==50020 and _SKU_LABEL.fullmatch(key(n))]
+    if len(labels)!=1:
+        return []
+    label=labels[0]
+    x,y,right,bottom=label.box
+    if header is not None and (not visible(box,header) or header.box[3]>y
+                               or not -30<=x-header.box[0]<=110):
+        return []
+    ends=[n for n in rows if n.role==50020 and _QUANTITY.fullmatch(key(n))
+          and abs(n.box[0]-x)<=24 and n.box[1]>bottom]
+    if len(ends)!=1:
+        return []
+    end=ends[0]
+    if any(not visible(box,n) or n.product or not public(n.name) or _DISABLED.search(n.props)
+           for n in (label,end)):
+        return []
+    # A quantity stepper is taller than its own label. The final crop below
+    # still checks every overlapping node, including the stepper's edge.
+    band=(x-5,y-3,box[2],end.box[1]-9)
+    items=[n for n in rows if n is not label and n is not end and overlap(band,n.box)]
+    if not 2<=len(items)<=16 or len({key(n) for n in items})!=len(items):
+        return []
+    for n in items:
+        s=key(n)
+        if (n.role!=50020 or n.product or n.focused or not visible(box,n) or not public(n.name,115)
+                or _DISABLED.search(n.props) or re.search(r"(?:pressed|checked|selected)=",n.props,re.I)
+                or not re.search(r"[a-z一-鿿]",s) or _NOT_OPTION.search(s) or MORE.fullmatch(s)
+                or BAD_VARIANT.search(s) or LOADING.search(s) or n.name in DETAIL+NEIGHBOR
+                or not 8<=n.box[2]-n.box[0]<=560 or not 12<=n.box[3]-n.box[1]<=48):
+            return []
+    lines=[]
+    for n in sorted(items,key=lambda n:n.center[1]):
+        if not lines or n.center[1]-lines[-1][0].center[1]>4:
+            lines.append([])
+        lines[-1].append(n)
+    for line in lines:
+        line.sort(key=lambda n:n.box[0])
+    first=lines[0][0]
+    left,top,_,base=first.box
+    same_line=abs(first.center[1]-label.center[1])<=5 and 12<=left-right<=135
+    below=abs(left-x)<=24 and 10<=top-bottom<=54
+    if not (same_line or below):
+        return []
+    regions=[]
+    prev_bottom=None
+    for line in lines:
+        if (abs(line[0].box[0]-left)>6 or
+                prev_bottom is not None and not 18<=min(n.box[1] for n in line)-prev_bottom<=68):
+            return []
+        prev_bottom=max(n.box[3] for n in line)
+        for i,n in enumerate(line):
+            l,t,r,b=n.box
+            if abs((b-t)-(base-top))>5 or i and not 24<=l-line[i-1].box[2]<=100:
+                return []
+            area=(l-12,t-9,r+12,b+9)
+            if (area[0]<box[0] or area[1]<box[1] or area[2]>box[2] or area[3]>box[3]
+                    or any(m is not n and overlap(area,m.box) for m in rows)):
+                return []
+            regions.append((n,area))
+    return regions if 10<=end.box[1]-prev_bottom<=88 else []
+
+
 def choices(box,rows,header):
-    """Only explicit toggles or repeated thumbnail + label rows, never trading controls."""
+    """Explicit toggles, labelled thumbnails or one bounded text-only group."""
     l,t,r,b=box
     group=[]
     levels=[]
     for n in rows:
-        if (not public(n.name,115) or not visible(box,n) or n.box[1]<header.box[3]-3
+        if (n.role not in (50000,50013,50002,50007,50011,50006) or n.product
+                or not public(n.name,115) or not visible(box,n) or n.box[1]<header.box[3]-3
                 or n.name in DETAIL+NEIGHBOR or MORE.fullmatch(n.name)
-                or re.search(r"数量|配送|运费|优惠|保障|评价|服务|购买|赠品|退换|商品详情|促销",n.name)):
+                or _DISABLED.search(n.props) or _NOT_OPTION.search(re.sub(r"\s+","",plain(n.name)))):
             continue
         explicit=n.role in (50000,50013,50002,50007,50011) and re.search(r"(?:pressed|checked|selected)=(?:true|false)",n.props)
         if explicit:
             group.append(Choice(n,n))
         elif n.role==50006 and n.box[0]>=header.box[0]-25 and 15<=n.box[2]-n.box[0]<=115 and len(n.name)>=2:
-            adjacent=[m for m in rows if m.role==50020 and m.name==n.name
+            adjacent=[m for m in rows if m.role==50020 and m.name==n.name and not _DISABLED.search(m.props)
                       and -3<=m.box[0]-n.box[2]<45 and (abs(n.center[1]-m.center[1])<10 or
                       abs(n.box[1]-m.box[1])<=10 and min(n.box[3],m.box[3])-max(n.box[1],m.box[1])>=12)]
             if len(adjacent)==1 and not any(
@@ -425,6 +509,8 @@ def choices(box,rows,header):
                 levels.append(Choice(n,adjacent[0]))
     if not group and len(levels)>=2:
         group=levels
+    if not group and not levels:
+        group=[Choice(n,n) for n,_ in text_option_regions(box,rows,header)]
     # A repeated label without a unique target must not become an action.
     if not 1<=len(group)<=16 or len(set(c.name for c in group))!=len(group):
         return []
