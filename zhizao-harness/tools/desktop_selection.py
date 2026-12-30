@@ -242,7 +242,7 @@ class Selection:
             raise Hold("different_variant")
 
     def wait(self,page,ready=lambda view:True,*,previous=None,link="",max_ready=16,
-             prompt="obscured",brief=False,initial=None):
+             prompt="obscured",brief=False,initial=None,initial_message=None):
         """Keep the current page on handoff. Never refresh or recreate a search.
         Early loading, an account barrier and missing view elements are distinct."""
         start=self.clock()
@@ -257,7 +257,7 @@ class Selection:
         empty=0
         if initial in HANDOFF:
             recovery.observe(initial)
-            self.note(initial,NOTICES[initial],"handoff")
+            self.note(initial,initial_message or NOTICES[initial],"handoff")
             shown=initial
             paused=True
         while True:
@@ -1474,6 +1474,7 @@ class Selection:
         signatures=set()
         redrawn=0
         waiting=False
+        pointer_pauses=0
         table_attempted=False
         def consult(kind,context,picture):
             self.wait("detail",link=self.product)
@@ -1612,7 +1613,29 @@ class Selection:
                 self.note("continue_specs","资料还有后续，在同一商品内继续查看。")
             # On a high-DPI desktop, four wheel ticks can move less than
             # half a viewport. Scale by the available public column height.
-            self.scroll(check,((l+r)//2,t+(b-t)*2//3),dy=min(880,max(110,round((b-t)*.58))))
+            try:
+                self.scroll(check,((l+r)//2,t+(b-t)*2//3),dy=min(880,max(110,round((b-t)*.58))))
+            except Hold as exc:
+                # Both errors originate before Driver.scroll sends any wheel
+                # input. Unknown dispatches and other actions never enter here.
+                if (str(exc) not in ("pointer_moved","pointer_changed") or not self.attached
+                        or not self.navigation or not self.variant or pointer_pauses>=2
+                        or getattr(self.control,"batch",False)):
+                    raise
+                pointer_pauses+=1
+                self.control.resume.clear()
+                current=self.wait("detail",link=self.product,initial="user_input",
+                    initial_message="滚动之前鼠标位置变化，本次尚未滚动。请回到原商品页，确认继续后会重新读图。")
+                if current[:2]!=check[:2]:
+                    raise Hold("target_changed")
+                # Drop the old scroll decision. Even if the picture happens
+                # to be identical, require a new observation and model call.
+                if ready(current)==area and frame_digest(self.detail_image(current,area))==signature:
+                    frames.pop()
+                    self.page_reads.pop()
+                    signatures.remove(signature)
+                self.note("reobserve_specs","已核对原商品和款式，重新观察当前画面，不重放之前的滚动。")
+                continue
         if not frames or self.steps>self.model_budget-3:
             return [],""
         context=dict(variant=self.variant,other_options=[s for s in self.variants if s!=self.variant],
