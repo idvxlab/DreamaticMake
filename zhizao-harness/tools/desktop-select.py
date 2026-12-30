@@ -136,7 +136,8 @@ def stopped(reason,job=None):
                 message=message,
                 scope=getattr(getattr(job,"task",None),"scope",None),
                 reviewed=getattr(job,"reviewed",[]) if reason in (
-                    "identity","obscured","review_limit","unconfirmed","different_variant","changes","private") else [],
+                    "identity","obscured","review_limit","unconfirmed","different_variant","changes","private",
+                    "comparison_return_unconfirmed") else [],
                 usage=job.usage if job else {})
 
 

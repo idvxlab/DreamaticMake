@@ -33,20 +33,39 @@ def conflicting_store(bad, gate=None):
 
 
 class SeparateConflicts(unittest.TestCase):
-    def test_do_not_risk_losing_prior_review_on_an_extra_return(self):
+    def test_model_can_choose_after_a_conflict(self):
         f, first = conflicting_store({2})
         f.runner.model_budget = 30
-        back = f.return_results
-
-        def once(pin, view):
-            if f.actions.count("open") == 2:
-                raise Hold("return_unconfirmed")
-            return back(pin, view)
-
-        f.return_results = once
         result = f.runner.run()
         self.assertEqual([r["url"] for r in result["reviewed"]], [first])
-        self.assertEqual(f.actions.count("back"), 1)
+        self.assertEqual(f.actions.count("back"), 2)
+        screens = [data for stage, data in f.decisions if stage == "navigate_results"]
+        self.assertEqual(screens[-1]["progress"]["last_visit"], "conflicting_specs")
+
+    def test_return_interruption_preserves_history_only_and_never_masks_a_gate(self):
+        from test_desktop_worker_batch import worker
+        from zhizao.m2_desktop_proof import eligible
+        for reason in ("return_unconfirmed", "edge_scope", "account_abnormal", "cancelled"):
+            with self.subTest(reason=reason):
+                f, first = conflicting_store({2})
+                f.runner.model_budget = 30
+                back = f.return_results
+
+                def once(pin, view):
+                    if f.actions.count("open") == 2:
+                        raise Hold(reason)
+                    return back(pin, view)
+
+                f.return_results = once
+                historical = reason in ("return_unconfirmed", "edge_scope")
+                stage = "comparison_return_unconfirmed" if historical else reason
+                with self.assertRaisesRegex(Hold, "^" + stage + "$"):
+                    f.runner.run()
+                result = worker.stopped(stage, f.runner)
+                self.assertEqual([r["url"] for r in result["reviewed"]], [first] if historical else [])
+                self.assertFalse(eligible(result))
+                self.assertNotIn("decision", result)
+                self.assertEqual(f.actions.count("back"), 1)
 
     def test_keep_only_independent_evidence_in_either_order(self):
         for bad in (1, 2):

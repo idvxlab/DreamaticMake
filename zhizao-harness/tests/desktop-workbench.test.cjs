@@ -36,6 +36,12 @@ test('已查看的同款可在下一件定位失败时保留，但不成为建�
   assert.equal(kept.reviewed[0].verified,false);
   assert.deepEqual(kept.reviewed[0].rows,[{field:'工作电压',value:'5 V'}]);
   assert.equal(kept.reviewed[0].decision,undefined);
+  const history=cleanResult({...row,stage:'comparison_return_unconfirmed'},'JD');
+  assert.equal(history.status,'stopped');
+  assert.deepEqual(history.reviewed,kept.reviewed);
+  assert.equal(history.decision,undefined);
+  assert.equal(history.url,undefined);
+  assert.equal(cleanResult({...row,stage:'comparison_return_unconfirmed',status:'cancelled'},'JD').reviewed,undefined);
   assert.equal(cleanResult(row,'Taobao').reviewed,undefined);
   assert.equal(cleanResult({...row,scope:'b'.repeat(64)},'JD').reviewed,undefined);
   for(const stage of ['verification','account_abnormal','restricted','stale','scope_changed','cancelled'])

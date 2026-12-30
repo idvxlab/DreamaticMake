@@ -169,8 +169,9 @@ function optionReference(event,r) {
 function reviewedListings(event,platform,stage){
   // Public observations are not proof. The local planner can use them as
   // locators for a separate immutable record issued by the review worker.
-  if(!Array.isArray(event.reviewed) ||
-     !['assessed','identity','obscured','review_limit','unconfirmed','different_variant','changes','private'].includes(stage))
+  const historyOnly=stage==='comparison_return_unconfirmed' && event.status==='stopped';
+  if(!Array.isArray(event.reviewed) || (!historyOnly &&
+     !['assessed','identity','obscured','review_limit','unconfirmed','different_variant','changes','private'].includes(stage)))
     return;
   const rows=[];
   const scope=event.scope??event.reviewed[0]?.scope;

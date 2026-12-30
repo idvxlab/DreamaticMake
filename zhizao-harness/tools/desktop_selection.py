@@ -33,6 +33,7 @@ NOTICES={
     "edge_ambiguous":"无法唯一确认 Edge 当前标签页。请退出分屏，保留一个可见的商城首页。",
     "edge_scope":"当前标签或网址与本次检索不一致，已停止操作，未切换到其他窗口。",
     "return_unconfirmed":"无法确认已返回本次检索的页面，已停止。没有继续回退或另开窗口。",
+    "comparison_return_unconfirmed":"未能确认已返回原商品列表，已停止浏览。此前核对过的款式只保留为历史记录，不用于推荐或改版。",
     "campaign_unconfirmed":"当前栏目未能确认为公开商城入口，已保留原页。请在同一窗口打开商城首页。",
     "store_button_obscured":"搜索按钮的位置未能核实，未点击或提交。",
     "store_field_obscured":"未能核实搜索框的可见区域。请收起遮挡搜索框的内容，未点击或提交。",
@@ -2065,12 +2066,6 @@ class Selection:
                             self.navigation.skipped("conflicting_specs")
                             reason="这款商品的参数标注互相冲突，已排除这款的全部读数。"
                             self.note("conflicting_specs",reason)
-                            if best:
-                                # Finalize while the tab is still verified.
-                                # A speculative return for one more comparison
-                                # must not cost the earlier reviewed result.
-                                self.check()
-                                return best
                         else:
                             advice=result["decision"]
                             if not best or (preference(advice),reference_rank(self.page_rows))>(
@@ -2089,10 +2084,19 @@ class Selection:
                 current=self.wait("detail",link=self.product)
                 if self.attached:
                     self.note("back","正在返回本次检索的商品列表。")
-                if not self.window.return_results(self.results_pin,current):
-                    if self.navigation:
-                        raise Hold("return_unconfirmed")
-                    break
+                try:
+                    if not self.window.return_results(self.results_pin,current):
+                        if self.navigation:
+                            raise Hold("return_unconfirmed")
+                        break
+                except Hold as exc:
+                    # Keep earlier independent observations as history only.
+                    # No more input, no assessment, and no engineering proof.
+                    if (not self.navigation or not best or
+                            str(exc) not in ("edge_scope","return_unconfirmed")):
+                        raise
+                    self.check()
+                    raise Hold("comparison_return_unconfirmed") from exc
                 self._clear_detail()
                 self.note("compare_next","已回到原搜索页，排除刚查看的商品后继续比较。")
         self.check()
