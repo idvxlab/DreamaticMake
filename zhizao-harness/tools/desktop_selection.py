@@ -67,6 +67,7 @@ NOTICES={
 }
 MAX_MODEL_STEPS=14
 MAX_VISITS=3  # Legacy single-line simulations without a navigation policy.
+VISIT_LIMIT="剩余观察次数不足以继续选款、确认款式和复核参数，本件比选到此结束。"
 
 
 def check_query(query):
@@ -795,10 +796,18 @@ class Selection:
         self.scrolled_view=current[:2]
         self.sleep(.8)
 
-    def enough_for_visit(self):
-        # One shortlist, one SKU choice, then locate, read and cross-check.
-        minimum=5 if getattr(self.task,"_desktop_survey",False) else 4
-        return self.steps<=self.model_budget-minimum
+    def enough_for_visit(self,*,list_calls=0):
+        # Detail-only minimum: choose and confirm, then read and cross-check
+        # (with a separate locate call in survey mode). A list decision is
+        # additional. Keep the default for the in-detail option observer.
+        specs=3 if getattr(self.task,"_desktop_survey",False) else 2
+        return self.model_budget-self.steps>=list_calls+2+specs
+
+    def require_visit_budget(self,*,list_calls):
+        if not self.enough_for_visit(list_calls=list_calls):
+            self.check()
+            self.note("end_comparison",VISIT_LIMIT)
+            raise Hold("review_limit")
 
     @staticmethod
     def _grid_key(view):
@@ -830,6 +839,8 @@ class Selection:
         if picture is None:
             picture=capture(view)
         frame=self.navigation.frame(self.query,v.result_titles(view[0],view[2]) or nodes)
+        # With no eligible card, even a useful scroll needs another look.
+        self.require_visit_budget(list_calls=1 if options else 2)
         self.note("observe_results","正在根据这一屏商品和已查结果决定下一步。")
         action,index=self.navigation.list_action(
             self,frame,options,nodes,picture,can_scroll=bool(key[1]) and not v.empty_results(view[2]))
@@ -843,6 +854,10 @@ class Selection:
         fresh=self.picture_rows("results",live,options,first_look=True) if options else capture(live)
         if frame_digest(fresh)!=frame_digest(picture):
             return "redraw",0
+        if action in ("wait","scroll","refine"):
+            self.require_visit_budget(list_calls=1)
+        elif action=="open":
+            self.require_visit_budget(list_calls=0)
         self.navigation.commit(frame,action)
         if action=="wait":
             self.note("wait_results","画面还在加载，稍后在原位置重新观察，不重复搜索。")
@@ -909,6 +924,7 @@ class Selection:
         refreshed=None
         redraws=0
         while True:
+            self.require_visit_budget(list_calls=1)
             result=refreshed or self.result_page(previous="home" if not self.scrolled_view else None)
             refreshed=None
             empty=v.empty_results(result[2])
@@ -960,8 +976,6 @@ class Selection:
             i=0
             picture=None
             if options:
-                if not self.enough_for_visit():
-                    raise Hold("review_limit")
                 self.note("reading_titles",f"正在读取 {len(options)} 个可见候选的公开标题。",count=len(options))
                 try:
                     picture=self.picture_rows("results",result,options,first_look=self.attached)
@@ -978,8 +992,6 @@ class Selection:
                     continue
                 self.note("shortlist",f"正在比较 {len(options)} 个可见商品与本行要求。",count=len(options))
             if self.navigation:
-                if not self.enough_for_visit():
-                    raise Hold("review_limit")
                 action,i=self._observe_list(result,options,picture)
                 if action=="redraw":
                     redraws+=1
@@ -995,11 +1007,13 @@ class Selection:
                 if action=="finish":
                     return None
             elif options:
+                self.require_visit_budget(list_calls=1)
                 reply=self.ask("shortlist",dict(**self.goal,options=[v.clean(n.name) for n in options]),picture)
                 i=reply["index"]
                 if type(i)!=int or not 0<=i<=len(options):
                     raise Hold("unconfirmed")
             if i==0:
+                self.require_visit_budget(list_calls=1)
                 self.seen_titles.update(v.plain(n.name) for n in options)
                 self.seen_products.update(n.product for n in options if n.product)
                 if not deferred:
@@ -1013,6 +1027,7 @@ class Selection:
                      if (n.product,n.name)==(chosen.product,chosen.name)]
             if len(matches)==1:
                 chosen=matches[0]
+                self.require_visit_budget(list_calls=0)
                 self.alternatives=bool(self.navigation) or deferred or len(options)>1 or len(self.queries)>1 and not self.scrolled_view
                 if self.alternatives and hasattr(self.window,"pin_results"):
                     self.results_pin=self.window.pin_results(latest)
@@ -1913,17 +1928,22 @@ class Selection:
         best=None
         visits=0
         unresolved=False
+        budget_stop=False
         def can_visit():
+            nonlocal budget_stop
             if self.navigation:
-                return (visits<self.navigation.max_landings and len(self.reviewed)<self.navigation.max_reviewed
-                        and self.enough_for_visit())
-            return visits<MAX_VISITS and self.enough_for_visit()
+                if visits>=self.navigation.max_landings or len(self.reviewed)>=self.navigation.max_reviewed:
+                    return False
+            elif visits>=MAX_VISITS:
+                return False
+            budget_stop=not self.enough_for_visit(list_calls=1)
+            return not budget_stop
         for query in self.queries:
+            if self.tried and self.navigation and not self.refine_requested:
+                break
             if not can_visit():
                 break
             if self.tried:
-                if self.navigation and not self.refine_requested:
-                    break
                 self.refine_requested=False
                 self.check()
                 check_query(query)
@@ -1967,10 +1987,11 @@ class Selection:
                     self.window.discard_landing(self.window.last)
                     if self.navigation:
                         self.navigation.skipped("identity_unclear")
-                    self.note("compare_next","已回到原列表，未采用刚才的商品或参数。")
                     visits+=1
                     unresolved=True
                     self._clear_detail()
+                    if can_visit():
+                        self.note("compare_next","已回到原列表，未采用刚才的商品或参数。")
                     continue
                 visits+=1
                 duplicate=self.product in self.seen_products
@@ -2028,6 +2049,10 @@ class Selection:
                 self._clear_detail()
                 self.note("compare_next","已回到原搜索页，排除刚查看的商品后继续比较。")
         self.check()
+        if budget_stop:
+            self.note("end_comparison",VISIT_LIMIT)
+            if not best and not unresolved:
+                raise Hold("review_limit")
         if best:
             return best
         if unresolved:

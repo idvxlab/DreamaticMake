@@ -586,8 +586,19 @@ class Window:
         if not self.attached or self.edge.child_parent(self.return_path)!=target:
             return False
         self.guard_source(source)
-        invoke=self._tab_close_command(source[0])
-        if not invoke:
+        # Closing a selected list does not guarantee that the browser will
+        # activate its opener. When another tab could be selected, the final
+        # release must explicitly select the pinned home via the usual return
+        # path. Between lines we still use the same owned list and close its
+        # detail children normally. Never address an inactive close button.
+        keep_list=(getattr(self,"_releasing_home",False) is True and self.site=="Taobao"
+                   and self.return_path==[target,source] and self.edge.start==target
+                   and self.edge.returns=={target} and len(self.edge.known)>2
+                   and classify(target[1],(),self.site)=="home"
+                   and classify(source[1],(),self.site)=="results"
+                   and matches_query(source[1],self.site,self.edge.list_query))
+        invoke=None if keep_list else self._tab_close_command(source[0])
+        if not invoke and not keep_list:
             if getattr(self,"return_report",None):
                 self.return_report("kept_tab","无法确认本次新标签的关闭按钮，保留该页，仅切回原标签。")
             return False
@@ -596,6 +607,10 @@ class Window:
                 and not (self.last and self.last[1]==source[1] and
                          Window._focused_result_query(self,self.last,self.edge.list_query))):
             raise win.Hold("entry_input_focused")
+        if keep_list:
+            if getattr(self,"return_report",None):
+                self.return_report("kept_tab","关闭结果页可能切到其他标签。保留该页，直接切回本次检索的原首页。")
+            return False
         self.edge.begin_close(self._tabs(),source,target,self.return_path)
         self.guard_source(source)
         invoke()
@@ -738,7 +753,11 @@ class Window:
         """Return for the next design round and clear only our exact last query."""
         if not self.attached or not self.home or not self.previous_query and not self.line_tab:
             raise win.Hold("return_unconfirmed")
-        self.next_line(check,reuse=False)
+        self._releasing_home=True
+        try:
+            self.next_line(check,reuse=False)
+        finally:
+            self._releasing_home=False
         for _ in range(12):
             self.check()
             view,state=self._public_view()

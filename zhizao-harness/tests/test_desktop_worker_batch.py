@@ -107,12 +107,22 @@ class Protocol(TestCase):
 
 
 class Batch(TestCase):
-    def execute(self,outcomes,commands=(),*,batch=True,changed=False,late=None,browser=None,attach_error=None,submitted=False):
+    def execute(self,outcomes,commands=(),*,batch=True,changed=False,late=None,browser=None,attach_error=None,
+                submitted=False,release_error=None):
         ctrl=worker.Control(batch)
         args=SimpleNamespace(part="lamp",row_index=None,project=TOOLS,revision=8,sheet="sheet",platform="JD")
         if browser:
             args.browser=browser
         window=Mock()
+        if release_error:
+            def release(check):
+                if release_error=="late_cancel":
+                    ctrl.receive(dict(command="cancel"))
+                    raise Hold("edge_scope")
+                if release_error=="late_stale":
+                    raise worker._StaleScope()
+                raise Hold(release_error)
+            window.release_home.side_effect=release
         if late:
             window.confirm_line.side_effect=Hold(late)
         self.bindings=[]
@@ -157,6 +167,9 @@ class Batch(TestCase):
             outcome=next(outcomes)
             self.actions.append(outcome)
             def run():
+                if outcome=="reviewed":
+                    return dict(type="result",status="candidate",stage="assessed",message="仅供试排。",
+                                reviewed=[dict(variant="原款")],usage={"model_calls":2})
                 if outcome!="candidate":
                     raise Hold(outcome)
                 return dict(type="result",status="candidate",stage="assessed",usage={"model_calls":1})
@@ -248,6 +261,28 @@ class Batch(TestCase):
             self.assertEqual(self.execute(["candidate"],batch=False,browser=browser,submitted=True,
                                           late="verification"),["verification"])
             self.window.release_home.assert_not_called()
+
+    def test_only_final_navigation_failure_preserves_previously_reviewed_candidate(self):
+        for reason in ("edge_scope","return_unconfirmed","location_unconfirmed"):
+            with self.subTest(reason=reason):
+                stages=self.execute(["reviewed"],browser="chrome",batch=False,submitted=True,release_error=reason)
+                self.assertEqual(stages,["assessed"])
+                self.assertEqual(self.events[-2]["stage"],"return_unconfirmed")
+                self.assertEqual(self.results[0]["reviewed"],[dict(variant="原款")])
+                self.assertIn("已停止浏览",self.results[0]["message"])
+                self.window.release_home.assert_called_once()
+        for reason in ("verification","signin","restricted","account_abnormal","user_input",
+                       "late_cancel","late_stale","different_variant"):
+            with self.subTest(reason=reason):
+                self.execute(["reviewed"],browser="chrome",batch=False,submitted=True,release_error=reason)
+                self.assertNotEqual(self.results[0]["status"],"candidate")
+                self.assertFalse(self.results[0].get("reviewed"))
+        for outcome in ("candidate","no_match"):
+            self.assertEqual(self.execute([outcome],browser="chrome",batch=False,submitted=True,
+                                          release_error="edge_scope"),["edge_scope"])
+        self.assertEqual(self.execute(["reviewed"],browser="chrome",batch=False,submitted=True,
+                                      late="edge_scope"),["edge_scope"])
+        self.window.release_home.assert_not_called()
 
     def test_missing_routes_do_not_send_old_receipts_for_the_next_line(self):
         self.assertEqual(self.execute(["candidate"],[dict(command="next",part="unplanned")]),

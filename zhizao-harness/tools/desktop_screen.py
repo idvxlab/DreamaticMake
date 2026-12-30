@@ -309,7 +309,10 @@ def _uncovered(rows, target, point):
 
 def screen_step(job, view, eligible):
     """Propose one action and re-observe before dispatch. Never replay input."""
+    job.require_visit_budget(list_calls=1)
     picture, positions, options, area = _capture(job, view, eligible)
+    if not options:
+        job.require_visit_budget(list_calls=2)
     nav = job.navigation
     surfaces=[c for n in view[2] if v.inside(area,n) and (c:=_wheel_only(n,job.site))]
     frame = nav.frame(job.query, positions or surfaces)
@@ -326,6 +329,8 @@ def screen_step(job, view, eligible):
         raise Hold("target_changed")
     if action == "blocked":
         raise Hold("screen_blocked")
+    if action in ("wait","scroll","refine"):
+        job.require_visit_budget(list_calls=1)
     if action == "wait":
         # The expected outcome of waiting is a changed frame. Discard the
         # previous picture and never use its targets on the following turn.
@@ -372,6 +377,7 @@ def screen_step(job, view, eligible):
                       and job.window.hit(target, p)), None)
         if not point:
             raise Hold("obscured")
+        job.require_visit_budget(list_calls=0)
         job.results_pin = job.window.pin_results(live)
         if not job.results_pin:
             raise Hold("edge_scope")

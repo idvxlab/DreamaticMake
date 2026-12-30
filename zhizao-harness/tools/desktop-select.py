@@ -298,10 +298,33 @@ def run(args,ctrl):
                     if (job and getattr(job,"submitted",False) is True and attached and
                             result.get("status") in ("candidate","no_match")):
                         window.confirm_line()
-                        hint("back","本件查阅结束，沿原路径返回搜索入口。")
-                        window.release_home(task.check)
+                        # The reviewed object belongs to the verified pages,
+                        # not the tab the browser activates during cleanup.
+                        # Never turn a return failure into a new observation.
                         task.check()
-                        hint("home_ready","已回到原检索入口，未打开新窗口。")
+                        ctrl.check()
+                        hint("back","本件查阅结束，沿原路径返回搜索入口。")
+                        try:
+                            window.release_home(task.check)
+                        except Hold as exc:
+                            if (str(exc) not in ("edge_scope","return_unconfirmed","location_unconfirmed")
+                                    or result.get("status")!="candidate" or result.get("stage")!="assessed"
+                                    or not result.get("reviewed")):
+                                raise
+                            ctrl.check()
+                            task.check()
+                            warning="未确认已返回原检索入口，已停止浏览。保留返回前核对的候选。"
+                            hint("return_unconfirmed",warning)
+                            # The workbench validates message length in UTF-16
+                            # code units. Keep the decision itself unchanged.
+                            summary=result.get("message","")
+                            combined=warning+summary
+                            result=dict(result,message=combined if len(combined.encode("utf-16-le"))<=1040 else warning)
+                        else:
+                            task.check()
+                            hint("home_ready","已回到原检索入口，未打开新窗口。")
+                        ctrl.check()
+                        task.check()
                     finish(args,job,result)
                     return 0
                 if job:
